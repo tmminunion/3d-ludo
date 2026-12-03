@@ -951,11 +951,14 @@ class KartPortrait extends Control:
 		_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_tex_rect.texture = BUDDY_KARTS[0]
+		if not BUDDY_KARTS.is_empty():
+			_tex_rect.texture = BUDDY_KARTS[0]
 		clip.add_child(_tex_rect)
 		set_process(do_bob)
 
 	func set_kart_appearance(color_idx: int, class_id: String = "speedster") -> void:
+		if BUDDY_KARTS.is_empty():
+			return
 		_color_idx = clampi(color_idx, 0, BUDDY_KARTS.size() - 1)
 		_class_id = class_id
 		if _tex_rect != null:

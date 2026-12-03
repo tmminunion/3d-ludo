@@ -29,7 +29,7 @@ const MAP_BADGES: Dictionary = {
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	PlayerProfile.ensure_initialized()
-	_boards = LudoCatalog.list_boards()
+	_boards = _load_all_boards()
 	_build_ui()
 	_rebuild_cards()
 	_apply_bg(_selected_id)
@@ -41,8 +41,18 @@ func _ready() -> void:
 	if rc != null and rc.has_signal("profile_synced"):
 		rc.connect("profile_synced", Callable(self, "refresh_profile_badge"))
 
+func _load_all_boards() -> Array:
+	var out: Array = []
+	for bid_v in LudoCatalog.list_board_ids():
+		var bid: String = String(bid_v)
+		var bd: Dictionary = LudoCatalog.load_board(bid)
+		if bd.is_empty():
+			bd = {"id": bid, "title": LudoCatalog.get_board_title(bid), "subtitle": LudoCatalog.get_board_subtitle(bid)}
+		out.append(bd)
+	return out
+
 func _on_dlc_updated() -> void:
-	_boards = LudoCatalog.list_boards()
+	_boards = _load_all_boards()
 	_rebuild_cards()
 
 func set_selected_board(bid: String) -> void:
@@ -233,9 +243,9 @@ func _make_map_card(bd: Dictionary) -> Control:
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % bid
-	if ResourceLoader.exists(bg_path):
-		tr.texture = load(bg_path) as Texture2D
+	var thumb: Texture2D = LudoCatalog.get_thumb_texture(bid)
+	if thumb != null:
+		tr.texture = thumb
 	img_wrap.add_child(tr)
 
 	var badge := Label.new()
