@@ -228,7 +228,7 @@ static func _fallback_def(bid: String) -> Dictionary:
 	return {
 		"id": bid,
 		"title": "Cyber Sky Island",
-		"subtitle": "Panggung langit futuristik The Cup Tip",
+		"subtitle": "Panggung langit futuristik 3D Ludo",
 		"version": 1,
 		"environment": {
 			"sky_top": "#1c6ee8",

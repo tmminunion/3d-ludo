@@ -149,7 +149,7 @@ func _seed_fallback() -> void:
 		{
 			"id": "dummy_nufat_id",
 			"title": "NUFAT.ID · DIGITAL STUDIO",
-			"subtitle": "Kunjungi nufat.id untuk update The Cup Tip, turnamen, & kerja sama sponsor!",
+			"subtitle": "Kunjungi nufat.id untuk update 3D Ludo, turnamen, & kerja sama sponsor!",
 			"placement": "all",
 			"image_url": IMAGE_PROXY_BASE + "/1eKKHWYP6w1SHDQRy14yvgbTTHTVNHGlb",
 			"click_url": "https://nufat.id",

@@ -304,7 +304,7 @@ func _build_sub_menu_view() -> Control:
 	_board_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	miv.add_child(_board_title_lbl)
 
-	_board_sub_lbl = UiTheme.label("Panggung langit futuristik The Cup Tip", 11, Color(0.84, 0.95, 1.0), 2)
+	_board_sub_lbl = UiTheme.label("Panggung langit futuristik 3D Ludo", 11, Color(0.84, 0.95, 1.0), 2)
 	_board_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_board_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	miv.add_child(_board_sub_lbl)

@@ -20,8 +20,8 @@
 
 ## Phase 3: Alur Masuk Sub-Menu Warna, Type Game & Dadu (`Main.gd` → `LudoLobby.gd`)
 - [x] **Direct Sub-Menu Entry:** Ubah `LudoLobby.gd` agar saat dibuka dari `Main.gd` langsung masuk ke `_view_mode = "sub_menu"` (tidak menampilkan pilih map 2 kali)
-- [ ] **Sinkronisasi State Map & Opsi:** Sinkronkan key `ludo_board` ↔ `map`, `ludo_dice`, `ludo_flag`, `ludo_players`, dan `pc` antara `Main.gd` dan `LudoLobby.gd` agar map yang dipilih dari carousel Lobi Utama langsung tampil di banner Sub-Menu
-- [ ] **Verifikasi Pilihan di Sub-Menu:** Pastikan di Sub-Menu tersedia lengkap:
+- [x] **Sinkronisasi State Map & Opsi:** Sinkronkan key `ludo_board` ↔ `map`, `ludo_dice`, `ludo_flag`, `ludo_players`, dan `pc` antara `Main.gd` dan `LudoLobby.gd` agar map yang dipilih dari carousel Lobi Utama langsung tampil di banner Sub-Menu
+- [x] **Verifikasi Pilihan di Sub-Menu:** Pastikan di Sub-Menu tersedia lengkap:
   - Pilihan Warna Pion (Biru, Merah, Kuning, Hijau + preview hero + proteksi bentrok warna saat Mabar)
   - Type Game: Jumlah Pemain (`2P · 1v1` / `4P · vs 3 AI`), Format (`KLASIK 4 PION` / `CEPAT 2 PION`), dan `AI LEVEL` (`EASY` / `NORMAL` / `HARD`)
   - Pilihan Dadu 3D (bawaan + DLC texture/atlas) & Bendera Markas + tombol `◈ MABAR` + `START LUDO 3D »`
