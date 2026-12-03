@@ -159,8 +159,8 @@ jobs:
           EOF
 
           sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
-          sed -i "s|^version/name=.*|version/name="${{ steps.meta.outputs.version_name }}"|" export_presets.cfg
-          sed -i "s|^config/version=.*|config/version="${{ steps.meta.outputs.version_name }}"|" project.godot
+          sed -i "s|^version/name=.*|version/name=\"${{ steps.meta.outputs.version_name }}\"|" export_presets.cfg
+          sed -i "s|^config/version=.*|config/version=\"${{ steps.meta.outputs.version_name }}\"|" project.godot
           sed -i "s|^config/build_code=.*|config/build_code=${{ steps.meta.outputs.version_code }}|" project.godot
 
           if [ -n "$KEYSTORE_B64" ]; then
