@@ -19,6 +19,7 @@ config/icon="res://assets/icon_512.png"
 
 MabarNet="*res://scripts/MabarNet.gd"
 SponsorAds="*res://scripts/SponsorAds.gd"
+DlcManager="*res://scripts/DlcManager.gd"
 AdMobClient="*res://scripts/AdMobClient.gd"
 
 [display]

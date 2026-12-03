@@ -30,6 +30,13 @@ func _ready() -> void:
 	_build_ui()
 	_rebuild_cards()
 	_apply_bg(_selected_id)
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_signal("dlc_updated"):
+		dlc.connect("dlc_updated", Callable(self, "_on_dlc_updated"))
+
+func _on_dlc_updated() -> void:
+	_boards = LudoCatalog.list_boards()
+	_rebuild_cards()
 
 func set_selected_board(bid: String) -> void:
 	if bid != "":

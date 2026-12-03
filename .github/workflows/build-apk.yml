@@ -285,3 +285,46 @@ jobs:
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
           make_latest: ${{ steps.meta.outputs.is_play == 'true' }}
+
+      - name: Send Build Notification & Link to Telegram
+        if: always()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
+          APK_FILE: "3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk"
+          AAB_FILE: "3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab"
+          RELEASE_TAG: "${{ steps.meta.outputs.release_tag }}"
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          VERSION_LABEL: "v${{ steps.meta.outputs.version_name }} (Code ${{ steps.meta.outputs.version_code }})"
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
+          if [ "$JOB_STATUS" = "cancelled" ]; then exit 0; fi
+          FIRST_LINE=$(printf '%s' "$COMMIT_MSG" | head -n 1 | cut -c1-120)
+          ENC_TAG=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$RELEASE_TAG")
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${ENC_TAG}"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${ENC_TAG}/${APK_FILE}"
+          if [ "$JOB_STATUS" = "success" ] && [ -f "$APK_FILE" ]; then
+            APK_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$APK_FILE")/1048576}")
+            AAB_MB="0.00"
+            if [ -f "$AAB_FILE" ]; then AAB_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$AAB_FILE")/1048576}"); fi
+            MSG=$(printf "🎲 3D Ludo %s berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n📦 AAB: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$VERSION_LABEL" "$FIRST_LINE" "$APK_FILE" "$APK_MB" "$AAB_FILE" "$AAB_MB" "$APK_URL" "$RELEASE_URL")
+          else
+            MSG=$(printf "❌ Build 3D Ludo %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$VERSION_LABEL" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
+          fi
+          curl -s --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}" \
+            --data-urlencode "disable_web_page_preview=true" > /dev/null
+
+      - name: Cleanup Temporary Files & Workflow Artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf build android /tmp/play-whatsnew *.apk *.aab
+          ARTIFACT_IDS=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq '.artifacts[].id' 2>/dev/null || true)
+          for AID in $ARTIFACT_IDS; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${AID}" >/dev/null 2>&1 || true
+          done
