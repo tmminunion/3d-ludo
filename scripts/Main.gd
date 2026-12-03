@@ -55,6 +55,16 @@ func _on_startup_finished() -> void:
 	else:
 		_show_main_lobby()
 
+func _set_bgm(in_match: bool) -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx == null:
+		return
+	if in_match:
+		sfx.call("set_ludo_bgm_active", true)
+	else:
+		sfx.call("set_ludo_bgm_active", false)
+		sfx.call("set_lobby_bgm_active", true)
+
 func _translate_ui() -> void:
 	if _ui_layer != null:
 		Loc.translate_tree(_ui_layer)
@@ -84,6 +94,7 @@ func _on_signed_out() -> void:
 
 func _show_main_lobby() -> void:
 	_stop_mode()
+	_set_bgm(false)
 	_clear_ui()
 	_main_lobby = LudoMainLobbyScript.new()
 	_ui_layer.add_child(_main_lobby)
@@ -210,10 +221,12 @@ func _launch_match(opts: Dictionary) -> void:
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
 	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
+	_set_bgm(true)
 	var cfg: Dictionary = {
 		"options": opts,
 		"difficulty": String(_lobby_state.get("diff", "normal")),
 		"player_color": int(_lobby_state.get("pc", 0)),
+		"sfx_owner": get_node_or_null("/root/Sfx"),
 	}
 	mode_node.call("start_mode", cfg)
 

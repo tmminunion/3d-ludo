@@ -53,6 +53,8 @@ var _lobby_mission_btn: Control = null
 var _settings_layer: Control = null
 var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
+var _bgm_btn: Button = null
+var _sfx_btn: Button = null
 
 class GearButton extends Control:
 	signal pressed
@@ -1203,7 +1205,7 @@ func _build_settings_popover() -> void:
 	pop.offset_left = -340
 	pop.offset_right = -18
 	pop.offset_top = 74
-	pop.offset_bottom = 304
+	pop.offset_bottom = 398
 	var psb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.96), 16, NEON, 2, 0.45)
 	psb.content_margin_left = 18; psb.content_margin_right = 18
 	psb.content_margin_top = 14; psb.content_margin_bottom = 14
@@ -1230,6 +1232,26 @@ func _build_settings_popover() -> void:
 		_apply_language()
 	)
 	vb.add_child(_lang_btn)
+
+	_bgm_btn = HexBulletButton.new("🎵 MUSIK : ON", Color(0.08, 0.42, 0.36), 14, Vector2(0, 38), Color(0.24, 0.94, 0.68))
+	_bgm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bgm_btn.pressed.connect(func():
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("toggle_bgm_mute_auto"):
+			sfx.call("toggle_bgm_mute_auto")
+		_refresh_audio_btns()
+	)
+	vb.add_child(_bgm_btn)
+
+	_sfx_btn = HexBulletButton.new("🔊 SFX : ON", Color(0.08, 0.42, 0.36), 14, Vector2(0, 38), Color(0.24, 0.94, 0.68))
+	_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sfx_btn.pressed.connect(func():
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("toggle_sfx_mute"):
+			sfx.call("toggle_sfx_mute")
+		_refresh_audio_btns()
+	)
+	vb.add_child(_sfx_btn)
 
 	var prof_b := HexBulletButton.new("BUKA PROFIL", Color(0.10, 0.42, 0.72), 14, Vector2(0, 38), NEON)
 	prof_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1265,9 +1287,25 @@ func _apply_language() -> void:
 		_lang_btn.text = Loc.lang_label()
 		_lang_btn.queue_redraw()
 
+func _refresh_audio_btns() -> void:
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	var bgm_off: bool = bool(sfx.get("bgm_muted")) if (sfx != null and "bgm_muted" in sfx) else false
+	var sfx_off: bool = bool(sfx.get("muted")) if (sfx != null and "muted" in sfx) else false
+	if _bgm_btn != null:
+		_bgm_btn.text = "🔇 MUSIK : OFF" if bgm_off else "🎵 MUSIK : ON"
+		if _bgm_btn.has_method("set_palette"):
+			_bgm_btn.call("set_palette", Color(0.36, 0.16, 0.22) if bgm_off else Color(0.08, 0.42, 0.36), Color(0.96, 0.48, 0.52) if bgm_off else Color(0.24, 0.94, 0.68), not bgm_off)
+		_bgm_btn.queue_redraw()
+	if _sfx_btn != null:
+		_sfx_btn.text = "🔇 SFX : OFF" if sfx_off else "🔊 SFX : ON"
+		if _sfx_btn.has_method("set_palette"):
+			_sfx_btn.call("set_palette", Color(0.36, 0.16, 0.22) if sfx_off else Color(0.08, 0.42, 0.36), Color(0.96, 0.48, 0.52) if sfx_off else Color(0.24, 0.94, 0.68), not sfx_off)
+		_sfx_btn.queue_redraw()
+
 func _toggle_settings() -> void:
 	if _settings_layer != null:
 		_refresh_settings_acct()
+		_refresh_audio_btns()
 		if _lang_btn != null:
 			_lang_btn.text = Loc.lang_label()
 			_lang_btn.queue_redraw()

@@ -906,10 +906,84 @@ func _build_hud() -> void:
 	exit_b.pressed.connect(func(): _request_exit())
 	root.add_child(exit_b)
 
+	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik & SFX) di samping Kamera ---
+	var audio_panel := PanelContainer.new()
+	audio_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	audio_panel.offset_left = -246; audio_panel.offset_right = -14
+	audio_panel.offset_top = 74; audio_panel.offset_bottom = 176
+	audio_panel.visible = false
+	var ap_sb := StyleBoxFlat.new()
+	ap_sb.bg_color = Color(0.03, 0.08, 0.20, 0.94)
+	ap_sb.border_color = NEON
+	ap_sb.set_border_width_all(2)
+	ap_sb.set_corner_radius_all(14)
+	ap_sb.content_margin_left = 10; ap_sb.content_margin_right = 10
+	ap_sb.content_margin_top = 8; ap_sb.content_margin_bottom = 8
+	audio_panel.add_theme_stylebox_override("panel", ap_sb)
+	root.add_child(audio_panel)
+
+	var ap_vb := VBoxContainer.new()
+	ap_vb.add_theme_constant_override("separation", 6)
+	audio_panel.add_child(ap_vb)
+
+	var bgm_b := Button.new()
+	bgm_b.custom_minimum_size = Vector2(0, 38)
+	bgm_b.focus_mode = Control.FOCUS_NONE
+	bgm_b.add_theme_font_size_override("font_size", 14)
+	ap_vb.add_child(bgm_b)
+
+	var sfx_b := Button.new()
+	sfx_b.custom_minimum_size = Vector2(0, 38)
+	sfx_b.focus_mode = Control.FOCUS_NONE
+	sfx_b.add_theme_font_size_override("font_size", 14)
+	ap_vb.add_child(sfx_b)
+
+	var audio_b := Button.new()
+	audio_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	audio_b.offset_left = -196; audio_b.offset_right = -142
+	audio_b.offset_top = 14; audio_b.offset_bottom = 68
+	audio_b.focus_mode = Control.FOCUS_NONE
+	audio_b.text = "🔊"
+	audio_b.add_theme_font_size_override("font_size", 22)
+	var ab_sb := StyleBoxFlat.new()
+	ab_sb.bg_color = Color(0.04, 0.12, 0.28, 0.78)
+	ab_sb.border_color = GOLD
+	ab_sb.set_border_width_all(2)
+	ab_sb.set_corner_radius_all(27)
+	for st in ["normal", "hover", "pressed"]:
+		audio_b.add_theme_stylebox_override(st, ab_sb)
+	root.add_child(audio_b)
+
+	var refresh_audio_hud := func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		var bo: bool = bool(sfx_n.get("bgm_muted")) if (sfx_n != null and "bgm_muted" in sfx_n) else false
+		var so: bool = bool(sfx_n.get("muted")) if (sfx_n != null and "muted" in sfx_n) else false
+		bgm_b.text = "🔇 MUSIK : OFF" if bo else "🎵 MUSIK : ON"
+		sfx_b.text = "🔇 SFX : OFF" if so else "🔊 SFX : ON"
+		audio_b.text = "🔇" if (bo and so) else "🔊"
+
+	bgm_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("toggle_bgm_mute_auto"):
+			sfx_n.call("toggle_bgm_mute_auto")
+		refresh_audio_hud.call()
+	)
+	sfx_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("toggle_sfx_mute"):
+			sfx_n.call("toggle_sfx_mute")
+		refresh_audio_hud.call()
+	)
+	audio_b.pressed.connect(func():
+		refresh_audio_hud.call()
+		audio_panel.visible = not audio_panel.visible
+	)
+	refresh_audio_hud.call()
+
 	# --- KANAN ATAS: Pill Bintang (match) & Koin VP (musim) seperti referensi ---
 	var res_row := HBoxContainer.new()
 	res_row.anchor_left = 1.0; res_row.anchor_right = 1.0
-	res_row.offset_left = -430; res_row.offset_right = -144
+	res_row.offset_left = -494; res_row.offset_right = -208
 	res_row.offset_top = 20; res_row.offset_bottom = 62
 	res_row.alignment = BoxContainer.ALIGNMENT_END
 	res_row.add_theme_constant_override("separation", 10)
@@ -1765,8 +1839,12 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 		_advance_turn()
 
 func _play_sfx(sfx_name: String, vol_db: float = 0.0) -> void:
-	if _sfx_owner != null and _sfx_owner.has_method("play_sfx"):
-		_sfx_owner.call("play_sfx", sfx_name, vol_db)
+	var target: Node = _sfx_owner if _sfx_owner != null else get_node_or_null("/root/Sfx")
+	if target != null:
+		if target.has_method("play_sfx"):
+			target.call("play_sfx", sfx_name, vol_db)
+		elif target.has_method("play"):
+			target.call("play", sfx_name, vol_db)
 
 func _pulse_tile(team_idx: int, step_idx: int) -> void:
 	var tile_n: MeshInstance3D = null
