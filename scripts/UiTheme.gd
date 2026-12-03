@@ -8,31 +8,8 @@ const MapLoader = preload("res://scripts/MapLoader.gd")
 static var PORTRAITS: Array = []
 
 static func get_portraits() -> Array:
-	if not PORTRAITS.is_empty():
-		return PORTRAITS
-	var out: Array = []
-	for i in range(4):
-		var rp: String = "res://assets/portraits/buddy_%d.png" % i
-		if ResourceLoader.exists(rp):
-			var r: Resource = ResourceLoader.load(rp)
-			if r is Texture2D:
-				out.append(r)
-				continue
-		var ap: String = ProjectSettings.globalize_path(rp)
-		var img := Image.new()
-		if img.load(ap) == OK and img.get_width() > 0:
-			out.append(ImageTexture.create_from_image(img))
-			continue
-		var fb := Image.create(128, 128, false, Image.FORMAT_RGBA8)
-		var cols: Array = [
-			Color(0.18, 0.65, 1.0, 1.0),
-			Color(0.95, 0.28, 0.32, 1.0),
-			Color(0.98, 0.78, 0.18, 1.0),
-			Color(0.20, 0.85, 0.45, 1.0),
-		]
-		fb.fill(cols[i % cols.size()] as Color)
-		out.append(ImageTexture.create_from_image(fb))
-	PORTRAITS = out
+	if PORTRAITS.is_empty():
+		PORTRAITS = BuddyPortrait.get_portraits()
 	return PORTRAITS
 
 const MAP_THUMBS: Dictionary = {
@@ -61,6 +38,36 @@ const DIFFS: Dictionary = {
 
 # Potret karakter dengan platform cincin holografis cyan di bawah kaki & mahkota emas untuk pemimpin (KAMU)
 class BuddyPortrait extends Control:
+	static var _portraits_cache: Array = []
+
+	static func get_portraits() -> Array:
+		if not _portraits_cache.is_empty():
+			return _portraits_cache
+		var out: Array = []
+		for i in range(4):
+			var rp: String = "res://assets/portraits/buddy_%d.png" % i
+			if ResourceLoader.exists(rp):
+				var r: Resource = ResourceLoader.load(rp)
+				if r is Texture2D:
+					out.append(r)
+					continue
+			var ap: String = ProjectSettings.globalize_path(rp)
+			var img := Image.new()
+			if img.load(ap) == OK and img.get_width() > 0:
+				out.append(ImageTexture.create_from_image(img))
+				continue
+			var fb := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+			var cols: Array = [
+				Color(0.18, 0.65, 1.0, 1.0),
+				Color(0.95, 0.28, 0.32, 1.0),
+				Color(0.98, 0.78, 0.18, 1.0),
+				Color(0.20, 0.85, 0.45, 1.0),
+			]
+			fb.fill(cols[i % cols.size()] as Color)
+			out.append(ImageTexture.create_from_image(fb))
+		_portraits_cache = out
+		return _portraits_cache
+
 	var _tex: TextureRect
 	var _bob: bool = false
 	var _t: float = 0.0
