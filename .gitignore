@@ -1,0 +1,10 @@
+.godot/
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+android/build/
+android/plugins/*.aar
+android/.build_version
+.DS_Store

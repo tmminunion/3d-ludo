@@ -1,0 +1,287 @@
+name: Build 3D Ludo Android APK & AAB
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      play_track:
+        description: 'Target track Google Play Store (pilih none untuk build dev 1.0.0)'
+        required: true
+        default: 'none'
+        type: choice
+        options:
+          - none
+          - internal
+          - alpha
+          - beta
+          - production
+      play_status:
+        description: 'Status rilis Google Play Store'
+        required: true
+        default: 'completed'
+        type: choice
+        options:
+          - completed
+          - draft
+          - inProgress
+      release_notes:
+        description: 'Catatan rilis Bahasa Indonesia (opsional)'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: build-3d-ludo-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GODOT_VERSION: 4.5.2-stable
+  GODOT_TEMPLATE_DIR: 4.5.2.stable
+
+jobs:
+  build-apk:
+    name: Export Godot 4 Android APK & Signed AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository (dengan tags untuk hitung versi Play Store)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cek sintaks GDScript
+        run: |
+          python3 -m pip install --quiet "gdtoolkit==4.*"
+          python3 tools/check_gd.py
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Compute Version Metadata (1.0.0 tetap untuk dev, naik hanya saat push Play Store)
+        id: meta
+        run: |
+          IS_PLAY="false"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.play_track }}" != "none" ]; then
+            IS_PLAY="true"
+          fi
+
+          if [ "$IS_PLAY" = "false" ]; then
+            # Development build: versi selalu tetap 1.0.0 (code 1), tidak naik tiap commit
+            VER_NAME="1.0.0"
+            VER_CODE="1"
+            REL_TAG="dev-1.0.0"
+          else
+            # Play Store release: ambil code tertinggi dari tag play-v* lalu naik +1
+            MAX_CODE=$(git tag -l 'play-v*' | sed -n 's/^play-v[0-9.]*+\([0-9]*\)$/\1/p' | sort -n | tail -1)
+            if [ -z "$MAX_CODE" ]; then
+              MAX_CODE=0
+            fi
+            VER_CODE=$(( MAX_CODE + 1 ))
+            PATCH=$(( VER_CODE - 1 ))
+            VER_NAME="1.0.${PATCH}"
+            REL_TAG="play-v${VER_NAME}+${VER_CODE}"
+          fi
+
+          echo "is_play=${IS_PLAY}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${REL_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: v${VER_NAME} (code ${VER_CODE}) [is_play=${IS_PLAY}, tag=${REL_TAG}]"
+
+      - name: Cache Godot Engine & Export Templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android-templates-v1
+
+      - name: Cache Gradle Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-godot-${{ env.GODOT_VERSION }}-${{ hashFiles('export_presets.cfg') }}
+          restore-keys: |
+            gradle-godot-${{ env.GODOT_VERSION }}-
+
+      - name: Download Godot 4 Headless & Android Export Templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          curl -fSL -o /tmp/godot.zip             "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+
+          curl -fSL -o /tmp/templates.tpz             "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl_extract
+          mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/tpl_extract
+
+      - name: Configure Android SDK, Release Keystore & Godot Settings
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p ~/.android ~/.config/godot build android/build
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v               -keystore ~/.android/debug.keystore               -storepass android -keypass android               -alias androiddebugkey               -keyalg RSA -keysize 2048 -validity 10000               -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          unzip -qo ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/android_source.zip -d android/build
+          printf '%s' "${{ env.GODOT_TEMPLATE_DIR }}" > android/.build_version
+          touch android/build/.gdignore
+          chmod +x android/build/gradlew 2>/dev/null || true
+
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_DIR}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+          sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name="${{ steps.meta.outputs.version_name }}"|" export_presets.cfg
+          sed -i "s|^config/version=.*|config/version="${{ steps.meta.outputs.version_name }}"|" project.godot
+          sed -i "s|^config/build_code=.*|config/build_code=${{ steps.meta.outputs.version_code }}|" project.godot
+
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "${HOME}/.android/release.keystore"
+            python3 - <<PYEOF
+          p = "export_presets.cfg"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace('keystore/release=""', 'keystore/release="${HOME}/.android/release.keystore"')
+          s = s.replace('keystore/release_user=""', 'keystore/release_user="${KEY_ALIAS}"')
+          s = s.replace('keystore/release_password=""', 'keystore/release_password="${KEYSTORE_PASS}"')
+          open(p, "w", encoding="utf-8").write(s)
+          PYEOF
+          fi
+
+      - name: Build plugin AdMob (Android, Google Mobile Ads SDK)
+        id: admob
+        continue-on-error: true
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+        run: |
+          set -e
+          APP_ID="${ADMOB_APP_ID:-ca-app-pub-3940256099942544~3347511713}"
+          (cd android_plugin_admob && gradle --no-daemon --console=plain -q -PadmobAppId="${APP_ID}" assembleRelease)
+          mkdir -p android/plugins
+          cp android_plugin_admob/build/outputs/aar/*-release.aar android/plugins/CupTipAdMob.aar
+          cp android_plugin_admob/CupTipAdMob.gdap android/plugins/
+          python3 - <<PYEOF
+          import os
+          p = "export_presets.cfg"
+          s = open(p, encoding="utf-8").read()
+          key = "[preset.1.options]\n"
+          if key in s and "plugins/CupTipAdMob=true" not in s:
+              s = s.replace(key, key + "\nplugins/CupTipAdMob=true\n", 1)
+              open(p, "w", encoding="utf-8").write(s)
+          rew = os.environ.get("ADMOB_REWARDED_ID", "").strip()
+          inter = os.environ.get("ADMOB_INTERSTITIAL_ID", "").strip()
+          if rew or inter:
+              pg = open("project.godot", encoding="utf-8").read()
+              extra = "\n[thecuptip]\n"
+              if rew:
+                  extra += f'admob/rewarded_id="{rew}"\n'
+              if inter:
+                  extra += f'admob/interstitial_id="{inter}"\n'
+              if "[thecuptip]" not in pg:
+                  pg += extra
+                  open("project.godot", "w", encoding="utf-8").write(pg)
+          PYEOF
+
+      - name: Import Assets & Export Android APK + Signed AAB
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          APK_NAME="3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk"
+          AAB_NAME="3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab"
+
+          "$GODOT" --headless --path . --import || true
+          if [ -n "$KEYSTORE_B64" ]; then
+            "$GODOT" --headless --path . --export-release "Android" "$APK_NAME"
+            ls -lh "$APK_NAME"
+            "$GODOT" --headless --path . --export-release "Android AAB" "$AAB_NAME"
+            ls -lh "$AAB_NAME"
+          else
+            "$GODOT" --headless --path . --export-debug "Android" "$APK_NAME"
+            ls -lh "$APK_NAME"
+          fi
+
+      - name: Validate Play Store Credentials & Notes
+        if: steps.meta.outputs.is_play == 'true'
+        id: play_prep
+        env:
+          SA_JSON: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          RAW_NOTES: ${{ inputs.release_notes }}
+        run: |
+          if [ -z "$SA_JSON" ]; then
+            echo "::error::Secret PLAY_STORE_SERVICE_ACCOUNT_JSON belum diset!"
+            exit 1
+          fi
+          if [ -n "$RAW_NOTES" ]; then
+            mkdir -p /tmp/play-whatsnew
+            printf '%s\n' "$RAW_NOTES" > /tmp/play-whatsnew/whatsnew-id
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish AAB to Google Play Store (with Release Notes)
+        if: steps.meta.outputs.is_play == 'true' && steps.play_prep.outputs.has_notes == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          packageName: id.nufat.ludo3d
+          releaseFiles: 3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
+          track: ${{ inputs.play_track }}
+          status: ${{ inputs.play_status }}
+          whatsNewDirectory: /tmp/play-whatsnew
+
+      - name: Publish AAB to Google Play Store
+        if: steps.meta.outputs.is_play == 'true' && steps.play_prep.outputs.has_notes == 'false'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_SERVICE_ACCOUNT_JSON }}
+          packageName: id.nufat.ludo3d
+          releaseFiles: 3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
+          track: ${{ inputs.play_track }}
+          status: ${{ inputs.play_status }}
+
+      - name: Publish GitHub Release
+        if: github.ref_name == 'main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: 3D Ludo v${{ steps.meta.outputs.version_name }} (Code ${{ steps.meta.outputs.version_code }})
+          prerelease: ${{ steps.meta.outputs.is_play == 'false' }}
+          body: |
+            Build Android untuk **3D Ludo** (`id.nufat.ludo3d`).
+            - Versi: `v${{ steps.meta.outputs.version_name }}` (versionCode `${{ steps.meta.outputs.version_code }}`)
+            - Mode: `${{ steps.meta.outputs.is_play == 'true' && format('Play Store ({0})', inputs.play_track) || 'Development (1.0.0 tetap)' }}`
+          files: |
+            3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk
+            3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
+          make_latest: ${{ steps.meta.outputs.is_play == 'true' }}

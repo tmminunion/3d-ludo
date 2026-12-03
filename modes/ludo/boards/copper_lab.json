@@ -1,0 +1,95 @@
+{
+  "id": "copper_lab",
+  "title": "Copper Lab Arena",
+  "subtitle": "Meja uji elektroda tembaga dengan pendaran plasma cyan",
+  "version": 1,
+  "environment": {
+    "sky_top": "#0a0a0e",
+    "sky_horizon": "#1f1916",
+    "ground_bottom": "#2a2422",
+    "ambient_color": "#e8c8ae",
+    "ambient_energy": 0.54,
+    "sun_color": "#ffe6cc",
+    "sun_energy": 0.78,
+    "fog_color": "#2f4466",
+    "fog_density": 0.004,
+    "saturation": 1.0,
+    "contrast": 1.03,
+    "lut_preset": "cyber_copper",
+    "fill_color": "#c6e0ff"
+  },
+  "board": {
+    "frame_color": "#3b2a22",
+    "trim_color": "#ff923c",
+    "tile_color": "#e6ecf5",
+    "tile_alt_color": "#d0dae8",
+    "star_color": "#45e6ff",
+    "center_color": "#543424",
+    "crown_color": "#ffb347",
+    "tile_height": 0.26,
+    "glow_intensity": 0.8,
+    "team_colors": [
+      "#e65054",
+      "#3d8ff2",
+      "#36c274",
+      "#f5be42"
+    ],
+    "tile_style": "metallic",
+    "yard_elevation": 0.44,
+    "center_style": "blackhole",
+    "lounge_enabled": true
+  },
+  "rules": {
+    "bonus_on_six": true,
+    "bonus_on_capture": true,
+    "safe_stars": [
+      0,
+      8,
+      13,
+      21,
+      26,
+      34,
+      39,
+      47
+    ]
+  },
+  "props": [
+    {
+      "type": "island",
+      "pos": [
+        0,
+        -1.6,
+        0
+      ],
+      "scale": [
+        17.6,
+        2.0,
+        17.6
+      ],
+      "color": "#44342e",
+      "accent": "#ff9a45"
+    },
+    {
+      "type": "ring",
+      "pos": [
+        0,
+        -0.35,
+        0
+      ],
+      "scale": [
+        10.4,
+        0.14,
+        10.4
+      ],
+      "color": "#ff9a45",
+      "accent": "#ff9a45"
+    }
+  ],
+  "backdrop": {
+    "mode": "quad",
+    "texture": "res://assets/ludo/bg_copper_lab.jpg",
+    "url": "",
+    "tint": "#ffffff",
+    "brightness": 0.96
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "id": "royal_gold",
+  "title": "Royal Gold Palace",
+  "subtitle": "Istana juara emas 24K dan neon ungu-biru megah",
+  "version": 1,
+  "environment": {
+    "sky_top": "#070614",
+    "sky_horizon": "#1c1538",
+    "ground_bottom": "#2c1e4a",
+    "ambient_color": "#d4c2f2",
+    "ambient_energy": 0.56,
+    "sun_color": "#ffebc0",
+    "sun_energy": 0.8,
+    "fog_color": "#3d2478",
+    "fog_density": 0.0035,
+    "saturation": 1.0,
+    "contrast": 1.03,
+    "lut_preset": "royal_velvet",
+    "fill_color": "#dfd0ff"
+  },
+  "board": {
+    "frame_color": "#2f2057",
+    "trim_color": "#ffd24c",
+    "tile_color": "#eee8f8",
+    "tile_alt_color": "#dad0ee",
+    "star_color": "#ffd24c",
+    "center_color": "#452682",
+    "crown_color": "#ffd84d",
+    "tile_height": 0.26,
+    "glow_intensity": 0.82,
+    "team_colors": [
+      "#eb4d68",
+      "#4092f5",
+      "#36c77c",
+      "#f7c74a"
+    ],
+    "tile_style": "marble",
+    "yard_elevation": 0.46,
+    "center_style": "blackhole",
+    "lounge_enabled": true
+  },
+  "rules": {
+    "bonus_on_six": true,
+    "bonus_on_capture": true,
+    "safe_stars": [
+      0,
+      8,
+      13,
+      21,
+      26,
+      34,
+      39,
+      47
+    ]
+  },
+  "props": [
+    {
+      "type": "island",
+      "pos": [
+        0,
+        -1.6,
+        0
+      ],
+      "scale": [
+        18.0,
+        2.2,
+        18.0
+      ],
+      "color": "#362566",
+      "accent": "#ffd654"
+    },
+    {
+      "type": "ring",
+      "pos": [
+        0,
+        -0.35,
+        0
+      ],
+      "scale": [
+        10.6,
+        0.14,
+        10.6
+      ],
+      "color": "#ffd654",
+      "accent": "#ffd654"
+    }
+  ],
+  "backdrop": {
+    "mode": "quad",
+    "texture": "res://assets/ludo/bg_royal_gold.jpg",
+    "url": "",
+    "tint": "#ffffff",
+    "brightness": 0.96
+  }
+}

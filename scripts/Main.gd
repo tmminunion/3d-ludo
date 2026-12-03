@@ -1,0 +1,118 @@
+extends Node3D
+# Main.gd — Root controller standalone 3D Ludo.
+# Alur: LudoMainLobby (kartu semua map) -> LudoLobby (sub-menu pilih pion, dadu, bendera, mabar) -> LudoMode (3D).
+
+const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
+const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
+const LudoModeScript = preload("res://modes/ludo/LudoMode.gd")
+const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+
+var _ui_layer: CanvasLayer = null
+var _main_lobby: Control = null
+var _sub_lobby_wrap: Control = null
+var _sub_lobby: Control = null
+var _active_mode: Node = null
+
+var _lobby_state: Dictionary = {
+	"ludo_board": LudoCatalog.DEFAULT_BOARD_ID,
+	"ludo_dice": LudoCatalog.DEFAULT_DICE_ID,
+	"ludo_flag": LudoCatalog.DEFAULT_FLAG_ID,
+	"ludo_players": 4,
+	"pc": 0,
+}
+var _last_match_opts: Dictionary = {}
+
+func _ready() -> void:
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.layer = 10
+	add_child(_ui_layer)
+	_show_main_lobby()
+
+func _clear_ui() -> void:
+	for ch in _ui_layer.get_children():
+		ch.queue_free()
+	_main_lobby = null
+	_sub_lobby_wrap = null
+	_sub_lobby = null
+
+func _stop_mode() -> void:
+	if _active_mode != null and is_instance_valid(_active_mode):
+		_active_mode.queue_free()
+	_active_mode = null
+
+func _show_main_lobby() -> void:
+	_stop_mode()
+	_clear_ui()
+	_main_lobby = LudoMainLobbyScript.new()
+	_ui_layer.add_child(_main_lobby)
+	_main_lobby.call("set_selected_board", String(_lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID)))
+	_main_lobby.connect("map_selected", Callable(self, "_on_map_selected"))
+
+func _on_map_selected(board_id: String) -> void:
+	_lobby_state["ludo_board"] = board_id
+	_show_sub_lobby(board_id)
+
+func _show_sub_lobby(board_id: String) -> void:
+	_stop_mode()
+	_clear_ui()
+
+	var wrap := Control.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(wrap)
+	_sub_lobby_wrap = wrap
+
+	# Backdrop map terpilih
+	var bg := TextureRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % board_id
+	if ResourceLoader.exists(bg_path):
+		bg.texture = load(bg_path) as Texture2D
+	wrap.add_child(bg)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.03, 0.04, 0.10, 0.68)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(dim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	wrap.add_child(margin)
+
+	_sub_lobby = LudoLobbyScript.new()
+	margin.add_child(_sub_lobby)
+	_sub_lobby.call("sync_state", _lobby_state)
+	_sub_lobby.connect("back_requested", Callable(self, "_show_main_lobby"))
+	_sub_lobby.connect("state_changed", Callable(self, "_on_sub_state_changed"))
+	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))
+
+func _on_sub_state_changed(st: Dictionary) -> void:
+	for k in st.keys():
+		_lobby_state[k] = st[k]
+
+func _on_start_ludo(_mode_id: String, options: Dictionary) -> void:
+	_last_match_opts = options.duplicate(true)
+	_launch_match(_last_match_opts)
+
+func _launch_match(opts: Dictionary) -> void:
+	_clear_ui()
+	_stop_mode()
+	var mode_node: Node = LudoModeScript.new()
+	add_child(mode_node)
+	_active_mode = mode_node
+	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
+	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
+	mode_node.call("start_mode", opts)
+
+func _on_match_exit() -> void:
+	_show_main_lobby()
+
+func _on_match_restart() -> void:
+	_launch_match(_last_match_opts)
