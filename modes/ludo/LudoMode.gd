@@ -39,6 +39,8 @@ var _team_colors: Array = []
 var _safe_stars: Array = []
 var _bonus_on_six: bool = true
 var _bonus_on_capture: bool = true
+var _max_six_chain: int = 3
+var _blockade: bool = false
 var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
@@ -569,6 +571,8 @@ func start_mode(cfg: Dictionary) -> void:
 	var rules: Dictionary = _board_def.get("rules", {}) as Dictionary
 	_bonus_on_six = bool(rules.get("bonus_on_six", true))
 	_bonus_on_capture = bool(rules.get("bonus_on_capture", true))
+	_max_six_chain = clampi(int(rules.get("max_six_chain", 3)), 1, 3)
+	_blockade = bool(rules.get("blockade", false))
 
 	# Bendera kustom di markas pemain memakai pilihan DLC/Battle Pass, sedangkan markas lawan memakai bendera klasik
 	var team_flag_defs: Dictionary = {}
@@ -1349,6 +1353,9 @@ func _get_movable_pawns(team_idx: int, roll: int) -> Array:
 			if roll == 6:
 				out.append(pi)
 		elif st < 56 and st + roll <= 56:
+			var nxt: int = st + roll
+			if nxt <= 50 and _square_blockaded(team_idx, nxt):
+				continue
 			out.append(pi)
 	return out
 
@@ -1712,7 +1719,7 @@ func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
 
 func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int) -> void:
 	var pd: Dictionary = _players[team_idx] as Dictionary
-	var bonus_turn: bool = (_bonus_on_six and roll == 6)
+	var bonus_turn: bool = (_bonus_on_six and roll == 6 and _consec_six < _max_six_chain)
 
 	# Cek makan pion lawan di petak keliling non-bintang
 	if final_st >= 0 and final_st <= 50:
@@ -2368,3 +2375,21 @@ func _process(delta: float) -> void:
 	elif _dice_state == "hover":
 		_dice_node.position.y = _dice_hover_pos.y + sin(_anim_t * 2.8) * 0.18
 		_dice_node.rotate_y(delta * 0.65)
+
+func _square_blockaded(team_idx: int, steps: int) -> bool:
+	if not _blockade or steps < 0 or steps > 50:
+		return false
+	var g_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + steps) % 52
+	for other_t in _active_teams:
+		if int(other_t) == team_idx:
+			continue
+		var n: int = 0
+		for pw in (_pawns[other_t] as Array):
+			var ost: int = int((pw as Dictionary)["steps"])
+			if ost >= 0 and ost <= 50:
+				var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[int(other_t)]) + ost) % 52
+				if og == g_idx:
+					n += 1
+		if n >= 2:
+			return true
+	return false

@@ -142,7 +142,11 @@ func _show_sub_lobby(board_id: String) -> void:
 
 	_sub_lobby = LudoLobbyScript.new()
 	margin.add_child(_sub_lobby)
-	_sub_lobby.call("sync_state", _lobby_state)
+	var sub_state: Dictionary = _lobby_state.duplicate()
+	sub_state["ludo_board"] = board_id
+	sub_state["map"] = board_id
+	sub_state["enter_sub"] = true
+	_sub_lobby.call("sync_state", sub_state)
 	_sub_lobby.connect("back_requested", Callable(self, "_show_main_lobby"))
 	_sub_lobby.connect("state_changed", Callable(self, "_on_sub_state_changed"))
 	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))

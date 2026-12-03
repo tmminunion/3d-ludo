@@ -44,6 +44,8 @@
   "rules": {
     "bonus_on_six": true,
     "bonus_on_capture": true,
+    "max_six_chain": 3,
+    "blockade": false,
     "safe_stars": [
       0,
       8,
@@ -53,7 +55,8 @@
       34,
       39,
       47
-    ]
+    ],
+    "blurb": "Makan lawan memberi giliran lagi. Petak gapura tetap aman."
   },
   "props": [
     {

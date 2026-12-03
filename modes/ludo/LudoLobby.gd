@@ -773,6 +773,13 @@ func _on_start_pressed() -> void:
 # ---------------------------------------------------------------- SINKRON TAMPILAN
 func sync_state(st: Dictionary) -> void:
 	_state = st.duplicate()
+	var incoming_board: String = String(_state.get("ludo_board", _state.get("map", ""))).strip_edges()
+	if incoming_board != "":
+		_board_id = incoming_board
+		_state["map"] = incoming_board
+		_state["ludo_board"] = incoming_board
+	if bool(_state.get("enter_sub", false)):
+		_set_view_mode("sub_menu")
 	var pc: int = clampi(int(_state.get("pc", 0)), 0, TeamColors.NAMES.size() - 1)
 	var pal: Dictionary = TeamColors.palette(pc)
 
@@ -830,7 +837,7 @@ func _refresh_option_buttons() -> void:
 			ttl = "★ " + ttl
 		_board_title_lbl.text = ttl
 	if _board_sub_lbl != null:
-		_board_sub_lbl.text = LudoCatalog.get_board_subtitle(_board_id)
+		_board_sub_lbl.text = _board_blurb(_board_id)
 	if _board_idx_lbl != null:
 		_board_idx_lbl.text = "%d / %d" % [maxi(0, _board_ids.find(_board_id)) + 1, maxi(1, _board_ids.size())]
 
@@ -856,7 +863,7 @@ func _refresh_option_buttons() -> void:
 		b_ttl = "%s (%s)" % [b_ttl, b_badge]
 	elif LudoCatalog.is_dlc_board(_board_id):
 		b_ttl = "★ " + b_ttl
-	var b_sub: String = LudoCatalog.get_board_subtitle(_board_id)
+	var b_sub: String = _board_blurb(_board_id)
 	var b_idx_str: String = "%d / %d" % [maxi(0, _board_ids.find(_board_id)) + 1, maxi(1, _board_ids.size())]
 	if _main_map_tex != null:
 		_main_map_tex.texture = b_tex
@@ -890,7 +897,7 @@ func _refresh_option_buttons() -> void:
 		elif not f_unlocked:
 			_summary_lbl.text = String(fli.get("hint", "Bendera markas terkunci (DLC / Battle Pass)"))
 		else:
-			_summary_lbl.text = "%dP · %d Pion · %s · Dadu %s · Bendera %s" % [_player_count, _pawns_per_player, LudoCatalog.get_board_title(_board_id), LudoCatalog.get_dice_title(_dice_id), LudoCatalog.get_flag_title(_flag_id)]
+			_summary_lbl.text = "%dP · %d Pion · %s · %s" % [_player_count, _pawns_per_player, LudoCatalog.get_board_title(_board_id), _board_blurb(_board_id)]
 
 
 # ---------------------------------------------------------------- LM2: MABAR (online)
@@ -1053,3 +1060,11 @@ func _on_mabar_match_started(opts: Dictionary) -> void:
 		_mabar_modal.visible = false
 	start_mode_requested.emit("ludo", o)
 
+
+func _board_blurb(board_id: String) -> String:
+	var d: Dictionary = LudoCatalog.load_board(board_id)
+	var rules: Dictionary = d.get("rules", {}) as Dictionary
+	var blurb: String = String(rules.get("blurb", "")).strip_edges()
+	if blurb != "":
+		return blurb
+	return LudoCatalog.get_board_subtitle(board_id)

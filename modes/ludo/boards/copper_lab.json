@@ -41,7 +41,9 @@
   },
   "rules": {
     "bonus_on_six": true,
-    "bonus_on_capture": true,
+    "bonus_on_capture": false,
+    "max_six_chain": 2,
+    "blockade": false,
     "safe_stars": [
       0,
       8,
@@ -51,7 +53,8 @@
       34,
       39,
       47
-    ]
+    ],
+    "blurb": "Bonus 6 hanya untuk lemparan pertama. 6 kedua tidak menambah giliran."
   },
   "props": [
     {
