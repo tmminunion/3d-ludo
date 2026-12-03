@@ -1,17 +1,20 @@
 extends Control
 # LudoMainLobby.gd — Main Lobby standalone 3D Ludo bergaya The Cup Tip.
-# Menampilkan kartu untuk semua map Ludo 3D; ketuk kartu map untuk masuk ke sub-menu Pilih Pion, Dadu, Bendera & Mabar.
+# Menampilkan kartu untuk semua map Ludo 3D, plus tombol Profil, Rank, dan Battle Pass di top bar.
 
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 
 signal map_selected(board_id: String)
+signal profile_requested
+signal rank_requested
+signal battle_pass_requested
 
 var _boards: Array = []
 var _selected_id: String = LudoCatalog.DEFAULT_BOARD_ID
 var _bg_tex: TextureRect = null
 var _cards_box: HBoxContainer = null
-var _name_input: LineEdit = null
+var _profile_btn: Button = null
 
 const MAP_BADGES: Dictionary = {
 	"sky_island": {"tag": "KLASIK", "col": Color(0.24, 0.78, 1.0)},
@@ -30,9 +33,13 @@ func _ready() -> void:
 	_build_ui()
 	_rebuild_cards()
 	_apply_bg(_selected_id)
+	refresh_profile_badge()
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_signal("dlc_updated"):
 		dlc.connect("dlc_updated", Callable(self, "_on_dlc_updated"))
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	if rc != null and rc.has_signal("profile_synced"):
+		rc.connect("profile_synced", Callable(self, "refresh_profile_badge"))
 
 func _on_dlc_updated() -> void:
 	_boards = LudoCatalog.list_boards()
@@ -42,6 +49,36 @@ func set_selected_board(bid: String) -> void:
 	if bid != "":
 		_selected_id = bid
 		_apply_bg(_selected_id)
+
+func refresh_profile_badge() -> void:
+	if _profile_btn == null:
+		return
+	var pname: String = PlayerProfile.player_name()
+	var lv: int = PlayerProfile.level()
+	var rtitle: String = PlayerProfile.rank_title()
+	_profile_btn.text = "👤 %s  •  Lv.%d %s" % [pname, lv, rtitle]
+
+func _make_top_btn(txt: String, bg: Color, border: Color) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_font_size_override("font_size", 14)
+	b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	b.add_theme_stylebox_override("normal", sb)
+	var sh := sb.duplicate() as StyleBoxFlat
+	sh.bg_color = bg.lightened(0.14)
+	b.add_theme_stylebox_override("hover", sh)
+	b.add_theme_stylebox_override("pressed", sh)
+	return b
 
 func _build_ui() -> void:
 	# 1. Backdrop gelap berbintang dinamis
@@ -63,8 +100,8 @@ func _build_ui() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 
 	var root_v := VBoxContainer.new()
@@ -73,9 +110,9 @@ func _build_ui() -> void:
 	root_v.add_theme_constant_override("separation", 16)
 	margin.add_child(root_v)
 
-	# --- TOP BAR (gaya The Cup Tip) ---
+	# --- TOP BAR (Profil, Rank, Battle Pass — gaya The Cup Tip) ---
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 14)
+	top_bar.add_theme_constant_override("separation", 10)
 	root_v.add_child(top_bar)
 
 	var title_col := VBoxContainer.new()
@@ -84,15 +121,15 @@ func _build_ui() -> void:
 
 	var title_lbl := Label.new()
 	title_lbl.text = "3D LUDO"
-	title_lbl.add_theme_font_size_override("font_size", 34)
+	title_lbl.add_theme_font_size_override("font_size", 32)
 	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 1.0))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.45, 0.92, 0.9))
 	title_lbl.add_theme_constant_override("outline_size", 6)
 	title_col.add_child(title_lbl)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "Pilih arena favoritmu — lanjut ke sub-menu untuk pilih pion, dadu & mabar"
-	sub_lbl.add_theme_font_size_override("font_size", 14)
+	sub_lbl.text = "Pilih arena — ketuk kartu map untuk pilih pion, dadu & mabar"
+	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.85, 0.98))
 	title_col.add_child(sub_lbl)
 
@@ -100,50 +137,17 @@ func _build_ui() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(sp)
 
-	# Nama pemain
-	var prof_panel := PanelContainer.new()
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.08, 0.12, 0.24, 0.88)
-	p_sb.border_color = Color(0.26, 0.72, 1.0, 0.72)
-	p_sb.set_border_width_all(2)
-	p_sb.set_corner_radius_all(12)
-	p_sb.content_margin_left = 12
-	p_sb.content_margin_right = 12
-	p_sb.content_margin_top = 6
-	p_sb.content_margin_bottom = 6
-	prof_panel.add_theme_stylebox_override("panel", p_sb)
-	top_bar.add_child(prof_panel)
+	_profile_btn = _make_top_btn("👤 Profil", Color(0.08, 0.14, 0.28, 0.92), Color(0.28, 0.78, 1.0, 0.85))
+	_profile_btn.pressed.connect(func(): profile_requested.emit())
+	top_bar.add_child(_profile_btn)
 
-	var prof_row := HBoxContainer.new()
-	prof_row.add_theme_constant_override("separation", 8)
-	prof_panel.add_child(prof_row)
+	var rank_btn := _make_top_btn("🏆 RANK", Color(0.18, 0.14, 0.06, 0.92), Color(0.98, 0.78, 0.26, 0.90))
+	rank_btn.pressed.connect(func(): rank_requested.emit())
+	top_bar.add_child(rank_btn)
 
-	var pl_lbl := Label.new()
-	pl_lbl.text = "PEMAIN:"
-	pl_lbl.add_theme_font_size_override("font_size", 12)
-	pl_lbl.add_theme_color_override("font_color", Color(0.65, 0.80, 0.98))
-	prof_row.add_child(pl_lbl)
-
-	_name_input = LineEdit.new()
-	_name_input.text = PlayerProfile.player_name()
-	_name_input.placeholder_text = "Nama Pemain"
-	_name_input.custom_minimum_size = Vector2(150, 32)
-	_name_input.max_length = 16
-	_name_input.text_changed.connect(func(nt: String):
-		var clean: String = nt.strip_edges()
-		if clean != "":
-			PlayerProfile.set_player_name(clean)
-	)
-	prof_row.add_child(_name_input)
-
-	# Badge versi aplikasi
-	var ver_str: String = String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
-	var ver_lbl := Label.new()
-	ver_lbl.text = "v%s" % ver_str
-	ver_lbl.add_theme_font_size_override("font_size", 13)
-	ver_lbl.add_theme_color_override("font_color", Color(0.60, 0.74, 0.94))
-	ver_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top_bar.add_child(ver_lbl)
+	var bp_btn := _make_top_btn("⭐ BATTLE PASS", Color(0.16, 0.08, 0.28, 0.92), Color(0.84, 0.42, 1.0, 0.90))
+	bp_btn.pressed.connect(func(): battle_pass_requested.emit())
+	top_bar.add_child(bp_btn)
 
 	# --- CAROUSEL KARTU SEMUA MAP ---
 	var scroll := ScrollContainer.new()
@@ -168,8 +172,9 @@ func _build_ui() -> void:
 	foot.add_theme_constant_override("separation", 12)
 	root_v.add_child(foot)
 
+	var ver_str: String = String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	var hint := Label.new()
-	hint.text = "Geser ke kiri/kanan untuk melihat semua %d map • Ketuk kartu map untuk masuk Sub-Menu Pilih Pion" % _boards.size()
+	hint.text = "Geser kiri/kanan untuk %d map • v%s" % [_boards.size(), ver_str]
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.72, 0.82, 0.96, 0.9))
 	foot.add_child(hint)
@@ -213,7 +218,6 @@ func _make_map_card(bd: Dictionary) -> Control:
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(vb)
 
-	# Preview gambar map
 	var img_wrap := PanelContainer.new()
 	img_wrap.custom_minimum_size = Vector2(0, 152)
 	img_wrap.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -234,7 +238,6 @@ func _make_map_card(bd: Dictionary) -> Control:
 		tr.texture = load(bg_path) as Texture2D
 	img_wrap.add_child(tr)
 
-	# Badge kategori
 	var badge := Label.new()
 	badge.text = "  %s  " % tag_txt
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -251,7 +254,6 @@ func _make_map_card(bd: Dictionary) -> Control:
 	badge.add_theme_stylebox_override("normal", bsb)
 	vb.add_child(badge)
 
-	# Judul map
 	var t_lbl := Label.new()
 	t_lbl.text = title
 	t_lbl.add_theme_font_size_override("font_size", 19)
@@ -260,7 +262,6 @@ func _make_map_card(bd: Dictionary) -> Control:
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(t_lbl)
 
-	# Deskripsi singkat
 	var d_lbl := Label.new()
 	d_lbl.text = sub
 	d_lbl.add_theme_font_size_override("font_size", 12)
@@ -270,7 +271,6 @@ func _make_map_card(bd: Dictionary) -> Control:
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(d_lbl)
 
-	# Tombol masuk sub-menu pilih pion
 	var btn := Button.new()
 	btn.text = "PILIH PION & MAIN »"
 	btn.custom_minimum_size = Vector2(0, 42)

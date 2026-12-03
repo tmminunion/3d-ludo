@@ -1,15 +1,17 @@
 extends Node3D
 # Main.gd — Root controller standalone 3D Ludo.
-# Alur: LudoMainLobby (kartu semua map) -> LudoLobby (sub-menu pilih pion, dadu, bendera, mabar) -> LudoMode (3D).
+# Alur: LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
 
 const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
 const LudoModeScript = preload("res://modes/ludo/LudoMode.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const ProfilePageScript = preload("res://scripts/ProfilePage.gd")
+const RankingPanelScript = preload("res://scripts/RankingPanel.gd")
+const MissionsPageScript = preload("res://scripts/MissionsPage.gd")
 
 var _ui_layer: CanvasLayer = null
 var _main_lobby: Control = null
-var _sub_lobby_wrap: Control = null
 var _sub_lobby: Control = null
 var _active_mode: Node = null
 
@@ -32,7 +34,6 @@ func _clear_ui() -> void:
 	for ch in _ui_layer.get_children():
 		ch.queue_free()
 	_main_lobby = null
-	_sub_lobby_wrap = null
 	_sub_lobby = null
 
 func _stop_mode() -> void:
@@ -47,6 +48,37 @@ func _show_main_lobby() -> void:
 	_ui_layer.add_child(_main_lobby)
 	_main_lobby.call("set_selected_board", String(_lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID)))
 	_main_lobby.connect("map_selected", Callable(self, "_on_map_selected"))
+	_main_lobby.connect("profile_requested", Callable(self, "_show_profile_page"))
+	_main_lobby.connect("rank_requested", Callable(self, "_show_rank_page"))
+	_main_lobby.connect("battle_pass_requested", Callable(self, "_show_battle_pass_page"))
+
+func _show_profile_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var pg: Control = ProfilePageScript.new()
+	pg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(pg)
+	pg.connect("back_requested", Callable(self, "_show_main_lobby"))
+	pg.connect("color_selected", Callable(self, "_on_profile_color"))
+
+func _on_profile_color(color_idx: int) -> void:
+	_lobby_state["pc"] = color_idx
+
+func _show_rank_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var rp: Control = RankingPanelScript.new()
+	rp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(rp)
+	rp.connect("back_requested", Callable(self, "_show_main_lobby"))
+
+func _show_battle_pass_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var mp: Control = MissionsPageScript.new()
+	mp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(mp)
+	mp.connect("back_requested", Callable(self, "_show_main_lobby"))
 
 func _on_map_selected(board_id: String) -> void:
 	_lobby_state["ludo_board"] = board_id
@@ -59,9 +91,7 @@ func _show_sub_lobby(board_id: String) -> void:
 	var wrap := Control.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(wrap)
-	_sub_lobby_wrap = wrap
 
-	# Backdrop map terpilih
 	var bg := TextureRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
