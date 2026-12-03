@@ -1,6 +1,6 @@
 # PLAN — 3D Ludo (Standalone Godot 4 Android Game)
 
-Dokumen ini menjadi panduan arsitektur & pengembangan **3D Ludo** sebagai **game standalone** mandiri berbasis Godot 4.5 (`id.nufat.ludo3d`) di direktori `~/3d-ludo`, dengan paritas penuh sistem gameplay offline maupun online (*Mabar*) serta antarmuka yang selaras dengan *The Cup Tip*.
+Dokumen ini menjadi panduan arsitektur & pengembangan **3D Ludo** sebagai **game standalone** mandiri berbasis Godot 4.5 (`id.nufat.ludo3d`) di direktori `~/3d-ludo`, dengan tampilan lobi utama yang disamakan persis dengan **The Cup Tip** (`~/crate-buddies/scripts/LobbyMenu.gd`) serta alur geser pilih map → sub-menu warna pion, type game, dan dadu.
 
 ---
 
@@ -13,42 +13,54 @@ Dokumen ini menjadi panduan arsitektur & pengembangan **3D Ludo** sebagai **game
 
 ---
 
-## 2. Arsitektur Alur Game Standalone & Peta File Utama
+## 2. Hasil Audit Lobi Utama Saat Ini (`3d-ludo` vs `The Cup Tip`)
 
-### Alur Navigasi Target
+| Komponen | The Cup Tip (`crate-buddies/scripts/LobbyMenu.gd`) | 3D Ludo Saat Ini (`LudoMainLobby.gd` & `LudoLobby.gd`) | Rencana Penyamakan |
+| :--- | :--- | :--- | :--- |
+| **Header Kiri** | Profile Chip neon (Avatar lingkaran + Frame + Nama + Pill Warna + `★ LV.X · Rank` + mini XP bar) + 3 tombol `CyberNavBtn` (`MISI` berbadge, `RANK`/Battle Pass, `SHOP`) | Masih tombol datar sederhana (`👤 Profil`, `🏆 RANK`, `⭐ BATTLE PASS`, `🛒 SHOP`) tanpa avatar, XP bar, dan badge klaim misi | Terapkan Profile Chip neon lengkap (`AvatarCatalog`, `PlayerProfile`, XP bar, pill warna) + `CyberNavBtn` (`MISI`, `RANK`, `SHOP`) |
+| **Header Tengah** | Logo bersayap emas + mahkota (`WingedLogoArt`) + pita `HexBanner` (`GAME MODES`) | Label teks `3D LUDO` + subjudul biasa | Terapkan logo bersayap + mahkota `3D LUDO` dengan pita `HexBanner` (`PILIH MAP LUDO`) |
+| **Header Kanan** | `GearButton` (Settings/Bahasa) + `RankButton` (Piala Leaderboard) + pill `VP` (tombol `+` Sponsor Ad) + pill `RP` (tombol `+` Ranking) | Belum ada `GearButton`, `RankButton`, serta pill `VP` dan `RP` | Tambahkan `GearButton`, `RankButton`, serta currency pill `VP` & `RP` di sisi kanan header |
+| **Carousel Geser Map** | Carousel horizontal dengan `CyberArrowBtn` (`◀` / `▶`), kartu chamfered neon (`CARD_W=310, CARD_H=408`), vignette bawah, badge kategori, dan `HexBulletButton` (`PLAY ▶`) | `ScrollContainer` geser sudah ada, tetapi memakai `PanelContainer` standar + `LobbyKit.nav_btn` dan tombol biasa `PILIH PION & MAIN »` | Ubah kartu map menjadi chamfered neon card ala `LobbyMenu.gd`, pakai `CyberArrowBtn`, badge status DLC/Lock/Free, dan `HexBulletButton` (`PILIH MAP ▶` / `BUKA PAPAN`) |
+| **Bottom Cyber Dock** | `PanelContainer` dock bawah (`/////` kiri · dot indikator tengah · tagline kanan) | `HBoxContainer` polos tanpa bingkai cyber dock | Bungkus footer menjadi Bottom Cyber Dock ala `LobbyMenu.gd` |
+| **Transisi ke Sub-Menu** | Pilih kartu langsung membuka sub-lobby mode tersebut | **Bug alur:** `Main.gd` memanggil `LudoLobby.gd`, tetapi `LudoLobby.gd` masih default ke `_view_mode = "map_select"` (pilih map 2x) dan key state `ludo_board` vs `map` belum sinkron | `LudoLobby.gd` langsung masuk ke mode **Sub-Menu** (`sub_menu`) membawa `board_id` terpilih dari `LudoMainLobby`; tombol `◀ GANTI MAP` kembali ke `LudoMainLobby` |
+
+---
+
+## 3. Arsitektur Alur Game Standalone
+
 ```
-LudoMainLobby (Lobi Utama Standalone — Carousel Geser Pilih Map Ludo)
-   ├── Top Bar: Profile Chip (Avatar + Nama + Lv/Rank), Navigasi (MISI · RANK · BATTLE PASS · SHOP)
-   ├── Tengah : Carousel Geser Map Ludo (◀ | Kartu Map Fokus + Dimming | ▶) + Dot Indikator
-   └── Tap "PILIH PION & MAIN »" ──► signal map_selected(board_id)
+LudoMainLobby (Lobi Utama — Gaya The Cup Tip, Carousel Geser Map Ludo)
+   ├── Header Kiri  : Profile Chip (Avatar + Nama + Pill Warna + Lv/Rank + XP Bar) + CyberNavBtn (MISI, RANK, SHOP)
+   ├── Header Tengah: Logo Bersayap 3D LUDO + HexBanner ("PILIH MAP LUDO")
+   ├── Header Kanan : GearButton (Settings) + RankButton (Leaderboard) + Pill VP & RP
+   ├── Tengah       : Carousel Geser Map Ludo (◀ CyberArrowBtn | Kartu Map Chamfered Neon | ▶ CyberArrowBtn)
+   ├── Bawah        : Bottom Cyber Dock (///// · Dot Indikator Map · Versi/Tagline)
+   └── Tap "PILIH MAP ▶" ──► signal map_selected(board_id)
         │
         ▼
 LudoLobby (Sub-Menu Pengaturan Pertandingan untuk Map Terpilih)
    ├── Header : Tombol Kembali ke Lobi Utama + Tombol ◈ MABAR (room online)
-   ├── Kiri   : Pilihan Warna Pion (Biru, Merah, Kuning, Hijau + preview hero)
-   └── Kanan  : Info Map Terpilih + Tombol "◀ GANTI MAP" + Type Game (2P/4P, Klasik 4 / Cepat 2, AI Level)
-                Pilihan Dadu 3D (bawaan + DLC atlas/tekstur) & Bendera Markas + Tombol START
+   ├── Kiri   : Pilihan Warna Pion (Biru, Merah, Kuning, Hijau + preview hero 720px)
+   └── Kanan  : Banner Map Terpilih + Tombol "◀ GANTI MAP"
+                Type Game (2P/4P, Klasik 4 Pion / Cepat 2 Pion, AI Easy/Normal/Hard)
+                Pilihan Dadu 3D (bawaan + DLC texture/atlas) & Bendera Markas + START LUDO 3D
         │
         ▼  signal start_mode_requested("ludo", options)
 LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
-   ├── Kamera orbit 360° (geser kiri/kanan) + mode atas
-   ├── Dadu 3D interaktif (ketuk langsung / tombol kaca bulat ROLL) jatuh & memantul dengan UV atlas 3x2
-   ├── Callout angka 1–4 di atas unit + indikator makan (⚔) + AI prioritas makan lawan
+   ├── Kamera orbit 360° + mode atas
+   ├── Dadu 3D interaktif + UV atlas 3x2 + callout angka 1–4 + indikator makan (⚔)
    └── Sinkronisasi Mabar via LudoNet & MabarNet + pelaporan statistik/ranking/misi
 ```
 
-### Status Paritas Sistem Offline & Online (`~/3d-ludo` vs `~/crate-buddies`)
-| Modul / Sistem | Peran | Status Paritas |
-| :--- | :--- | :--- |
-| `modes/ludo/LudoMode.gd` | Gameplay 3D offline (2P/4P, Klasik 4 / Cepat 2, AI Easy/Normal/Hard, dadu jatuh/pantul, callout 1–4, kamera 360°) & sinkronisasi Mabar | Identik dengan `crate-buddies` |
-| `modes/ludo/LudoBoardBuilder.gd` | Papan 3D JSON, backdrop pemandangan tanpa HDRI, pion `buddy.glb` + kosmetik, dadu *rounded cube* + texture atlas 3x2 | Identik dengan `crate-buddies` |
-| `modes/ludo/LudoCatalog.gd` | Katalog map bawaan + DLC map, skin dadu bawaan + DLC texture/atlas, bendera markas | Identik dengan `crate-buddies` |
-| `modes/ludo/LudoMabar.gd` & `scripts/LudoNet.gd` & `scripts/MabarNet.gd` | Manajemen room online, pembagian tim/warna, paket giliran/lemparan dadu/gerakan pion | Identik dengan `crate-buddies` |
-| `scripts/DlcManager.gd` & `scripts/RankingClient.gd` | Unduh/validasi paket DLC (`map`, `ludo`, `dice`, `pck`, `config`), unlock/pembelian, statistik & misi | Tersedia di standalone (perlu dipastikan sinkronisasi endpoint/token standalone saat rilis) |
-| `scripts/ProfilePage.gd`, `RankingPanel.gd`, `MissionsPage.gd`, `SeasonProgressPage.gd`, `WorkshopPage.gd` | Halaman Profil, Papan Peringkat, Misi/Battle Pass, Season, dan Shop | Tersedia & terhubung dari `Main.gd` |
+---
+
+## 4. Strategi Backend DLC & User Rank
+- **Keputusan Arsitektur:** Menggunakan **satu backend gabungan** (`thecuptip.nufat.id` di `server/ranking-vercel` + database Turso/libSQL) untuk manajemen DLC (`/api/dlc`) dan data user/rank/VP/misi/shop (`/api/leaderboard`, `/api/match`, `/api/missions`, `/api/shop`, `/api/profile`, `/api/bootstrap`), sambil memakai filter/identitas `ludo3d` (`?game=ludo3d` & `X-Game-Id: ludo3d`) serta pemisahan aset biner/media ke CDN/Drive proxy.
 
 ---
 
-## 3. Strategi Backend DLC & User Rank
-- **Keputusan Arsitektur:** Menggunakan **satu backend gabungan** (`thecuptip.nufat.id` di `server/ranking-vercel` + database Turso/libSQL) untuk manajemen DLC (`/api/dlc`) dan data user/rank/VP/misi/shop (`/api/leaderboard`, `/api/match`, `/api/missions`, `/api/shop`, `/api/profile`, `/api/bootstrap`), sambil memakai filter/identitas `ludo3d` (`?game=ludo3d` & `X-Game-Id: ludo3d`) serta pemisahan aset biner/media ke CDN/Drive proxy.
-- **Alasan:** Menyatukan saldo VP, inventaris kosmetik/DLC, dan progres misi dalam satu sumber data menghindari duplikasi akun/VP/unlock antar modul, sekaligus menghemat biaya dan operasional. Jika trafik `3D Ludo` berkembang besar secara mandiri, pemisahan domain/service dapat dilakukan bertahap tanpa mengubah format kontrak JSON/DLC.
+## 5. Sistem Login Google & Tamu (Login Sekali, Sesi Dipertahankan)
+- **Prinsip Utama:** Layar pilihan masuk (`scripts/LoginGate.gd`) hanya tampil **sekali** saat pertama kali game dibuka (atau setelah pemain memilih **Keluar** di menu Profil). Setelah memilih **Masuk dengan Google** atau **Main sebagai Tamu**, sesi disimpan permanen di `user://google_auth.json` sehingga pembukaan aplikasi berikutnya langsung masuk ke `LudoMainLobby`.
+- **Mode Tamu (Guest):** Menyimpan `auth_mode = "guest"` beserta `player_id` lokal (`RankingClient`). Pemain langsung bermain penuh dan bisa menautkan akun Google kapan saja lewat `ProfilePage` tanpa kehilangan progres, VP, atau item.
+- **Mode Google (Credential Manager):** Memakai plugin Android `CupTipGoogleSignIn` (`android_plugin/`) → `POST /api/auth` (`action: "google"`) → menyimpan `auth_mode = "google"`, `token`, `expires`, `name`, dan `email_masked`.
+- **Validasi Sesi Senyap (Offline-Safe):** Setiap startup saat `is_linked()`, `GoogleAuth.verify_session_silent()` memverifikasi/menyegarkan sesi ke `/api/auth` (`action: "session"`) di latar belakang. Kegagalan jaringan/offline **tidak** menghapus sesi lokal; sesi hanya dicabut bila server membalas `401` eksplisit atau pemain menekan **Keluar**.

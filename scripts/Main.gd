@@ -1,7 +1,8 @@
 extends Node3D
 # Main.gd — Root controller standalone 3D Ludo.
-# Alur: LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
+# Alur: LoginGate (sekali saja bila belum ada sesi) -> LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
 
+const LoginGateScript = preload("res://scripts/LoginGate.gd")
 const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
 const LudoModeScript = preload("res://modes/ludo/LudoMode.gd")
@@ -30,7 +31,15 @@ func _ready() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 10
 	add_child(_ui_layer)
-	_show_main_lobby()
+
+	var ga: Node = get_node_or_null("/root/GoogleAuth")
+	if ga != null and ga.has_signal("signed_out"):
+		ga.connect("signed_out", Callable(self, "_on_signed_out"))
+
+	if ga != null and ga.has_method("has_session") and not bool(ga.call("has_session")):
+		_show_login_gate()
+	else:
+		_show_main_lobby()
 
 func _clear_ui() -> void:
 	for ch in _ui_layer.get_children():
@@ -42,6 +51,17 @@ func _stop_mode() -> void:
 	if _active_mode != null and is_instance_valid(_active_mode):
 		_active_mode.queue_free()
 	_active_mode = null
+
+func _show_login_gate() -> void:
+	_stop_mode()
+	_clear_ui()
+	var gate: Control = LoginGateScript.new()
+	gate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(gate)
+	gate.connect("login_completed", Callable(self, "_show_main_lobby"))
+
+func _on_signed_out() -> void:
+	_show_login_gate()
 
 func _show_main_lobby() -> void:
 	_stop_mode()
@@ -142,11 +162,7 @@ func _show_sub_lobby(board_id: String) -> void:
 
 	_sub_lobby = LudoLobbyScript.new()
 	margin.add_child(_sub_lobby)
-	var sub_state: Dictionary = _lobby_state.duplicate()
-	sub_state["ludo_board"] = board_id
-	sub_state["map"] = board_id
-	sub_state["enter_sub"] = true
-	_sub_lobby.call("sync_state", sub_state)
+	_sub_lobby.call("sync_state", _lobby_state)
 	_sub_lobby.connect("back_requested", Callable(self, "_show_main_lobby"))
 	_sub_lobby.connect("state_changed", Callable(self, "_on_sub_state_changed"))
 	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))
