@@ -1,7 +1,8 @@
 extends Node3D
 # Main.gd — Root controller standalone 3D Ludo.
-# Alur: LoginGate (sekali saja bila belum ada sesi) -> LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
+# Alur: StartupSplash (branding + sync) -> LoginGate (sekali saja bila belum ada sesi) -> LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
 
+const StartupSplashScript = preload("res://scripts/StartupSplash.gd")
 const LoginGateScript = preload("res://scripts/LoginGate.gd")
 const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
@@ -36,6 +37,17 @@ func _ready() -> void:
 	if ga != null and ga.has_signal("signed_out"):
 		ga.connect("signed_out", Callable(self, "_on_signed_out"))
 
+	_show_startup_splash()
+
+func _show_startup_splash() -> void:
+	_stop_mode()
+	_clear_ui()
+	var splash: Control = StartupSplashScript.new()
+	_ui_layer.add_child(splash)
+	splash.connect("finished", Callable(self, "_on_startup_finished"), CONNECT_ONE_SHOT)
+
+func _on_startup_finished() -> void:
+	var ga: Node = get_node_or_null("/root/GoogleAuth")
 	if ga != null and ga.has_method("has_session") and not bool(ga.call("has_session")):
 		_show_login_gate()
 	else:
