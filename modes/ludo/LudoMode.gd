@@ -951,7 +951,7 @@ func _build_hud() -> void:
 		else:
 			av_tex = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
 		if av_tex == null:
-			av_tex = UiTheme.PORTRAITS[int(ti) % UiTheme.PORTRAITS.size()] as Texture2D
+			av_tex = UiTheme.get_portraits()[int(ti) % UiTheme.get_portraits().size()] as Texture2D
 		var av := LudoAvatarBadge.new(av_tex, tc, "star" if is_ai else "crown", 54.0)
 		hb.add_child(av)
 

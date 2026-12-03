@@ -5,9 +5,11 @@ extends RefCounted
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const MapLoader = preload("res://scripts/MapLoader.gd")
 
-static var PORTRAITS: Array = _load_portraits()
+static var PORTRAITS: Array = []
 
-static func _load_portraits() -> Array:
+static func get_portraits() -> Array:
+	if not PORTRAITS.is_empty():
+		return PORTRAITS
 	var out: Array = []
 	for i in range(4):
 		var rp: String = "res://assets/portraits/buddy_%d.png" % i
@@ -21,7 +23,6 @@ static func _load_portraits() -> Array:
 		if img.load(ap) == OK and img.get_width() > 0:
 			out.append(ImageTexture.create_from_image(img))
 			continue
-		# Cadangan prosedural bila PNG tidak terbaca saat import/headless
 		var fb := Image.create(128, 128, false, Image.FORMAT_RGBA8)
 		var cols: Array = [
 			Color(0.18, 0.65, 1.0, 1.0),
@@ -31,7 +32,8 @@ static func _load_portraits() -> Array:
 		]
 		fb.fill(cols[i % cols.size()] as Color)
 		out.append(ImageTexture.create_from_image(fb))
-	return out
+	PORTRAITS = out
+	return PORTRAITS
 
 const MAP_THUMBS: Dictionary = {
 }
@@ -76,13 +78,13 @@ class BuddyPortrait extends Control:
 		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_tex.flip_h = flip_right
 		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_tex.texture = PORTRAITS[0]
+		_tex.texture = get_portraits()[0]
 		add_child(_tex)
 		set_process(do_bob)
 
 	func set_team_color_idx(idx: int) -> void:
-		var ci := clampi(idx, 0, PORTRAITS.size() - 1)
-		_tex.texture = PORTRAITS[ci]
+		var ci := clampi(idx, 0, get_portraits().size() - 1)
+		_tex.texture = get_portraits()[ci]
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():

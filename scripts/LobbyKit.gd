@@ -989,7 +989,7 @@ class ProfileHud extends PanelContainer:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(row)
 		_avatar = TextureRect.new()
-		_avatar.texture = UiTheme.PORTRAITS[0]
+		_avatar.texture = UiTheme.get_portraits()[0]
 		_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_avatar.custom_minimum_size = Vector2(36, 36)
