@@ -3,6 +3,7 @@ extends Node3D
 # Alur: StartupSplash (branding + sync) -> LoginGate (sekali saja bila belum ada sesi) -> LudoMainLobby (kartu semua map + Profil/Rank/Battle Pass) -> LudoLobby (sub-menu pilih pion) -> LudoMode (3D).
 
 const StartupSplashScript = preload("res://scripts/StartupSplash.gd")
+const Loc = preload("res://scripts/Loc.gd")
 const LoginGateScript = preload("res://scripts/LoginGate.gd")
 const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
@@ -29,6 +30,7 @@ var _lobby_state: Dictionary = {
 var _last_match_opts: Dictionary = {}
 
 func _ready() -> void:
+	Loc.ensure_init()
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.layer = 10
 	add_child(_ui_layer)
@@ -53,6 +55,10 @@ func _on_startup_finished() -> void:
 	else:
 		_show_main_lobby()
 
+func _translate_ui() -> void:
+	if _ui_layer != null:
+		Loc.translate_tree(_ui_layer)
+
 func _clear_ui() -> void:
 	for ch in _ui_layer.get_children():
 		ch.queue_free()
@@ -71,6 +77,7 @@ func _show_login_gate() -> void:
 	gate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(gate)
 	gate.connect("login_completed", Callable(self, "_show_main_lobby"))
+	call_deferred("_translate_ui")
 
 func _on_signed_out() -> void:
 	_show_login_gate()
@@ -98,6 +105,7 @@ func _show_profile_page() -> void:
 	_ui_layer.add_child(pg)
 	pg.connect("back_requested", Callable(self, "_show_main_lobby"))
 	pg.connect("color_selected", Callable(self, "_on_profile_color"))
+	call_deferred("_translate_ui")
 
 func _on_profile_color(color_idx: int) -> void:
 	_lobby_state["pc"] = color_idx
@@ -109,6 +117,7 @@ func _show_rank_page() -> void:
 	rp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(rp)
 	rp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	call_deferred("_translate_ui")
 
 func _show_battle_pass_page() -> void:
 	_stop_mode()
@@ -119,6 +128,7 @@ func _show_battle_pass_page() -> void:
 	mp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	if mp.has_signal("open_season_requested"):
 		mp.connect("open_season_requested", Callable(self, "_show_season_page"))
+	call_deferred("_translate_ui")
 
 func _show_season_page() -> void:
 	_stop_mode()
@@ -127,6 +137,7 @@ func _show_season_page() -> void:
 	sp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(sp)
 	sp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	call_deferred("_translate_ui")
 
 func _show_shop_page() -> void:
 	_stop_mode()
@@ -135,6 +146,7 @@ func _show_shop_page() -> void:
 	wp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(wp)
 	wp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	call_deferred("_translate_ui")
 
 func _on_map_selected(board_id: String) -> void:
 	_lobby_state["ludo_board"] = board_id
@@ -180,6 +192,7 @@ func _show_sub_lobby(board_id: String) -> void:
 	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))
 	if _sub_lobby.has_signal("change_map_requested"):
 		_sub_lobby.connect("change_map_requested", Callable(self, "_show_main_lobby"))
+	call_deferred("_translate_ui")
 
 func _on_sub_state_changed(st: Dictionary) -> void:
 	for k in st.keys():

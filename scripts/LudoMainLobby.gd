@@ -12,6 +12,7 @@ const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const Loc = preload("res://scripts/Loc.gd")
 
 const NEON: Color = Color(0.18, 0.88, 1.0)
 const CARD_W: float = 310.0
@@ -51,6 +52,7 @@ var _rp_lbl: Label = null
 var _lobby_mission_btn: Control = null
 var _settings_layer: Control = null
 var _settings_acct_lbl: Label = null
+var _lang_btn: Button = null
 
 class GearButton extends Control:
 	signal pressed
@@ -712,6 +714,7 @@ func _ready() -> void:
 	_rebuild_cards()
 	refresh_profile_badge()
 	_refresh_lobby_badges()
+	_apply_language()
 	call_deferred("_select_board_by_index", _find_board_idx(_selected_board), false)
 
 func _exit_tree() -> void:
@@ -1200,7 +1203,7 @@ func _build_settings_popover() -> void:
 	pop.offset_left = -340
 	pop.offset_right = -18
 	pop.offset_top = 74
-	pop.offset_bottom = 250
+	pop.offset_bottom = 304
 	var psb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.96), 16, NEON, 2, 0.45)
 	psb.content_margin_left = 18; psb.content_margin_right = 18
 	psb.content_margin_top = 14; psb.content_margin_bottom = 14
@@ -1219,6 +1222,14 @@ func _build_settings_popover() -> void:
 	_settings_acct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_settings_acct_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(_settings_acct_lbl)
+
+	_lang_btn = HexBulletButton.new(Loc.lang_label(), Color(0.08, 0.34, 0.54), 14, Vector2(0, 38), UiTheme.COL_GOLD)
+	_lang_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lang_btn.pressed.connect(func():
+		Loc.cycle_lang()
+		_apply_language()
+	)
+	vb.add_child(_lang_btn)
 
 	var prof_b := HexBulletButton.new("BUKA PROFIL", Color(0.10, 0.42, 0.72), 14, Vector2(0, 38), NEON)
 	prof_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1248,9 +1259,18 @@ func _refresh_settings_acct() -> void:
 	else:
 		_settings_acct_lbl.text = "Akun Tamu · Tautkan Google di Profil agar progres aman lintas HP."
 
+func _apply_language() -> void:
+	Loc.translate_tree(self)
+	if _lang_btn != null:
+		_lang_btn.text = Loc.lang_label()
+		_lang_btn.queue_redraw()
+
 func _toggle_settings() -> void:
 	if _settings_layer != null:
 		_refresh_settings_acct()
+		if _lang_btn != null:
+			_lang_btn.text = Loc.lang_label()
+			_lang_btn.queue_redraw()
 		_settings_layer.visible = not _settings_layer.visible
 
 
