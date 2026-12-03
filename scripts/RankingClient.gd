@@ -15,6 +15,7 @@ const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AiAccountsCatalog = preload("res://scripts/AiAccountsCatalog.gd")
 const SAVE_PATH: String = "user://ranking_state.json"
+const GAME_ID: String = "ludo3d"
 
 var base_url: String = "https://thecuptip.nufat.id"
 var player_id: String = ""

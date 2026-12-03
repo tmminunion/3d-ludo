@@ -1,6 +1,6 @@
 # TODO — 3D Ludo (Standalone Game)
 
-> **Status:** Game standalone `~/3d-ludo` (`id.nufat.ludo3d`) — paritas gameplay offline & online sudah disinkronkan; lobi utama, sub-menu, dan halaman pendukung telah dihubungkan.
+> **Status:** Game standalone `~/3d-ludo` (`id.nufat.ludo3d`) — paritas gameplay offline & online sudah disinkronkan; lobi utama, sub-menu, halaman pendukung, dan identifikasi standalone (`game=ludo3d` / `X-Game-Id: ludo3d`) telah terpasang.
 
 ---
 
@@ -18,6 +18,8 @@
 - [x] Halaman `ProfilePage.gd`, `RankingPanel.gd`, `MissionsPage.gd`, `SeasonProgressPage.gd`, dan `WorkshopPage.gd` terpasang di `~/3d-ludo/scripts/`
 - [x] Navigasi halaman di `scripts/Main.gd` terhubung ke `LudoMainLobby` dan `MissionsPage`
 
-## Phase 4: Pengujian Standalone & Persiapan Rilis (Active)
+## Phase 4: Konfigurasi Standalone, Build CI & Uji Perangkat (In Progress)
+- [x] Verifikasi `project.godot` (`id.nufat.ludo3d`, `scenes/Main.tscn`, autoloads aktif) & workflow `.github/workflows/build-apk.yml`
+- [x] Tambahkan identitas standalone `ludo3d` pada `RankingClient.gd` dan `DlcManager.gd`
 - [ ] Uji build & jalankan APK standalone `3d-ludo` di perangkat Android (alur Lobi Utama → Sub-Menu → Gameplay Offline AI → Mabar Online → Profil/Rank/Battle Pass/Shop)
-- [ ] Pastikan konfigurasi server/ranking/DLC/AdMob produksi khusus `id.nufat.ludo3d` terverifikasi sebelum rilis Play Store
+- [ ] Pastikan GitHub Secrets (`ANDROID_KEYSTORE_*`, `ADMOB_*`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`) aktif saat rilis Play Store

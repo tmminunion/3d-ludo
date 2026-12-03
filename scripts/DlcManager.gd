@@ -11,6 +11,7 @@ signal package_installed(pkg_id: String, kind: String)
 signal dlc_updated()
 
 const DEFAULT_API_BASE: String = "https://thecuptip.nufat.id"
+const GAME_ID: String = "ludo3d"
 const DLC_ROOT: String = "user://dlc"
 const MANIFEST_PATH: String = "user://dlc/manifest.json"
 const MapLoader = preload("res://scripts/MapLoader.gd")
