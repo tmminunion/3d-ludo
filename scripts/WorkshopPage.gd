@@ -97,7 +97,6 @@ func _build_ui() -> void:
 	var head := LobbyKit.sub_header("ludo", "SHOP · 3D LUDO", 26, [_vp_lbl], func(): back_requested.emit())
 	root_v.add_child(head)
 
-	# Filter kategori + paginasi
 	var top_ctl := HBoxContainer.new()
 	top_ctl.add_theme_constant_override("separation", 8)
 	root_v.add_child(top_ctl)
@@ -163,15 +162,17 @@ func _step_page(dir: int) -> void:
 func _collect_items() -> Array:
 	var out: Array = []
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	var owned: Array = []
+	var owned: Array = BuddyCosmetics.default_owned()
 	var eq: Dictionary = {}
 	if rc != null:
-		if rc.has_method("get_owned_cosmetics"):
-			owned = rc.call("get_owned_cosmetics") as Array
 		if rc.has_method("get_equipped_cosmetics"):
 			eq = rc.call("get_equipped_cosmetics") as Dictionary
+		var rc_owned: Variant = rc.get("owned_cosmetics")
+		if rc_owned is Array:
+			for oid in (rc_owned as Array):
+				if not owned.has(oid):
+					owned.append(oid)
 
-	# 1. DLC Map Ludo
 	if _active_cat == "all" or _active_cat == "ludo_dlc":
 		for bid_v in LudoCatalog.list_board_ids():
 			var bid: String = String(bid_v)
@@ -193,8 +194,6 @@ func _collect_items() -> Array:
 				"accent": GOLD,
 			})
 
-	# 2. DLC Dadu & Bendera
-	if _active_cat == "all" or _active_cat == "ludo_dlc":
 		for did_v in LudoCatalog.list_dice_ids():
 			var did: String = String(did_v)
 			var dli: Dictionary = LudoCatalog.get_dice_lock_info(did)
@@ -214,6 +213,7 @@ func _collect_items() -> Array:
 				"hint": String(dli.get("hint", "Terkunci")),
 				"accent": Color(0.80, 0.56, 1.0),
 			})
+
 		for fid_v in LudoCatalog.list_flag_ids():
 			var fid: String = String(fid_v)
 			var fli: Dictionary = LudoCatalog.get_flag_lock_info(fid)
@@ -234,34 +234,32 @@ func _collect_items() -> Array:
 				"accent": Color(1.0, 0.56, 0.30),
 			})
 
-	# 3. Kosmetik Buddy
 	if _active_cat == "all" or _active_cat == "cosmetics":
-		var all_cos: Array = BuddyCosmetics.all_items() if BuddyCosmetics.has_method("all_items") else []
-		for item_v in all_cos:
-			if not (item_v is Dictionary):
-				continue
-			var it: Dictionary = item_v as Dictionary
-			var iid: String = String(it.get("id", ""))
-			var slot: String = String(it.get("slot", "hat"))
-			var cost: int = int(it.get("cost_vp", 0))
-			var is_own: bool = (cost <= 0) or owned.has(iid)
-			var is_eq: bool = String(eq.get(slot, "")) == iid
-			out.append({
-				"id": iid,
-				"buy_id": iid,
-				"slot": slot,
-				"cat": "cosmetics",
-				"title": String(it.get("name", iid)),
-				"sub": String(it.get("desc", "Kosmetik pion Buddy")),
-				"badge": slot.to_upper(),
-				"unlocked": is_own,
-				"equipped": is_eq,
-				"can_equip": is_own and not is_eq,
-				"can_buy": (not is_own) and cost > 0,
-				"cost_vp": cost,
-				"hint": "Butuh %d VP" % cost,
-				"accent": ACCENT,
-			})
+		for sl in ["hat", "finish", "trail", "celeb"]:
+			for item_v in BuddyCosmetics.items_for_slot(sl):
+				if not (item_v is Dictionary):
+					continue
+				var it: Dictionary = item_v as Dictionary
+				var iid: String = String(it.get("id", ""))
+				var cost: int = int(it.get("cost_vp", 0))
+				var is_own: bool = (cost <= 0) or owned.has(iid)
+				var is_eq: bool = String(eq.get(sl, "")) == iid
+				out.append({
+					"id": iid,
+					"buy_id": iid,
+					"slot": sl,
+					"cat": "cosmetics",
+					"title": String(it.get("name", iid)),
+					"sub": String(it.get("desc", "Kosmetik pion Buddy")),
+					"badge": sl.to_upper(),
+					"unlocked": is_own,
+					"equipped": is_eq,
+					"can_equip": is_own and not is_eq,
+					"can_buy": (not is_own) and cost > 0,
+					"cost_vp": cost,
+					"hint": "Butuh %d VP" % cost,
+					"accent": ACCENT,
+				})
 
 	return out
 
