@@ -41,6 +41,9 @@ var _bonus_on_six: bool = true
 var _bonus_on_capture: bool = true
 var _max_six_chain: int = 3
 var _blockade: bool = false
+var _dice_seed: int = 1
+var _roll_index: int = 0
+var _audit_bad: int = 0
 var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
@@ -574,6 +577,12 @@ func start_mode(cfg: Dictionary) -> void:
 	_max_six_chain = clampi(int(rules.get("max_six_chain", 3)), 1, 3)
 	_blockade = bool(rules.get("blockade", false))
 
+	_dice_seed = int(opts.get("dice_seed", 0))
+	if _dice_seed == 0:
+		_dice_seed = absi(randi()) | 1
+	_roll_index = 0
+	_audit_bad = 0
+
 	# Bendera kustom di markas pemain memakai pilihan DLC/Battle Pass, sedangkan markas lawan memakai bendera klasik
 	var team_flag_defs: Dictionary = {}
 	var default_flag_def: Dictionary = LudoCatalog.load_flag_def(LudoCatalog.DEFAULT_FLAG_ID)
@@ -607,7 +616,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
-	_set_chat("%s: Ayo main Ludo 3D di %s!" % [PlayerProfile.player_name(), String(_board_def.get("title", _board_id))])
+	_set_chat("%s: Ayo main Ludo 3D di %s!  Seed dadu %08X" % [PlayerProfile.player_name(), String(_board_def.get("title", _board_id)), _dice_seed])
 	_refresh_hud()
 	_begin_turn()
 
@@ -1238,7 +1247,9 @@ func _roll_dice_for_team(team_idx: int) -> int:
 				filtered.append(n)
 		if not filtered.is_empty():
 			pool = filtered
-	return pool[randi_range(0, pool.size() - 1)]
+	_roll_index += 1
+	var h: int = hash("%d:%d:%d" % [_dice_seed, _roll_index, team_idx])
+	return pool[absi(h) % pool.size()]
 
 func _do_roll(forced_val: int = -1) -> void:
 	if _dice_lift_tween != null and _dice_lift_tween.is_valid():
@@ -1251,9 +1262,16 @@ func _do_roll(forced_val: int = -1) -> void:
 		_roll_btn.queue_redraw()
 	_phase = "rolling"
 	var cur_t: int = _current_team()
-	_dice_val = forced_val if (forced_val >= 1 and forced_val <= 6) else _roll_dice_for_team(cur_t)
+	var fair: int = _roll_dice_for_team(cur_t)
+	if forced_val >= 1 and forced_val <= 6:
+		_dice_val = forced_val
+		if _sync.is_online() and forced_val != fair:
+			_audit_bad += 1
+			_set_chat("Dadu host tidak cocok dengan seed pertandingan (lemparan %d)." % _roll_index)
+	else:
+		_dice_val = fair
 	if _sync.is_host():
-		_sync.broadcast_roll(cur_t, _dice_val)
+		_sync.broadcast_roll(cur_t, _dice_val, _roll_index, fair)
 	_play_sfx("ludo_dice_roll", 0.5)
 	_dice_state = "falling"
 	_dice_bounces = 0
@@ -2048,6 +2066,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 
 	vb.add_child(UiTheme.label("👑 KEMENANGAN LUDO 3D!" if human_won else "PERTANDINGAN SELESAI", 26, GOLD if human_won else NEON, 6))
 	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  ★ %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
+	vb.add_child(UiTheme.label("Dadu seed %08X  ·  %d lemparan  ·  %d tidak cocok" % [_dice_seed, _roll_index, _audit_bad], 12, Color(0.70, 0.95, 0.75) if _audit_bad == 0 else Color(1.0, 0.55, 0.45), 2))
 	if not _last_match_reward.is_empty():
 		var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
 		var xp_d: int = int(_last_match_reward.get("xp_delta", 0))

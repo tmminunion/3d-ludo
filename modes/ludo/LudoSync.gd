@@ -210,10 +210,10 @@ func send_roll_req(team_idx: int) -> bool:
 		pending_roll_req = true
 	return ok
 
-func broadcast_roll(team_idx: int, val: int) -> bool:
+func broadcast_roll(team_idx: int, val: int, idx: int = -1, proof: int = 0) -> bool:
 	if not is_host():
 		return false
-	return bool(_net.send_roll(team_idx, val))
+	return bool(_net.send_roll(team_idx, val, idx, proof))
 
 func send_pick_req(team_idx: int, pawn_idx: int) -> bool:
 	if not is_guest() or pending_pick_req:

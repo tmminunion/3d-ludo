@@ -105,8 +105,12 @@ func peer_of_team(team: int) -> int:
 func send_roll_req(team: int) -> bool:
 	return _send({"t": T_ROLL_REQ, "team": team})
 
-func send_roll(team: int, val: int) -> bool:
-	return _send({"t": T_ROLL, "team": team, "val": val})
+func send_roll(team: int, val: int, idx: int = -1, proof: int = 0) -> bool:
+	var pkt: Dictionary = {"t": T_ROLL, "team": team, "val": val}
+	if idx >= 0:
+		pkt["idx"] = idx
+		pkt["proof"] = proof
+	return _send(pkt)
 
 func send_pick_req(team: int, pawn: int) -> bool:
 	return _send({"t": T_PICK_REQ, "team": team, "pawn": pawn})

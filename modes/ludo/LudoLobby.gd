@@ -742,6 +742,7 @@ func _on_start_pressed() -> void:
 		"dice_id": _dice_id,
 		"flag_id": _flag_id,
 	}
+	opts["dice_seed"] = absi(randi()) | 1
 	if _net_active():
 		# LM2: online — hanya host yang memulai; semua peserta menerima `start` lewat MabarNet.match_started
 		if not MabarNet.is_host:
