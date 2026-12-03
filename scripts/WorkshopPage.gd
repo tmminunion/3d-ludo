@@ -64,7 +64,7 @@ func _refresh_wallet() -> void:
 	if rc != null:
 		vp = int(rc.get("vp_total"))
 	if vp <= 0:
-		vp = PlayerWallet.get_coins()
+		vp = PlayerWallet.coins()
 	if _vp_lbl != null:
 		_vp_lbl.text = "VP %d" % vp
 

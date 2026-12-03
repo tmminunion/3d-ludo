@@ -22,5 +22,6 @@
 - [x] Verifikasi `project.godot` (`id.nufat.ludo3d`, `scenes/Main.tscn`, autoloads aktif) & workflow `.github/workflows/build-apk.yml`
 - [x] Tambahkan identitas standalone `ludo3d` pada `RankingClient.gd` dan `DlcManager.gd`
 - [x] Tetapkan strategi backend gabungan (DLC + User/Rank/VP/Shop/Misi di backend Turso/Vercel dengan filter `game=ludo3d`)
+- [x] Perbaiki error kompilasi `PlayerWallet.coins()` di `WorkshopPage.gd` & pemicu build APK terbaru di GitHub Actions
 - [ ] Uji build & jalankan APK standalone `3d-ludo` di perangkat Android (alur Lobi Utama → Sub-Menu → Gameplay Offline AI → Mabar Online → Profil/Rank/Battle Pass/Shop)
 - [ ] Pastikan GitHub Secrets (`ANDROID_KEYSTORE_*`, `ADMOB_*`, `PLAY_STORE_SERVICE_ACCOUNT_JSON`) aktif saat rilis Play Store
