@@ -74,8 +74,8 @@ func _build_ui() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
-		bg.texture = load("res://assets/submenu_bg.jpg") as Texture2D
+	if ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+		bg.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
 	add_child(bg)
 
 	var dim := ColorRect.new()

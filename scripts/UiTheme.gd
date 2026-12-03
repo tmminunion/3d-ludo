@@ -5,12 +5,22 @@ extends RefCounted
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const MapLoader = preload("res://scripts/MapLoader.gd")
 
-const PORTRAITS: Array = [
-	preload("res://assets/portraits/buddy_0.png"),
-	preload("res://assets/portraits/buddy_1.png"),
-	preload("res://assets/portraits/buddy_2.png"),
-	preload("res://assets/portraits/buddy_3.png"),
-]
+static var PORTRAITS: Array = _load_portraits()
+
+static func _load_portraits() -> Array:
+	var out: Array = []
+	for i in range(4):
+		var rp: String = "res://assets/portraits/buddy_%d.png" % i
+		if ResourceLoader.exists(rp):
+			var r: Resource = ResourceLoader.load(rp)
+			if r is Texture2D:
+				out.append(r)
+				continue
+		var ap: String = ProjectSettings.globalize_path(rp)
+		var img := Image.new()
+		if img.load(ap) == OK and img.get_width() > 0:
+			out.append(ImageTexture.create_from_image(img))
+	return out
 
 const MAP_THUMBS: Dictionary = {
 }
