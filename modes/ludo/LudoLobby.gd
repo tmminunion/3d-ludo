@@ -33,6 +33,17 @@ var _dice_btns: Dictionary = {}
 var _flag_row: HBoxContainer = null
 var _flag_btns: Dictionary = {}
 var _diff_btns: Dictionary = {}
+var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
+var _mode_btns: Dictionary = {}
+var _ai_row: Control = null
+var _online_box: PanelContainer = null
+var _online_idle_box: VBoxContainer = null
+var _online_room_box: VBoxContainer = null
+var _online_code_in: LineEdit = null
+var _online_status_lbl: Label = null
+var _online_room_title: Label = null
+var _online_roster_lbl: Label = null
+var _quick_matching: bool = false
 
 # Sub-menu pengaturan pertandingan (langsung dibuka setelah pilih map di LudoMainLobby)
 var _sub_back_btn: Button = null
@@ -126,12 +137,30 @@ func _ready() -> void:
 	MabarNet.roster_updated.connect(_on_mabar_roster)
 	MabarNet.match_started.connect(_on_mabar_match_started)
 	MabarNet.packet_received.connect(_on_mabar_packet)
+	MabarNet.open_rooms_loaded.connect(_on_open_rooms_loaded)
+	if _play_mode == "online" and not _net_active():
+		_start_quick_match()
+		return
+	if _net_active():
+		_play_mode = "online"
 	_connect_dlc()
 	_rebuild_board_list()
 	_rebuild_dice_buttons()
 	_rebuild_flag_buttons()
 	_refresh_option_buttons()
 	sync_state(_state)
+
+func _exit_tree() -> void:
+	if MabarNet.status_changed.is_connected(_on_mabar_changed):
+		MabarNet.status_changed.disconnect(_on_mabar_changed)
+	if MabarNet.roster_updated.is_connected(_on_mabar_roster):
+		MabarNet.roster_updated.disconnect(_on_mabar_roster)
+	if MabarNet.match_started.is_connected(_on_mabar_match_started):
+		MabarNet.match_started.disconnect(_on_mabar_match_started)
+	if MabarNet.packet_received.is_connected(_on_mabar_packet):
+		MabarNet.packet_received.disconnect(_on_mabar_packet)
+	if MabarNet.open_rooms_loaded.is_connected(_on_open_rooms_loaded):
+		MabarNet.open_rooms_loaded.disconnect(_on_open_rooms_loaded)
 
 func _connect_dlc() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
@@ -289,6 +318,16 @@ func _build_sub_menu_view() -> Control:
 	_sub_back_btn.pressed.connect(func(): change_map_requested.emit())
 	map_bar.add_child(_sub_back_btn)
 
+	# Mode Bermain: OFFLINE (VS AI) vs ONLINE (MABAR / QUICK MATCH) — inline tanpa pindah layar
+	var mdr := _seg_row("MODE :", ACCENT, false)
+	rin.add_child(mdr[0])
+	for entry in [["offline", "OFFLINE · VS AI"], ["online", "ONLINE · MABAR"]]:
+		var mid: String = String(entry[0])
+		var mb := _seg_btn(String(entry[1]))
+		mb.pressed.connect(func(): _set_play_mode(mid))
+		(mdr[1] as HBoxContainer).add_child(mb)
+		_mode_btns[mid] = mb
+
 	# Tipe Game: PEMAIN · FORMAT · AI LEVEL
 	var cnt := _seg_row("PEMAIN :", UiTheme.COL_GOLD, false)
 	rin.add_child(cnt[0])
@@ -323,7 +362,8 @@ func _build_sub_menu_view() -> Control:
 	_flag_row = fsr[1] as HBoxContainer
 
 	var dfr := _seg_row("AI LEVEL :", UiTheme.COL_GOLD, false)
-	rin.add_child(dfr[0])
+	_ai_row = dfr[0] as Control
+	rin.add_child(_ai_row)
 	for entry in [["easy", "EASY"], ["normal", "NORMAL"], ["hard", "HARD"]]:
 		var did: String = String(entry[0])
 		var b := _seg_btn(String(entry[1]))
@@ -334,6 +374,11 @@ func _build_sub_menu_view() -> Control:
 		)
 		(dfr[1] as HBoxContainer).add_child(b)
 		_diff_btns[did] = b
+
+	# Panel Online Inline (tampil saat MODE = ONLINE, tanpa pop-up modal berlapis)
+	_online_box = _build_online_inline_panel()
+	_online_box.visible = false
+	rin.add_child(_online_box)
 
 	_summary_lbl = UiTheme.label("4 Pemain · Klasik 4 Pion · AI Normal", 12, Color(0.74, 0.94, 1.0), 3)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -596,6 +641,18 @@ func _style_opt(b: Button, active: bool, col: Color) -> void:
 	LobbyKit.style_segment(b, active, col)
 
 func _refresh_option_buttons() -> void:
+	if _net_active():
+		_play_mode = "online"
+	for k in _mode_btns.keys():
+		var m_col: Color = Color(0.14, 0.72, 0.48) if String(k) == "offline" else Color(0.10, 0.68, 0.96)
+		_style_opt(_mode_btns[k] as Button, String(k) == _play_mode, m_col)
+	if _count_btns.has(4):
+		(_count_btns[4] as Button).text = "4P · ONLINE" if _play_mode == "online" else "4P · vs 3 AI"
+	if _ai_row != null:
+		_ai_row.visible = (_play_mode == "offline")
+	if _online_box != null:
+		_online_box.visible = (_play_mode == "online")
+	_refresh_online_inline_panel()
 	for k in _count_btns.keys():
 		_style_opt(_count_btns[k] as Button, int(k) == _player_count, Color(0.12, 0.56, 0.88))
 	for k in _format_btns.keys():
@@ -650,6 +707,198 @@ func _refresh_option_buttons() -> void:
 			_summary_lbl.text = "%dP · %d Pion · %s · %s" % [_player_count, _pawns_per_player, LudoCatalog.get_board_title(_board_id), _board_blurb(_board_id)]
 
 
+# ---------------------------------------------------------------- ONLINE INLINE PANEL
+func _build_online_inline_panel() -> PanelContainer:
+	var box := PanelContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.04, 0.11, 0.24, 0.92), 14, ACCENT, 2, 10, 8))
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+
+	# State A: belum terhubung ke room -> Buat Room / Cari Lawan / Gabung Kode
+	_online_idle_box = VBoxContainer.new()
+	_online_idle_box.add_theme_constant_override("separation", 6)
+	vb.add_child(_online_idle_box)
+
+	var top_acts := HBoxContainer.new()
+	top_acts.add_theme_constant_override("separation", 6)
+	_online_idle_box.add_child(top_acts)
+
+	var create_b := LobbyKit.hex_btn("★ BUAT ROOM", Color(0.14, 0.72, 0.44), 13, Vector2(0, 38))
+	create_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create_b.pressed.connect(_on_inline_create_room)
+	top_acts.add_child(create_b)
+
+	var qm_b := LobbyKit.hex_btn("🔎 CARI LAWAN", ACCENT, 13, Vector2(0, 38))
+	qm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qm_b.pressed.connect(_start_quick_match)
+	top_acts.add_child(qm_b)
+
+	var list_b := LobbyKit.hex_btn("📋 ROOM", GOLD, 13, Vector2(96, 38))
+	list_b.pressed.connect(_toggle_mabar)
+	top_acts.add_child(list_b)
+
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 6)
+	_online_idle_box.add_child(join_row)
+
+	_online_code_in = LineEdit.new()
+	_online_code_in.placeholder_text = "Masukkan kode room teman..."
+	_online_code_in.max_length = 8
+	_online_code_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_online_code_in.custom_minimum_size = Vector2(0, 36)
+	_online_code_in.add_theme_font_size_override("font_size", 14)
+	LobbyKit.style_input(_online_code_in, LobbyKit.NEON)
+	_online_code_in.text_changed.connect(func(t: String):
+		var clean: String = MabarNet.digits_only(t)
+		if clean != t and _online_code_in != null:
+			_online_code_in.text = clean
+			_online_code_in.caret_column = clean.length()
+	)
+	join_row.add_child(_online_code_in)
+
+	var join_b := LobbyKit.hex_btn("GABUNG »", Color(0.16, 0.62, 0.96), 13, Vector2(110, 36))
+	join_b.pressed.connect(_on_inline_join_room)
+	join_row.add_child(join_b)
+
+	_online_status_lbl = UiTheme.label("Pilih Buat Room, Cari Lawan otomatis, atau masukkan kode teman.", 11, Color(0.74, 0.90, 1.0), 2)
+	_online_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_online_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_online_idle_box.add_child(_online_status_lbl)
+
+	# State B: sudah berada di dalam room online -> kode room + salin + keluar + daftar pemain live
+	_online_room_box = VBoxContainer.new()
+	_online_room_box.visible = false
+	_online_room_box.add_theme_constant_override("separation", 6)
+	vb.add_child(_online_room_box)
+
+	var r_top := HBoxContainer.new()
+	r_top.add_theme_constant_override("separation", 6)
+	_online_room_box.add_child(r_top)
+
+	_online_room_title = UiTheme.label("● ROOM ------ · 1/4 PEMAIN", 13, GOLD, 3)
+	_online_room_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_online_room_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r_top.add_child(_online_room_title)
+
+	var copy_b := LobbyKit.hex_btn("SALIN", ACCENT, 12, Vector2(74, 32))
+	copy_b.pressed.connect(func():
+		if MabarNet.room_code != "":
+			DisplayServer.clipboard_set(MabarNet.room_code)
+			if _summary_lbl != null:
+				_summary_lbl.text = "Kode room %s disalin! Bagikan ke teman." % MabarNet.room_code
+	)
+	r_top.add_child(copy_b)
+
+	var leave_b := LobbyKit.hex_btn("KELUAR", Color(0.90, 0.28, 0.30), 12, Vector2(82, 32))
+	leave_b.pressed.connect(func():
+		_quick_matching = false
+		MabarNet.disconnect_room()
+		_refresh_option_buttons()
+	)
+	r_top.add_child(leave_b)
+
+	_online_roster_lbl = UiTheme.label("Menunggu pemain bergabung...", 12, Color(0.84, 0.96, 1.0), 2)
+	_online_roster_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_online_roster_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_online_room_box.add_child(_online_roster_lbl)
+
+	return box
+
+func _set_play_mode(mode_id: String) -> void:
+	var target: String = "online" if mode_id == "online" else "offline"
+	if target == _play_mode:
+		return
+	_play_mode = target
+	_quick_matching = false
+	if _play_mode == "offline" and _net_active():
+		MabarNet.disconnect_room()
+	_refresh_option_buttons()
+
+func _on_inline_create_room() -> void:
+	_quick_matching = false
+	var code: String = MabarNet.generate_room_code()
+	if _online_status_lbl != null:
+		_online_status_lbl.text = "Membuat room %s..." % code
+	MabarNet.connect_room(code, MabarNet.player_name, int(_state.get("pc", 0)), false, _board_id, "normal", "coop", "ludo")
+
+func _on_inline_join_room() -> void:
+	_quick_matching = false
+	var code: String = MabarNet.digits_only(_online_code_in.text if _online_code_in != null else "")
+	if not MabarNet.is_valid_room_code(code):
+		if _online_status_lbl != null:
+			_online_status_lbl.text = "Kode room belum valid (minimal 4 angka)."
+		return
+	if _online_status_lbl != null:
+		_online_status_lbl.text = "Menghubungkan ke room %s..." % code
+	MabarNet.connect_room(code, MabarNet.player_name, int(_state.get("pc", 0)), false, _board_id, "normal", "coop", "ludo")
+
+func _start_quick_match() -> void:
+	if _net_active():
+		return
+	_play_mode = "online"
+	_quick_matching = true
+	if _online_status_lbl != null:
+		_online_status_lbl.text = "Mencari lawan Ludo online..."
+	_refresh_option_buttons()
+	MabarNet.fetch_open_rooms()
+
+func _on_open_rooms_loaded(rooms: Array) -> void:
+	if not _quick_matching or _net_active():
+		return
+	_quick_matching = false
+	var pick_code: String = ""
+	for r in rooms:
+		if not (r is Dictionary):
+			continue
+		if String(r.get("mode", "")) != "ludo":
+			continue
+		if bool(r.get("inMatch", false)):
+			continue
+		var cur_p: int = int(r.get("players", 0))
+		var max_p: int = int(r.get("maxPlayers", 4))
+		if cur_p > 0 and cur_p < mini(_player_count, max_p):
+			pick_code = String(r.get("code", "")).strip_edges()
+			break
+	if pick_code != "":
+		if _online_status_lbl != null:
+			_online_status_lbl.text = "Lawan ditemukan! Masuk ke room %s..." % pick_code
+		MabarNet.connect_room(pick_code, MabarNet.player_name, int(_state.get("pc", 0)), false, _board_id, "normal", "coop", "ludo")
+	else:
+		var new_code: String = MabarNet.generate_room_code()
+		if _online_status_lbl != null:
+			_online_status_lbl.text = "Belum ada room terbuka — membuat room %s..." % new_code
+		MabarNet.connect_room(new_code, MabarNet.player_name, int(_state.get("pc", 0)), false, _board_id, "normal", "coop", "ludo")
+	_refresh_option_buttons()
+
+func _refresh_online_inline_panel() -> void:
+	if _online_idle_box == null or _online_room_box == null:
+		return
+	var in_room: bool = _net_active()
+	_online_idle_box.visible = not in_room
+	_online_room_box.visible = in_room
+	if not in_room:
+		return
+	var peers: Array = MabarNet.peers
+	if _online_room_title != null:
+		var role_tag: String = "HOST" if MabarNet.is_host else "TAMU"
+		_online_room_title.text = "● ROOM %s (%s) · %d/%d PEMAIN" % [MabarNet.room_code, role_tag, maxi(1, peers.size()), _player_count]
+	if _online_roster_lbl != null:
+		var teams: Dictionary = LudoMabarScript.assign_teams(peers, _player_count)
+		var parts: Array = []
+		for p_item in peers:
+			if not (p_item is Dictionary):
+				continue
+			var pid: int = int(p_item.get("peerId", 0))
+			var nm: String = String(p_item.get("name", "Player"))
+			var me: String = "★ " if pid == MabarNet.peer_id else "● "
+			var tm: int = int(teams.get(pid, -1))
+			var col_nm: String = TeamColors.short_name(tm).to_upper() if tm >= 0 else "?"
+			parts.append("%s%s (%s)" % [me, nm, col_nm])
+		_online_roster_lbl.text = ", ".join(parts) if not parts.is_empty() else "Terhubung ke room %s" % MabarNet.room_code
+
 # ---------------------------------------------------------------- LM2: MABAR (online)
 func _net_active() -> bool:
 	return MabarNet.is_online() and MabarNet.room_mode == "ludo" and not MabarNet.is_spectator
@@ -674,11 +923,14 @@ func _refresh_mabar_start(all_unlocked: bool) -> void:
 		return
 	if _net_active():
 		if MabarNet.is_host:
-			_start_btn.text = "START MABAR (%d) »" % maxi(1, MabarNet.peers.size())
+			_start_btn.text = "START MABAR (%d/%d) »" % [maxi(1, MabarNet.peers.size()), _player_count]
 			_start_btn.disabled = false
 		else:
 			_start_btn.text = "MENUNGGU HOST MULAI..."
 			_start_btn.disabled = true
+	elif _play_mode == "online":
+		_start_btn.text = "MENCARI LAWAN..." if _quick_matching else "CARI LAWAN ONLINE »"
+		_start_btn.disabled = _quick_matching
 	else:
 		_start_btn.disabled = false
 	_start_btn.queue_redraw()
