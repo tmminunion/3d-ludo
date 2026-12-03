@@ -251,7 +251,7 @@ func _build_map_carousel_view() -> Control:
 	_main_map_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title_line.add_child(_main_map_title)
 
-	_main_map_status_pill = LobbyKit.pill("BAWAAN", UiTheme.COL_EMERALD, Color(0.03, 0.14, 0.08))
+	_main_map_status_pill = LobbyKit.pill("BAWAAN", LobbyKit.GREEN, Color(0.03, 0.14, 0.08))
 	title_line.add_child(_main_map_status_pill)
 
 	_main_map_sub = UiTheme.label("Panggung langit futuristik dengan menara The Cup Tip", 13, Color(0.84, 0.95, 1.0), 3)
@@ -821,8 +821,6 @@ func _refresh_option_buttons() -> void:
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	var unlocked: bool = bool(li.get("unlocked", true))
 
-	if _preview_tex != null:
-		_preview_tex.texture = LudoCatalog.get_thumb_texture(_board_id)
 	if _board_title_lbl != null:
 		var ttl: String = LudoCatalog.get_board_title(_board_id).to_upper()
 		var badge: String = String(li.get("badge", ""))
@@ -835,8 +833,6 @@ func _refresh_option_buttons() -> void:
 		_board_sub_lbl.text = LudoCatalog.get_board_subtitle(_board_id)
 	if _board_idx_lbl != null:
 		_board_idx_lbl.text = "%d / %d" % [maxi(0, _board_ids.find(_board_id)) + 1, maxi(1, _board_ids.size())]
-	if _board_frame != null:
-		_board_frame.set_frame_color(Color(1.0, 0.78, 0.20) if unlocked else Color(0.62, 0.66, 0.74), 0.50)
 
 	var dli: Dictionary = LudoCatalog.get_dice_lock_info(_dice_id)
 	var d_unlocked: bool = bool(dli.get("unlocked", true))
