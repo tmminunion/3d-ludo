@@ -19,7 +19,7 @@
 - [ ] **Sinkronisasi Signal Realtime:** Hubungkan signal `RankingClient` (`profile_bootstrapped`, `profile_synced`, `missions_loaded`, `mission_claimed`, `item_purchased`) agar saldo `VP`, `RP`, XP bar, dan badge `MISI` di Lobi Utama selalu update otomatis
 
 ## Phase 3: Alur Masuk Sub-Menu Warna, Type Game & Dadu (`Main.gd` → `LudoLobby.gd`)
-- [ ] **Direct Sub-Menu Entry:** Ubah `LudoLobby.gd` agar saat dibuka dari `Main.gd` langsung masuk ke `_view_mode = "sub_menu"` (tidak menampilkan pilih map 2 kali)
+- [x] **Direct Sub-Menu Entry:** Ubah `LudoLobby.gd` agar saat dibuka dari `Main.gd` langsung masuk ke `_view_mode = "sub_menu"` (tidak menampilkan pilih map 2 kali)
 - [ ] **Sinkronisasi State Map & Opsi:** Sinkronkan key `ludo_board` ↔ `map`, `ludo_dice`, `ludo_flag`, `ludo_players`, dan `pc` antara `Main.gd` dan `LudoLobby.gd` agar map yang dipilih dari carousel Lobi Utama langsung tampil di banner Sub-Menu
 - [ ] **Verifikasi Pilihan di Sub-Menu:** Pastikan di Sub-Menu tersedia lengkap:
   - Pilihan Warna Pion (Biru, Merah, Kuning, Hijau + preview hero + proteksi bentrok warna saat Mabar)
