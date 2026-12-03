@@ -20,6 +20,17 @@ static func _load_portraits() -> Array:
 		var img := Image.new()
 		if img.load(ap) == OK and img.get_width() > 0:
 			out.append(ImageTexture.create_from_image(img))
+			continue
+		# Cadangan prosedural bila PNG tidak terbaca saat import/headless
+		var fb := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		var cols: Array = [
+			Color(0.18, 0.65, 1.0, 1.0),
+			Color(0.95, 0.28, 0.32, 1.0),
+			Color(0.98, 0.78, 0.18, 1.0),
+			Color(0.20, 0.85, 0.45, 1.0),
+		]
+		fb.fill(cols[i % cols.size()] as Color)
+		out.append(ImageTexture.create_from_image(fb))
 	return out
 
 const MAP_THUMBS: Dictionary = {
