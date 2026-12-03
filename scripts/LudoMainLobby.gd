@@ -1060,18 +1060,28 @@ func _build_ui() -> void:
 	header.add_child(logo_stack)
 
 	var logo_box := Control.new()
-	logo_box.custom_minimum_size = Vector2(340, 68)
+	logo_box.custom_minimum_size = Vector2(310, 96)
 	logo_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo_stack.add_child(logo_box)
-	var wing_art := WingedLogoArt.new()
-	wing_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	logo_box.add_child(wing_art)
-	var title := UiTheme.label("3D LUDO", 38, Color(1.0, 0.90, 0.24), 10)
-	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.82))
-	title.add_theme_constant_override("shadow_offset_y", 4)
-	logo_box.add_child(title)
+	if ResourceLoader.exists("res://assets/logo_header.png"):
+		var logo_tex := TextureRect.new()
+		logo_tex.texture = load("res://assets/logo_header.png") as Texture2D
+		logo_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo_box.add_child(logo_tex)
+	else:
+		var wing_art := WingedLogoArt.new()
+		wing_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		logo_box.add_child(wing_art)
+		var title := UiTheme.label("3D LUDO", 38, Color(1.0, 0.90, 0.24), 10)
+		title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.82))
+		title.add_theme_constant_override("shadow_offset_y", 4)
+		logo_box.add_child(title)
 
 	var ribbon := HexBanner.new()
 	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
