@@ -46,3 +46,9 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
 | `modes/ludo/LudoMabar.gd` & `scripts/LudoNet.gd` & `scripts/MabarNet.gd` | Manajemen room online, pembagian tim/warna, paket giliran/lemparan dadu/gerakan pion | Identik dengan `crate-buddies` |
 | `scripts/DlcManager.gd` & `scripts/RankingClient.gd` | Unduh/validasi paket DLC (`map`, `ludo`, `dice`, `pck`, `config`), unlock/pembelian, statistik & misi | Tersedia di standalone (perlu dipastikan sinkronisasi endpoint/token standalone saat rilis) |
 | `scripts/ProfilePage.gd`, `RankingPanel.gd`, `MissionsPage.gd`, `SeasonProgressPage.gd`, `WorkshopPage.gd` | Halaman Profil, Papan Peringkat, Misi/Battle Pass, Season, dan Shop | Tersedia & terhubung dari `Main.gd` |
+
+---
+
+## 3. Strategi Backend DLC & User Rank
+- **Keputusan Arsitektur:** Menggunakan **satu backend gabungan** (`thecuptip.nufat.id` di `server/ranking-vercel` + database Turso/libSQL) untuk manajemen DLC (`/api/dlc`) dan data user/rank/VP/misi/shop (`/api/leaderboard`, `/api/match`, `/api/missions`, `/api/shop`, `/api/profile`, `/api/bootstrap`), sambil memakai filter/identitas `ludo3d` (`?game=ludo3d` & `X-Game-Id: ludo3d`) serta pemisahan aset biner/media ke CDN/Drive proxy.
+- **Alasan:** Menyatukan saldo VP, inventaris kosmetik/DLC, dan progres misi dalam satu sumber data menghindari duplikasi akun/VP/unlock antar modul, sekaligus menghemat biaya dan operasional. Jika trafik `3D Ludo` berkembang besar secara mandiri, pemisahan domain/service dapat dilakukan bertahap tanpa mengubah format kontrak JSON/DLC.
