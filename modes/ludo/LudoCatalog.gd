@@ -204,11 +204,18 @@ static func get_board_subtitle(board_id: String) -> String:
 	return String(d.get("subtitle", "Arena papan Ludo 3D modular")).strip_edges()
 
 static func get_thumb_texture(board_id: String) -> Texture2D:
+	var bid: String = board_id.strip_edges().to_lower()
+	var custom_poster: String = "res://assets/ludo/poster_%s.jpg" % bid
+	if ResourceLoader.exists(custom_poster):
+		return load(custom_poster) as Texture2D
 	var dlc: Node = _get_singleton("DlcManager")
 	if dlc != null and dlc.has_method("get_thumb_texture"):
-		var tex: Texture2D = dlc.call("get_thumb_texture", board_id) as Texture2D
+		var tex: Texture2D = dlc.call("get_thumb_texture", bid) as Texture2D
 		if tex != null:
 			return tex
+	var bg_fallback: String = "res://assets/ludo/bg_%s.jpg" % bid
+	if ResourceLoader.exists(bg_fallback):
+		return load(bg_fallback) as Texture2D
 	if ResourceLoader.exists("res://assets/modes/poster_ludo.jpg"):
 		return load("res://assets/modes/poster_ludo.jpg") as Texture2D
 	return null
