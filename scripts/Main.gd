@@ -197,7 +197,12 @@ func _launch_match(opts: Dictionary) -> void:
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
 	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
-	mode_node.call("start_mode", opts)
+	var cfg: Dictionary = {
+		"options": opts,
+		"difficulty": String(_lobby_state.get("diff", "normal")),
+		"player_color": int(_lobby_state.get("pc", 0)),
+	}
+	mode_node.call("start_mode", cfg)
 
 func _on_match_exit() -> void:
 	_show_main_lobby()

@@ -39,11 +39,6 @@ var _team_colors: Array = []
 var _safe_stars: Array = []
 var _bonus_on_six: bool = true
 var _bonus_on_capture: bool = true
-var _max_six_chain: int = 3
-var _blockade: bool = false
-var _dice_seed: int = 1
-var _roll_index: int = 0
-var _audit_bad: int = 0
 var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
@@ -537,7 +532,7 @@ class LudoHudIcon extends Control:
 
 func start_mode(cfg: Dictionary) -> void:
 	_sfx_owner = cfg.get("sfx_owner", null) as Node
-	var opts: Dictionary = cfg.get("options", {}) as Dictionary
+	var opts: Dictionary = (cfg["options"] as Dictionary) if (cfg.has("options") and cfg["options"] is Dictionary) else cfg
 	_difficulty = String(cfg.get("difficulty", "normal"))
 	_player_count = clampi(int(opts.get("player_count", 4)), 2, 4)
 	_pawns_per_player = clampi(int(opts.get("pawns_per_player", 4)), 2, 4)
@@ -571,17 +566,9 @@ func start_mode(cfg: Dictionary) -> void:
 			_active_teams = [_human_team, (_human_team + 1) % 4, (_human_team + 2) % 4, (_human_team + 3) % 4]
 
 	_board_def = LudoCatalog.load_board(_board_id)
-	var rules: Dictionary = _board_def.get("rules", {}) as Dictionary
-	_bonus_on_six = bool(rules.get("bonus_on_six", true))
-	_bonus_on_capture = bool(rules.get("bonus_on_capture", true))
-	_max_six_chain = clampi(int(rules.get("max_six_chain", 3)), 1, 3)
-	_blockade = bool(rules.get("blockade", false))
-
-	_dice_seed = int(opts.get("dice_seed", 0))
-	if _dice_seed == 0:
-		_dice_seed = absi(randi()) | 1
-	_roll_index = 0
-	_audit_bad = 0
+	# Aturan Ludo Klasik 1:1 The Cup Tip: dadu 6 jalan lagi (hangus bila 3x enam berturut-turut), makan pion lawan jalan lagi
+	_bonus_on_six = true
+	_bonus_on_capture = true
 
 	# Bendera kustom di markas pemain memakai pilihan DLC/Battle Pass, sedangkan markas lawan memakai bendera klasik
 	var team_flag_defs: Dictionary = {}
@@ -616,7 +603,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
-	_set_chat("%s: Ayo main Ludo 3D di %s!  Seed dadu %08X" % [PlayerProfile.player_name(), String(_board_def.get("title", _board_id)), _dice_seed])
+	_set_chat("%s: Ayo main Ludo 3D di %s!" % [PlayerProfile.player_name(), String(_board_def.get("title", _board_id))])
 	_refresh_hud()
 	_begin_turn()
 
@@ -1247,9 +1234,7 @@ func _roll_dice_for_team(team_idx: int) -> int:
 				filtered.append(n)
 		if not filtered.is_empty():
 			pool = filtered
-	_roll_index += 1
-	var h: int = hash("%d:%d:%d" % [_dice_seed, _roll_index, team_idx])
-	return pool[absi(h) % pool.size()]
+	return pool[randi_range(0, pool.size() - 1)]
 
 func _do_roll(forced_val: int = -1) -> void:
 	if _dice_lift_tween != null and _dice_lift_tween.is_valid():
@@ -1262,16 +1247,9 @@ func _do_roll(forced_val: int = -1) -> void:
 		_roll_btn.queue_redraw()
 	_phase = "rolling"
 	var cur_t: int = _current_team()
-	var fair: int = _roll_dice_for_team(cur_t)
-	if forced_val >= 1 and forced_val <= 6:
-		_dice_val = forced_val
-		if _sync.is_online() and forced_val != fair:
-			_audit_bad += 1
-			_set_chat("Dadu host tidak cocok dengan seed pertandingan (lemparan %d)." % _roll_index)
-	else:
-		_dice_val = fair
+	_dice_val = forced_val if (forced_val >= 1 and forced_val <= 6) else _roll_dice_for_team(cur_t)
 	if _sync.is_host():
-		_sync.broadcast_roll(cur_t, _dice_val, _roll_index, fair)
+		_sync.broadcast_roll(cur_t, _dice_val)
 	_play_sfx("ludo_dice_roll", 0.5)
 	_dice_state = "falling"
 	_dice_bounces = 0
@@ -1371,9 +1349,6 @@ func _get_movable_pawns(team_idx: int, roll: int) -> Array:
 			if roll == 6:
 				out.append(pi)
 		elif st < 56 and st + roll <= 56:
-			var nxt: int = st + roll
-			if nxt <= 50 and _square_blockaded(team_idx, nxt):
-				continue
 			out.append(pi)
 	return out
 
@@ -1737,7 +1712,7 @@ func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
 
 func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int) -> void:
 	var pd: Dictionary = _players[team_idx] as Dictionary
-	var bonus_turn: bool = (_bonus_on_six and roll == 6 and _consec_six < _max_six_chain)
+	var bonus_turn: bool = (_bonus_on_six and roll == 6)
 
 	# Cek makan pion lawan di petak keliling non-bintang
 	if final_st >= 0 and final_st <= 50:
@@ -2066,7 +2041,6 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 
 	vb.add_child(UiTheme.label("👑 KEMENANGAN LUDO 3D!" if human_won else "PERTANDINGAN SELESAI", 26, GOLD if human_won else NEON, 6))
 	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  ★ %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
-	vb.add_child(UiTheme.label("Dadu seed %08X  ·  %d lemparan  ·  %d tidak cocok" % [_dice_seed, _roll_index, _audit_bad], 12, Color(0.70, 0.95, 0.75) if _audit_bad == 0 else Color(1.0, 0.55, 0.45), 2))
 	if not _last_match_reward.is_empty():
 		var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
 		var xp_d: int = int(_last_match_reward.get("xp_delta", 0))
@@ -2395,20 +2369,3 @@ func _process(delta: float) -> void:
 		_dice_node.position.y = _dice_hover_pos.y + sin(_anim_t * 2.8) * 0.18
 		_dice_node.rotate_y(delta * 0.65)
 
-func _square_blockaded(team_idx: int, steps: int) -> bool:
-	if not _blockade or steps < 0 or steps > 50:
-		return false
-	var g_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + steps) % 52
-	for other_t in _active_teams:
-		if int(other_t) == team_idx:
-			continue
-		var n: int = 0
-		for pw in (_pawns[other_t] as Array):
-			var ost: int = int((pw as Dictionary)["steps"])
-			if ost >= 0 and ost <= 50:
-				var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[int(other_t)]) + ost) % 52
-				if og == g_idx:
-					n += 1
-		if n >= 2:
-			return true
-	return false
