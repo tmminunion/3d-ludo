@@ -10,13 +10,13 @@
 - [x] Identitas standalone `ludo3d` terpasang di `RankingClient.gd` dan `DlcManager.gd`
 
 ## Phase 2: Menyamakan Lobi Utama `3D Ludo` dengan `The Cup Tip` (`LudoMainLobby.gd`)
-- [ ] **Header Kiri (Profile Chip + Nav):** Pasang Profile Chip neon (Avatar `AvatarCatalog` + Frame + Nama + Pill Warna Tim + `★ LV.X · Rank` + mini XP bar) dan 3 tombol `CyberNavBtn` (`MISI` dengan badge klaim, `RANK`/Battle Pass, `SHOP`)
-- [ ] **Header Tengah (Logo & Pita):** Pasang logo bersayap emas + mahkota (`WingedLogoArt`) bertuliskan `3D LUDO` dan pita `HexBanner` (`PILIH MAP LUDO`)
-- [ ] **Header Kanan (Aksi & Currency):** Tambahkan `GearButton` (panel Settings/Bahasa/Status), `RankButton` (piala Leaderboard `RankingPanel`), serta currency pill `VP` (tombol `+` Sponsor Ad) dan `RP` (tombol `+` Ranking)
-- [ ] **Carousel Geser Map Gaya Cyber:** Upgrade kartu map di `LudoMainLobby.gd` menjadi kartu chamfered neon (`310×408` atau proporsional) dengan vignette bawah, badge kategori/DLC, `CyberArrowBtn` (`◀`/`▶`), snap smooth saat geser, dan `HexBulletButton` (`PILIH MAP ▶` / `BUKA PAPAN`)
-- [ ] **Handling Unlock DLC di Lobi Utama:** Pastikan tap kartu map DLC terkunci di Lobi Utama bisa langsung memicu beli VP (`RankingClient.buy_cosmetic`) atau menampilkan hint syarat unlock (Battle Pass/Misi)
-- [ ] **Bottom Cyber Dock:** Bungkus footer dot indikator + tagline/versi menjadi `PanelContainer` Bottom Cyber Dock bergaya `LobbyMenu.gd`
-- [ ] **Sinkronisasi Signal Realtime:** Hubungkan signal `RankingClient` (`profile_bootstrapped`, `profile_synced`, `missions_loaded`, `mission_claimed`, `item_purchased`) agar saldo `VP`, `RP`, XP bar, dan badge `MISI` di Lobi Utama selalu update otomatis
+- [x] **Header Kiri (Profile Chip + Nav):** Pasang Profile Chip neon (Avatar `AvatarCatalog` + Frame + Nama + Pill Warna Tim + `★ LV.X · Rank` + mini XP bar) dan 3 tombol `CyberNavBtn` (`MISI` dengan badge klaim, `RANK`/Battle Pass, `SHOP`)
+- [x] **Header Tengah (Logo & Pita):** Pasang logo bersayap emas + mahkota (`WingedLogoArt`) bertuliskan `3D LUDO` dan pita `HexBanner` (`PILIH MAP LUDO`)
+- [x] **Header Kanan (Aksi & Currency):** Tambahkan `GearButton` (panel Settings/Bahasa/Status), `RankButton` (piala Leaderboard `RankingPanel`), serta currency pill `VP` (tombol `+` Sponsor Ad) dan `RP` (tombol `+` Ranking)
+- [x] **Carousel Geser Map Gaya Cyber:** Upgrade kartu map di `LudoMainLobby.gd` menjadi kartu chamfered neon (`310×408` atau proporsional) dengan vignette bawah, badge kategori/DLC, `CyberArrowBtn` (`◀`/`▶`), snap smooth saat geser, dan `HexBulletButton` (`PILIH MAP ▶` / `BUKA PAPAN`)
+- [x] **Handling Unlock DLC di Lobi Utama:** Pastikan tap kartu map DLC terkunci di Lobi Utama bisa langsung memicu beli VP (`RankingClient.buy_cosmetic`) atau menampilkan hint syarat unlock (Battle Pass/Misi)
+- [x] **Bottom Cyber Dock:** Bungkus footer dot indikator + tagline/versi menjadi `PanelContainer` Bottom Cyber Dock bergaya `LobbyMenu.gd`
+- [x] **Sinkronisasi Signal Realtime:** Hubungkan signal `RankingClient` (`profile_bootstrapped`, `profile_synced`, `missions_loaded`, `mission_claimed`, `item_purchased`) agar saldo `VP`, `RP`, XP bar, dan badge `MISI` di Lobi Utama selalu update otomatis
 
 ## Phase 3: Alur Masuk Sub-Menu Warna, Type Game & Dadu (`Main.gd` → `LudoLobby.gd`)
 - [x] **Direct Sub-Menu Entry:** Ubah `LudoLobby.gd` agar saat dibuka dari `Main.gd` langsung masuk ke `_view_mode = "sub_menu"` (tidak menampilkan pilih map 2 kali)

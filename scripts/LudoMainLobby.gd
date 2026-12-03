@@ -1,11 +1,22 @@
 extends Control
-# LudoMainLobby.gd — Main Lobby standalone 3D Ludo bergaya The Cup Tip.
-# Menampilkan kartu untuk semua map Ludo 3D (mapping tempat), dengan fokus kartu tengah,
-# geser/snap smooth, panah kiri/kanan, dot indikator, serta Profil, Rank, dan Battle Pass.
+# LudoMainLobby.gd — Lobi Utama 3D Ludo bergaya 1:1 The Cup Tip (Futuristik Esports Cyberpunk Neon).
+# Header Kiri: Profile Chip (Avatar + Frame + Nama + Pill Warna + Lv/Rank + XP Bar) + CyberNavBtn (MISI, RANK, SHOP).
+# Header Tengah: WingedLogoArt (sayap emas + mahkota) "3D LUDO" + HexBanner "PILIH MAP LUDO".
+# Header Kanan: GearButton (Pengaturan/Akun) + RankButton (Leaderboard) + Pill VP & RP.
+# Tengah: Carousel Kartu Map Chamfered Neon (310x408) + CyberArrowBtn (kiri/kanan) + HexBulletButton (MAIN ▶).
+# Bawah: Bottom Cyber Dock (///// · Dot Indikator · Tagline).
 
-const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const UiTheme = preload("res://scripts/UiTheme.gd")
+const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
-const LobbyKit = preload("res://scripts/LobbyKit.gd")
+const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
+const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+
+const NEON: Color = Color(0.18, 0.88, 1.0)
+const CARD_W: float = 310.0
+const CARD_H: float = 408.0
+const CARD_GAP: float = 16.0
 
 signal map_selected(board_id: String)
 signal profile_requested
@@ -15,511 +26,1428 @@ signal shop_requested
 signal season_requested
 
 var _boards: Array = []
-var _selected_id: String = LudoCatalog.DEFAULT_BOARD_ID
-var _bg_tex: TextureRect = null
+var _selected_idx: int = 0
+var _selected_board: String = LudoCatalog.DEFAULT_BOARD_ID
+var _cards: Array = []
+var _dots: Array = []
 var _scroll: ScrollContainer = null
-var _cards_box: HBoxContainer = null
+var _track: HBoxContainer = null
 var _dots_box: HBoxContainer = null
-var _card_nodes: Array = []
-var _profile_btn: Button = null
+var _btn_prev: Control = null
+var _btn_next: Control = null
 var _scroll_tween: Tween = null
-var _dragging: bool = false
-var _drag_snap_timer: float = 0.0
-var _last_scroll_x: float = -1.0
-var _focus_update_pending: bool = false
+var _hint_lbl: Label = null
 
-const MAP_BADGES: Dictionary = {
-	"sky_island": {"tag": "KLASIK", "col": Color(0.24, 0.78, 1.0)},
-	"candi_nusantara": {"tag": "NUSANTARA", "col": Color(0.96, 0.76, 0.30)},
-	"rumah_adat": {"tag": "NUSANTARA", "col": Color(0.94, 0.62, 0.28)},
-	"candy_lollipop": {"tag": "CANDY", "col": Color(1.0, 0.44, 0.74)},
-	"copper_lab": {"tag": "STEAMPUNK", "col": Color(0.95, 0.56, 0.26)},
-	"royal_gold": {"tag": "ROYAL", "col": Color(0.98, 0.82, 0.32)},
-	"neon_nexus": {"tag": "CYBERPUNK", "col": Color(0.18, 0.92, 1.0)},
-}
+# Header refs
+var _avatar_ring: PanelContainer = null
+var _avatar_tex: TextureRect = null
+var _prof_name_l: Label = null
+var _home_color_label: Label = null
+var _prof_lv_l: Label = null
+var _prof_rank_l: Label = null
+var _prof_xp_fill: ColorRect = null
+var _coin_lbl: Label = null
+var _rp_lbl: Label = null
+var _lobby_mission_btn: Control = null
+var _settings_layer: Control = null
+var _settings_acct_lbl: Label = null
 
+class GearButton extends Control:
+	signal pressed
+	var _down: bool = false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(56, 56)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_down = (ev as InputEventMouseButton).pressed
+			if not _down:
+				pressed.emit()
+			queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var R: float = minf(size.x, size.y) * 0.5 - 3.0
+		var hex := PackedVector2Array()
+		for i in range(6):
+			var a: float = deg_to_rad(60.0 * float(i) + 30.0)
+			hex.append(c + Vector2(cos(a), sin(a)) * R)
+		draw_colored_polygon(hex, Color(0.05, 0.13, 0.30, 0.95) if not _down else Color(0.10, 0.24, 0.50, 0.98))
+		var loop := hex.duplicate()
+		loop.append(hex[0])
+		draw_polyline(loop, Color(0.30, 0.90, 1.0, 0.95), 3.0, true)
+		# roda gigi
+		var teeth: int = 8
+		for i in range(teeth):
+			var a2: float = TAU * float(i) / float(teeth)
+			var d := Vector2(cos(a2), sin(a2))
+			draw_line(c + d * (R * 0.50), c + d * (R * 0.66), Color(1, 1, 1), 5.0, true)
+		draw_arc(c, R * 0.46, 0.0, TAU, 28, Color(1, 1, 1), 5.0, true)
+		draw_circle(c, R * 0.18, Color(0.05, 0.13, 0.30))
+
+# ---------------------------------------------------------------- Tombol ikon heksagon piala/ranking (selaras GearButton)
+# Tombol navigasi futuristik bersudut miring (chamfered HUD) untuk MISI · RANK · SHOP di samping profil
+class CyberNavBtn extends Control:
+	signal pressed
+	var icon_kind: String = "misi"
+	var label_text: String = "MISI"
+	var accent: Color = Color(0.18, 0.88, 1.0)
+	var badge_count: int = 0
+	var _down: bool = false
+	var _hover: bool = false
+
+	func _init(kind: String, lbl: String, col: Color) -> void:
+		icon_kind = kind
+		label_text = lbl
+		accent = col
+		custom_minimum_size = Vector2(72, 62)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_entered.connect(func(): _hover = true; queue_redraw())
+		mouse_exited.connect(func(): _hover = false; _down = false; queue_redraw())
+
+	func set_badge(n: int) -> void:
+		badge_count = maxi(0, n)
+		queue_redraw()
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			var mb := ev as InputEventMouseButton
+			_down = mb.pressed
+			if not _down and Rect2(Vector2.ZERO, size).has_point(mb.position):
+				pressed.emit()
+			queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 10.0 or h < 10.0:
+			return
+		var cut: float = 10.0
+		var pad: float = 2.0
+		# Poligon futuristik chamfer (potong sudut kiri-atas & kanan-bawah)
+		var poly := PackedVector2Array([
+			Vector2(pad + cut, pad),
+			Vector2(w - pad, pad),
+			Vector2(w - pad, h - pad - cut),
+			Vector2(w - pad - cut, h - pad),
+			Vector2(pad, h - pad),
+			Vector2(pad, pad + cut),
+		])
+		var bg_col: Color = Color(0.03, 0.08, 0.20, 0.92)
+		if _down:
+			bg_col = Color(0.09, 0.20, 0.40, 0.98)
+		elif _hover:
+			bg_col = Color(0.06, 0.14, 0.30, 0.96)
+		draw_colored_polygon(poly, bg_col)
+
+		# Kilau kaca cyber miring di sisi atas
+		var sheen := PackedVector2Array([
+			Vector2(pad + cut, pad),
+			Vector2(w - pad, pad),
+			Vector2(w - pad, h * 0.44),
+			Vector2(pad, h * 0.30),
+			Vector2(pad, pad + cut),
+		])
+		draw_colored_polygon(sheen, Color(accent.r, accent.g, accent.b, 0.12 if not _hover else 0.20))
+
+		# Strip neon menyala di tepi atas
+		draw_line(Vector2(pad + cut + 4.0, pad + 2.5), Vector2(w - pad - 6.0, pad + 2.5), accent, 3.0, true)
+
+		# Outline neon + glow luar
+		var loop := poly.duplicate()
+		loop.append(poly[0])
+		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.32), 5.0, true)
+		draw_polyline(loop, accent.lightened(0.18) if (_hover or _down) else accent, 2.2, true)
+
+		# Ikon vektor futuristik di bagian atas
+		var ic := Vector2(w * 0.5, h * 0.38)
+		var ic_col: Color = accent.lightened(0.32)
+		if icon_kind == "misi":
+			# Target misi + centang energi
+			draw_arc(ic, 9.5, 0.0, TAU, 24, ic_col, 2.2, true)
+			draw_line(ic + Vector2(-12.5, 0), ic + Vector2(-6.5, 0), ic_col, 2.0, true)
+			draw_line(ic + Vector2(6.5, 0), ic + Vector2(12.5, 0), ic_col, 2.0, true)
+			draw_line(ic + Vector2(0, -12.5), ic + Vector2(0, -6.5), ic_col, 2.0, true)
+			draw_line(ic + Vector2(0, 6.5), ic + Vector2(0, 12.5), ic_col, 2.0, true)
+			draw_circle(ic, 3.0, Color(1, 1, 1))
+		elif icon_kind == "rank":
+			# Mahkota / chevron pangkat futuristik
+			var crown := PackedVector2Array([
+				ic + Vector2(-10.5, 6.5),
+				ic + Vector2(-11.5, -5.5),
+				ic + Vector2(-4.5, 0.5),
+				ic + Vector2(0.0, -8.5),
+				ic + Vector2(4.5, 0.5),
+				ic + Vector2(11.5, -5.5),
+				ic + Vector2(10.5, 6.5),
+			])
+			draw_colored_polygon(crown, ic_col)
+			draw_line(ic + Vector2(-10.5, 9.5), ic + Vector2(10.5, 9.5), Color(1, 1, 1, 0.9), 2.2, true)
+		else:
+			# Berlian / tas toko futuristik (SHOP)
+			var gem := PackedVector2Array([
+				ic + Vector2(-8.0, -7.5),
+				ic + Vector2(8.0, -7.5),
+				ic + Vector2(12.0, -1.5),
+				ic + Vector2(0.0, 10.5),
+				ic + Vector2(-12.0, -1.5),
+			])
+			draw_colored_polygon(gem, Color(accent.r, accent.g, accent.b, 0.35))
+			var gloop := gem.duplicate(); gloop.append(gem[0])
+			draw_polyline(gloop, ic_col, 2.2, true)
+			draw_line(ic + Vector2(-11.5, -1.5), ic + Vector2(11.5, -1.5), Color(1, 1, 1, 0.85), 1.6, true)
+
+		# Label tajam di bawah ikon
+		var font := ThemeDB.fallback_font
+		var txt_y: float = h - 9.0
+		draw_string(font, Vector2(0, txt_y + 1.2), label_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.02, 0.04, 0.10, 0.95))
+		draw_string(font, Vector2(0, txt_y), label_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.96, 0.99, 1.0))
+
+		# Lencana notifikasi jumlah misi siap klaim
+		if badge_count > 0:
+			var bc := Vector2(w - 11.0, 11.0)
+			draw_circle(bc, 9.5, Color(0.96, 0.22, 0.26))
+			draw_arc(bc, 9.5, 0.0, TAU, 18, Color(1.0, 0.90, 0.30), 1.8, true)
+			draw_string(font, Vector2(bc.x - 9.0, bc.y + 4.0), str(badge_count), HORIZONTAL_ALIGNMENT_CENTER, 18.0, 11, Color(1, 1, 1))
+
+
+# Tombol panah carousel futuristik bergaya sayap holografik + double-chevron bercahaya
+class CyberArrowBtn extends Control:
+	signal pressed
+	var dir: int = -1   # -1 = kiri, +1 = kanan
+	var accent: Color = Color(0.18, 0.88, 1.0)
+	var _enabled: bool = true
+	var _down: bool = false
+	var _hover: bool = false
+	var _t: float = 0.0
+	var _hover_t: float = 0.0
+	var _press_t: float = 0.0
+
+	func _init(d: int, col: Color = Color(0.18, 0.88, 1.0)) -> void:
+		dir = -1 if d < 0 else 1
+		accent = col
+		custom_minimum_size = Vector2(54, 114)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(func(): _hover = true)
+		mouse_exited.connect(func(): _hover = false; _down = false)
+
+	func set_active(v: bool) -> void:
+		_enabled = v
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if v else Control.CURSOR_ARROW
+		if not v:
+			_hover = false
+			_down = false
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_t += delta
+		var target_h: float = 1.0 if (_hover and _enabled) else 0.0
+		var target_p: float = 1.0 if (_down and _enabled) else 0.0
+		_hover_t = lerpf(_hover_t, target_h, minf(1.0, delta * 14.0))
+		_press_t = lerpf(_press_t, target_p, minf(1.0, delta * 22.0))
+		queue_redraw()
+
+	func _gui_input(ev: InputEvent) -> void:
+		if not _enabled:
+			return
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			var mb := ev as InputEventMouseButton
+			_down = mb.pressed
+			if not _down and Rect2(Vector2.ZERO, size).has_point(mb.position):
+				pressed.emit()
+			queue_redraw()
+
+	func _draw_chevron(tip: Vector2, arm_w: float, arm_h: float, thickness: float, col: Color, glow_col: Color) -> void:
+		var d: float = float(dir)
+		var pts := PackedVector2Array([
+			Vector2(tip.x - d * arm_w, tip.y - arm_h),
+			tip,
+			Vector2(tip.x - d * arm_w, tip.y + arm_h),
+		])
+		draw_polyline(pts, Color(glow_col.r, glow_col.g, glow_col.b, glow_col.a * 0.42), thickness + 5.5, true)
+		draw_polyline(pts, glow_col, thickness + 2.5, true)
+		draw_polyline(pts, col, thickness, true)
+		draw_circle(tip, thickness * 0.52, col)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 14.0 or h < 24.0:
+			return
+		var cy: float = h * 0.5
+		var d: float = float(dir)
+		var pulse: float = (0.5 + 0.5 * sin(_t * 2.8)) if _enabled else 0.0
+		var alpha_mul: float = 1.0 if _enabled else 0.30
+
+		# Siluet sayap cyber-glass aerodinamis dengan cekungan (concave notch) di sisi dalam
+		var top_y: float = 9.0
+		var bot_y: float = h - 9.0
+		var x_tip: float = 6.0 if dir < 0 else (w - 6.0)
+		var x_sh: float = 25.0 if dir < 0 else (w - 25.0)
+		var x_in: float = (w - 8.0) if dir < 0 else 8.0
+		var poly := PackedVector2Array([
+			Vector2(x_tip, cy),
+			Vector2(x_sh, top_y),
+			Vector2(x_in, top_y + 7.0),
+			Vector2(x_in - d * 9.0, cy),
+			Vector2(x_in, bot_y - 7.0),
+			Vector2(x_sh, bot_y),
+		])
+
+		# Isi frosted glass translusen
+		var bg_alpha: float = (0.56 + 0.22 * _hover_t + 0.16 * _press_t) * alpha_mul
+		draw_colored_polygon(poly, Color(0.03, 0.09, 0.22, bg_alpha))
+
+		# Kilau kaca diagonal di separuh atas sayap
+		var sheen := PackedVector2Array([
+			poly[0],
+			poly[1],
+			poly[2],
+			poly[3],
+		])
+		var sheen_alpha: float = (0.10 + 0.14 * _hover_t + 0.18 * _press_t) * alpha_mul
+		draw_colored_polygon(sheen, Color(accent.r, accent.g, accent.b, sheen_alpha))
+
+		# Multi-layer neon rim glow (aman tidak terpotong batas Control)
+		var loop := poly.duplicate()
+		loop.append(poly[0])
+		var outer_a: float = (0.12 + 0.06 * pulse + 0.14 * _hover_t) * alpha_mul
+		var mid_a: float = (0.28 + 0.10 * pulse + 0.22 * _hover_t) * alpha_mul
+		var rim_col: Color = accent.lerp(Color(1.0, 1.0, 1.0), 0.20 + 0.35 * _hover_t + 0.45 * _press_t)
+		rim_col.a = (0.85 + 0.15 * _hover_t) * alpha_mul
+		draw_polyline(loop, Color(accent.r, accent.g, accent.b, outer_a), 8.0, true)
+		draw_polyline(loop, Color(accent.r, accent.g, accent.b, mid_a), 4.0, true)
+		draw_polyline(loop, rim_col, 1.7, true)
+
+		# Aksen tick sudut HUD kecil (emas-putih lembut selaras judul & dot aktif)
+		var tick_col := Color(1.0, 0.90, 0.42, 0.85 * alpha_mul)
+		var tick_dx: float = -d * 5.0
+		draw_line(Vector2(x_sh, top_y + 1.5), Vector2(x_sh + tick_dx, top_y + 4.5), tick_col, 2.0, true)
+		draw_line(Vector2(x_sh, bot_y - 1.5), Vector2(x_sh + tick_dx, bot_y - 4.5), tick_col, 2.0, true)
+
+		# Hero Double-Chevron holografik bercahaya (« / »)
+		var shift: float = d * (pulse * 1.6 + _hover_t * 2.5 + _press_t * 3.5)
+		var primary_x: float = w * 0.5 + d * 4.0 + shift
+		var primary_glow := Color(accent.r, accent.g, accent.b, (0.35 + 0.25 * _hover_t) * alpha_mul)
+		var primary_core := Color(0.96, 0.99, 1.0, alpha_mul)
+		_draw_chevron(Vector2(primary_x, cy), 11.5, 15.0, 3.2, primary_core, primary_glow)
+
+		var echo_x: float = primary_x - d * (10.5 + pulse * 0.8)
+		var echo_col: Color = accent.lightened(0.35)
+		echo_col.a = (0.58 + 0.22 * pulse + 0.20 * _hover_t) * alpha_mul
+		var echo_glow := Color(accent.r, accent.g, accent.b, 0.22 * alpha_mul)
+		_draw_chevron(Vector2(echo_x, cy), 8.5, 10.5, 2.0, echo_col, echo_glow)
+
+
+class RankButton extends Control:
+	signal pressed
+	var _down: bool = false
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(56, 56)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_down = (ev as InputEventMouseButton).pressed
+			if not _down:
+				pressed.emit()
+			queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var R: float = minf(size.x, size.y) * 0.5 - 3.0
+		var hex := PackedVector2Array()
+		for i in range(6):
+			var a: float = deg_to_rad(60.0 * float(i) + 30.0)
+			hex.append(c + Vector2(cos(a), sin(a)) * R)
+		draw_colored_polygon(hex, Color(0.08, 0.14, 0.28, 0.95) if not _down else Color(0.16, 0.24, 0.44, 0.98))
+		var loop := hex.duplicate()
+		loop.append(hex[0])
+		draw_polyline(loop, Color(1.0, 0.82, 0.22, 0.95), 3.0, true)
+
+		# Piala emas di tengah heksagon
+		var gold := Color(1.0, 0.82, 0.22)
+		var gold_hi := Color(1.0, 0.95, 0.62)
+		var cup := PackedVector2Array([
+			c + Vector2(-8.5, -8.5),
+			c + Vector2(8.5, -8.5),
+			c + Vector2(6.2, 1.8),
+			c + Vector2(0.0, 5.2),
+			c + Vector2(-6.2, 1.8),
+		])
+		draw_colored_polygon(cup, gold)
+		var cup_loop := cup.duplicate()
+		cup_loop.append(cup[0])
+		draw_polyline(cup_loop, gold_hi, 1.5, true)
+		# Pegangan kiri & kanan piala
+		draw_arc(c + Vector2(-8.8, -4.5), 3.4, deg_to_rad(90.0), deg_to_rad(270.0), 12, gold, 2.0, true)
+		draw_arc(c + Vector2(8.8, -4.5), 3.4, deg_to_rad(-90.0), deg_to_rad(90.0), 12, gold, 2.0, true)
+		# Tangkai & alas piala
+		draw_line(c + Vector2(0.0, 5.2), c + Vector2(0.0, 9.2), gold, 2.6, true)
+		draw_line(c + Vector2(-6.5, 9.8), c + Vector2(6.5, 9.8), gold_hi, 2.8, true)
+
+# ---------------------------------------------------------------- Ikon koin / permata
+class CurrencyIcon extends Control:
+	var kind: String = "coin"
+
+	func _init(k: String = "coin") -> void:
+		kind = k
+		custom_minimum_size = Vector2(34, 34)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var R: float = minf(size.x, size.y) * 0.5 - 1.0
+		if kind == "gem":
+			var pts := PackedVector2Array([c + Vector2(0, -R), c + Vector2(R * 0.92, -R * 0.15), c + Vector2(0, R), c + Vector2(-R * 0.92, -R * 0.15)])
+			draw_colored_polygon(pts, Color(0.22, 0.82, 1.0))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -R), c + Vector2(R * 0.92, -R * 0.15), c + Vector2(0, -R * 0.15)]), Color(0.70, 0.96, 1.0))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -R * 0.15), c + Vector2(0, R), c + Vector2(-R * 0.92, -R * 0.15)]), Color(0.10, 0.52, 0.86))
+			var loop := pts.duplicate()
+			loop.append(pts[0])
+			draw_polyline(loop, Color(1, 1, 1, 0.9), 1.8, true)
+		else:
+			draw_circle(c, R, Color(0.72, 0.40, 0.04))
+			draw_circle(c, R - 1.5, Color(1.0, 0.78, 0.14))
+			draw_arc(c, R * 0.66, 0.0, TAU, 28, Color(0.80, 0.50, 0.06), 2.2, true)
+			draw_arc(c, R * 0.82, deg_to_rad(200.0), deg_to_rad(300.0), 10, Color(1, 1, 1, 0.7), 2.0, true)
+
+# ---------------------------------------------------------------- Tombol MAIN Hexagon-Bullet 3D Futuristik
+class HexBulletButton extends Button:
+	var bg_col: Color = Color(0.14, 0.72, 0.44)
+	var rim_col: Color = Color(0.55, 1.0, 0.76)
+	var selected_glow: bool = true
+	var _lbl: Label = null
+
+	func _init(txt: String = "MAIN ▷", bg: Color = Color(0.14, 0.72, 0.44), fs: int = 21, min_sz: Vector2 = Vector2(232, 52), rim: Color = Color(0.55, 1.0, 0.76)) -> void:
+		text = txt
+		bg_col = bg
+		rim_col = rim
+		focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = min_sz
+		flat = true
+		# Sembunyikan teks bawaan Button (yang tergambar di bawah _draw) dan pakai child Label di atas poligon 3D
+		add_theme_font_size_override("font_size", fs)
+		add_theme_color_override("font_color", Color(0, 0, 0, 0))
+		add_theme_color_override("font_hover_color", Color(0, 0, 0, 0))
+		add_theme_color_override("font_pressed_color", Color(0, 0, 0, 0))
+		add_theme_color_override("font_focus_color", Color(0, 0, 0, 0))
+		add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+		add_theme_constant_override("outline_size", 0)
+		var empty_sb := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty_sb)
+		add_theme_stylebox_override("hover", empty_sb)
+		add_theme_stylebox_override("pressed", empty_sb)
+		add_theme_stylebox_override("focus", empty_sb)
+
+		_lbl = Label.new()
+		_lbl.text = txt
+		_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_lbl.offset_top = -3.0
+		_lbl.offset_bottom = -3.0
+		_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lbl.add_theme_font_size_override("font_size", fs)
+		_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
+		_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.06, 0.14, 0.96))
+		_lbl.add_theme_constant_override("outline_size", 6)
+		_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+		_lbl.add_theme_constant_override("shadow_offset_y", 2)
+		add_child(_lbl)
+
+		mouse_entered.connect(queue_redraw)
+		mouse_exited.connect(queue_redraw)
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+
+	func set_palette(bg: Color, rim: Color, is_sel: bool) -> void:
+		bg_col = bg
+		rim_col = rim
+		selected_glow = is_sel
+		queue_redraw()
+
+	func _hex_poly(x0: float, y0: float, w: float, h: float, ch_l: float, ch_r: float) -> PackedVector2Array:
+		return PackedVector2Array([
+			Vector2(x0, y0 + h * 0.5),
+			Vector2(x0 + ch_l, y0),
+			Vector2(x0 + w - ch_r, y0),
+			Vector2(x0 + w, y0 + h * 0.5),
+			Vector2(x0 + w - ch_r, y0 + h),
+			Vector2(x0 + ch_l, y0 + h),
+		])
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 24.0 or h < 16.0:
+			return
+		var pressed_now: bool = is_pressed()
+		var hovered_now: bool = is_hovered()
+		if _lbl != null:
+			if _lbl.text != text:
+				_lbl.text = text
+			var ty: float = 0.0 if pressed_now else -3.0
+			_lbl.offset_top = ty
+			_lbl.offset_bottom = ty
+		var depth: float = 2.0 if pressed_now else 5.0
+		var y_off: float = 3.0 if pressed_now else 0.0
+		var body_h: float = maxf(14.0, h - 6.0)
+		var pad_x: float = 3.0
+		var body_w: float = w - pad_x * 2.0
+		var ch_l: float = body_h * 0.40
+		var ch_r: float = body_h * 0.48
+
+		# 1. Outer futuristic neon aura
+		if selected_glow or hovered_now:
+			var glow_a: float = 0.26 if hovered_now else 0.18
+			var glow_poly := _hex_poly(pad_x - 2.5, y_off - 1.5, body_w + 5.0, body_h + depth + 3.0, ch_l + 2.0, ch_r + 2.0)
+			draw_colored_polygon(glow_poly, Color(rim_col.r, rim_col.g, rim_col.b, glow_a))
+
+		# 2. 3D extruded dark metallic base (memberi efek tebal 3D)
+		var base_poly := _hex_poly(pad_x, y_off + depth, body_w, body_h, ch_l, ch_r)
+		draw_colored_polygon(base_poly, bg_col.darkened(0.58))
+		var base_loop := base_poly.duplicate()
+		base_loop.append(base_poly[0])
+		draw_polyline(base_loop, rim_col.darkened(0.38), 1.8, true)
+
+		# 3. Main hexagon-bullet face
+		var face_col: Color = bg_col.lightened(0.14) if hovered_now else (bg_col.darkened(0.10) if pressed_now else bg_col)
+		var face_poly := _hex_poly(pad_x, y_off, body_w, body_h, ch_l, ch_r)
+		draw_colored_polygon(face_poly, face_col)
+
+		# 4. 3D top specular gloss half (efek bevel kaca/logam futuristik)
+		var mid_y: float = y_off + body_h * 0.46
+		var top_gloss := PackedVector2Array([
+			Vector2(pad_x + 3.0, mid_y),
+			Vector2(pad_x + ch_l + 1.0, y_off + 2.0),
+			Vector2(pad_x + body_w - ch_r - 1.0, y_off + 2.0),
+			Vector2(pad_x + body_w - 3.0, mid_y),
+		])
+		draw_colored_polygon(top_gloss, Color(1.0, 1.0, 1.0, 0.26 if selected_glow else 0.15))
+
+		# 5. 3D bottom metallic shading strip
+		var bot_y: float = y_off + body_h * 0.56
+		var bot_shade := PackedVector2Array([
+			Vector2(pad_x + 4.0, bot_y),
+			Vector2(pad_x + body_w - 4.0, bot_y),
+			Vector2(pad_x + body_w - ch_r - 1.0, y_off + body_h - 2.0),
+			Vector2(pad_x + ch_l + 1.0, y_off + body_h - 2.0),
+		])
+		draw_colored_polygon(bot_shade, Color(0.0, 0.02, 0.08, 0.28))
+
+		# 6. Inner cyber frame & left/right tactical chevrons
+		var inner_poly := _hex_poly(pad_x + 5.0, y_off + 4.0, body_w - 10.0, body_h - 8.0, ch_l - 3.0, ch_r - 3.0)
+		var inner_loop := inner_poly.duplicate()
+		inner_loop.append(inner_poly[0])
+		draw_polyline(inner_loop, Color(1.0, 1.0, 1.0, 0.24 if selected_glow else 0.12), 1.2, true)
+
+		var cy: float = y_off + body_h * 0.5
+		var chev_col := Color(1.0, 1.0, 1.0, 0.58 if selected_glow else 0.30)
+		draw_polyline(PackedVector2Array([
+			Vector2(pad_x + 12.0, cy - 6.0),
+			Vector2(pad_x + 18.0, cy),
+			Vector2(pad_x + 12.0, cy + 6.0),
+		]), chev_col, 2.0, true)
+		draw_polyline(PackedVector2Array([
+			Vector2(pad_x + body_w - 14.0, cy - 6.0),
+			Vector2(pad_x + body_w - 8.0, cy),
+			Vector2(pad_x + body_w - 14.0, cy + 6.0),
+		]), chev_col, 2.0, true)
+
+		# 7. Crisp top specular highlight line + outer neon rim
+		draw_line(
+			Vector2(pad_x + ch_l + 6.0, y_off + 2.5),
+			Vector2(pad_x + body_w - ch_r - 6.0, y_off + 2.5),
+			Color(1.0, 1.0, 1.0, 0.78 if selected_glow else 0.42),
+			2.0,
+			true
+		)
+		var rim_loop := face_poly.duplicate()
+		rim_loop.append(face_poly[0])
+		var rim_w: float = 2.8 if (selected_glow or hovered_now) else 1.9
+		var draw_rim: Color = rim_col.lightened(0.20) if hovered_now else rim_col
+		draw_polyline(rim_loop, draw_rim, rim_w, true)
+
+# ---------------------------------------------------------------- Pita heksagon "GAME MODES"
+class HexBanner extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(260, 36)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		var ch: float = h * 0.5
+		var outer := PackedVector2Array([Vector2(0, h * 0.5), Vector2(ch, 0), Vector2(w - ch, 0), Vector2(w, h * 0.5), Vector2(w - ch, h), Vector2(ch, h)])
+		draw_colored_polygon(outer, Color(0.03, 0.12, 0.30, 0.94))
+		var l1 := outer.duplicate()
+		l1.append(outer[0])
+		draw_polyline(l1, Color(0.30, 0.90, 1.0, 0.95), 3.0, true)
+		var inner := PackedVector2Array([Vector2(8, h * 0.5), Vector2(ch + 2, 5), Vector2(w - ch - 2, 5), Vector2(w - 8, h * 0.5), Vector2(w - ch - 2, h - 5), Vector2(ch + 2, h - 5)])
+		var l2 := inner.duplicate()
+		l2.append(inner[0])
+		draw_polyline(l2, Color(0.30, 0.90, 1.0, 0.30), 1.5, true)
+
+# ---------------------------------------------------------------- Logo THE CUP TIP bersayap emas & mahkota
+class WingedLogoArt extends Control:
+	var _t: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(360, 74)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var cy: float = size.y * 0.54
+		var gold := Color(1.0, 0.80, 0.16)
+		var gold_hi := Color(1.0, 0.94, 0.56)
+		var orange := Color(1.0, 0.48, 0.08)
+		# Sayap emas kiri & kanan (3 bulu bertingkat)
+		for side in [-1.0, 1.0]:
+			for wi in range(3):
+				var y_off: float = -10.0 + float(wi) * 10.0
+				var reach: float = 158.0 - float(wi) * 18.0
+				var pts := PackedVector2Array([
+					Vector2(cx + side * 78.0, cy + y_off - 4.0),
+					Vector2(cx + side * reach, cy + y_off - 10.0),
+					Vector2(cx + side * (reach - 14.0), cy + y_off + 2.0),
+					Vector2(cx + side * 74.0, cy + y_off + 5.0),
+				])
+				draw_colored_polygon(pts, gold if wi == 0 else (orange if wi == 2 else gold_hi))
+		# Mahkota emas di atas logo
+		var cr_y: float = cy - 26.0 + sin(_t * 2.8) * 1.5
+		var crown := PackedVector2Array([
+			Vector2(cx + 26.0, cr_y + 10.0),
+			Vector2(cx + 20.0, cr_y - 4.0),
+			Vector2(cx + 31.0, cr_y + 2.0),
+			Vector2(cx + 38.0, cr_y - 9.0),
+			Vector2(cx + 45.0, cr_y + 2.0),
+			Vector2(cx + 56.0, cr_y - 4.0),
+			Vector2(cx + 50.0, cr_y + 10.0),
+		])
+		draw_colored_polygon(crown, gold)
+		draw_polyline(PackedVector2Array([crown[0], crown[1], crown[2], crown[3], crown[4], crown[5], crown[6], crown[0]]), gold_hi, 1.6, true)
+		# Cahaya biru-emas di belakang teks
+		draw_circle(Vector2(cx, cy), 46.0, Color(0.18, 0.78, 1.0, 0.14))
+
+
+
+# ---------------------------------------------------------------- Latar Poster Map (Cyberpunk Chamfered Card)
+class MapPosterArt extends Control:
+	var accent: Color
+	var is_open: bool
+	var is_selected: bool = false
+	var _t: float = 0.0
+
+	func _init(ac: Color, open_flag: bool) -> void:
+		accent = ac
+		is_open = open_flag
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_t += delta
+		queue_redraw()
+
+	func _chamfer_poly(rect: Rect2, cut: float) -> PackedVector2Array:
+		var x0: float = rect.position.x
+		var y0: float = rect.position.y
+		var x1: float = rect.end.x
+		var y1: float = rect.end.y
+		return PackedVector2Array([
+			Vector2(x0 + cut, y0),
+			Vector2(x1 - cut, y0),
+			Vector2(x1, y0 + cut),
+			Vector2(x1, y1 - cut),
+			Vector2(x1 - cut, y1),
+			Vector2(x0 + cut, y1),
+			Vector2(x0, y1 - cut),
+			Vector2(x0, y0 + cut),
+		])
+
+	func _draw() -> void:
+		var sz: Vector2 = size
+		if sz.x <= 2.0 or sz.y <= 2.0:
+			return
+		# Vignette gelap bertingkat di separuh bawah agar judul & tombol MAIN ▶ tajam
+		for i in range(6):
+			var yf: float = 0.50 + float(i) * 0.084
+			var a: float = float(i + 1) * 0.15
+			draw_rect(Rect2(0.0, sz.y * yf, sz.x, sz.y * 0.10), Color(0.02, 0.04, 0.10, a))
+		# Sedikit penggelap jika kartu terkunci
+		if not is_open:
+			draw_rect(Rect2(Vector2.ZERO, sz), Color(0.02, 0.04, 0.10, 0.36))
+		# Bingkai chamfered neon 2-lapis (glow + core)
+		var poly: PackedVector2Array = _chamfer_poly(Rect2(2.0, 2.0, sz.x - 4.0, sz.y - 4.0), 18.0)
+		var closed := PackedVector2Array(poly)
+		closed.append(poly[0])
+		var glow_a: float = 0.52 if is_selected else 0.28
+		var core_col: Color = accent.lightened(0.35) if is_selected else accent
+		draw_polyline(closed, Color(accent.r, accent.g, accent.b, glow_a), 8.0 if is_selected else 5.0, true)
+		draw_polyline(closed, core_col, 3.0 if is_selected else 2.2, true)
+
+
+# ---------------------------------------------------------------- LIFECYCLE
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	PlayerProfile.ensure_initialized()
 	_boards = _load_all_boards()
 	_build_ui()
+	_connect_signals()
 	_rebuild_cards()
-	_apply_bg(_selected_id)
 	refresh_profile_badge()
+	_refresh_lobby_badges()
+	call_deferred("_select_board_by_index", _find_board_idx(_selected_board), false)
+
+func _exit_tree() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
-	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(Callable(self, "_on_dlc_updated")):
-		dlc.dlc_updated.connect(Callable(self, "_on_dlc_updated"))
+	if dlc != null and dlc.has_signal("dlc_updated") and dlc.is_connected("dlc_updated", Callable(self, "_on_dlc_updated")):
+		dlc.disconnect("dlc_updated", Callable(self, "_on_dlc_updated"))
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	if rc != null and rc.has_signal("profile_synced") and not rc.profile_synced.is_connected(Callable(self, "refresh_profile_badge")):
-		rc.profile_synced.connect(Callable(self, "refresh_profile_badge"))
-	call_deferred("_focus_selected_card", false)
+	if rc != null:
+		for sig_cb in [
+			["profile_bootstrapped", "_on_rc_profile_updated"],
+			["profile_synced", "_on_rc_profile_updated"],
+			["missions_loaded", "_on_rc_missions_synced"],
+			["mission_claimed", "_on_rc_data_synced"],
+			["item_purchased", "_on_rc_data_synced"],
+		]:
+			var sn: String = String(sig_cb[0])
+			var cb := Callable(self, String(sig_cb[1]))
+			if rc.has_signal(sn) and rc.is_connected(sn, cb):
+				rc.disconnect(sn, cb)
+
+func _connect_signals() -> void:
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.is_connected("dlc_updated", Callable(self, "_on_dlc_updated")):
+		dlc.connect("dlc_updated", Callable(self, "_on_dlc_updated"))
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	if rc != null:
+		for sig_cb in [
+			["profile_bootstrapped", "_on_rc_profile_updated"],
+			["profile_synced", "_on_rc_profile_updated"],
+			["missions_loaded", "_on_rc_missions_synced"],
+			["mission_claimed", "_on_rc_data_synced"],
+			["item_purchased", "_on_rc_data_synced"],
+		]:
+			var sn: String = String(sig_cb[0])
+			var cb := Callable(self, String(sig_cb[1]))
+			if rc.has_signal(sn) and not rc.is_connected(sn, cb):
+				rc.connect(sn, cb)
+
+func _on_dlc_updated() -> void:
+	_boards = _load_all_boards()
+	_rebuild_cards()
+	_select_board_by_index(_find_board_idx(_selected_board), false)
+
+func _on_rc_profile_updated(_ok: bool, _pl: Dictionary) -> void:
+	refresh_profile_badge()
+	_refresh_lobby_badges()
+
+func _on_rc_data_synced(_ok: bool, _data: Dictionary) -> void:
+	refresh_profile_badge()
+	_refresh_lobby_badges()
+	_boards = _load_all_boards()
+	_rebuild_cards()
+	_refresh_carousel()
+
+func _on_rc_missions_synced(_ok: bool, _missions: Array, _day_key: String) -> void:
+	_refresh_lobby_badges()
+
+func _refresh_lobby_badges() -> void:
+	if _lobby_mission_btn != null and _lobby_mission_btn.has_method("set_badge"):
+		var rc: Node = get_node_or_null("/root/RankingClient")
+		var n: int = int(rc.call("claimable_mission_count")) if (rc != null and rc.has_method("claimable_mission_count")) else 0
+		_lobby_mission_btn.call("set_badge", n)
+
+func set_selected_board(bid: String) -> void:
+	var clean: String = bid.strip_edges()
+	if clean != "":
+		_selected_board = clean
+	if not _cards.is_empty():
+		_select_board_by_index(_find_board_idx(_selected_board), false)
+
+func _find_board_idx(bid: String) -> int:
+	for i in range(_boards.size()):
+		if String((_boards[i] as Dictionary).get("id", "")) == bid:
+			return i
+	return 0
 
 func _load_all_boards() -> Array:
 	var out: Array = []
 	for bid_v in LudoCatalog.list_board_ids():
 		var bid: String = String(bid_v)
-		var bd: Dictionary = LudoCatalog.load_board(bid)
-		if bd.is_empty():
-			bd = {"id": bid, "title": LudoCatalog.get_board_title(bid), "subtitle": LudoCatalog.get_board_subtitle(bid)}
-		out.append(bd)
+		var li: Dictionary = LudoCatalog.get_lock_info(bid)
+		out.append({
+			"id": bid,
+			"title": LudoCatalog.get_board_title(bid),
+			"subtitle": LudoCatalog.get_board_subtitle(bid),
+			"category": _board_category(bid, li),
+			"accent": _board_accent(bid),
+			"lock": li,
+		})
 	return out
 
-func _on_dlc_updated() -> void:
-	_boards = _load_all_boards()
-	_rebuild_cards()
-	_apply_bg(_selected_id)
-	call_deferred("_focus_selected_card", false)
+func _board_category(bid: String, li: Dictionary) -> String:
+	if not bool(li.get("unlocked", true)):
+		var b: String = String(li.get("badge", "DLC"))
+		return b.to_upper() if b != "" else "TERKUNCI"
+	if LudoCatalog.is_dlc_board(bid):
+		return "★ DLC MAP · PAPAN 3D"
+	match bid:
+		"sky_island":
+			return "KLASIK · PAPAN 3D"
+		"candi_nusantara", "rumah_adat":
+			return "NUSANTARA · PAPAN 3D"
+		"candy_lollipop":
+			return "CANDY · PAPAN 3D"
+		"copper_lab":
+			return "STEAMPUNK · PAPAN 3D"
+		"royal_gold":
+			return "ROYAL · PAPAN 3D"
+		"neon_nexus":
+			return "CYBER · PAPAN 3D"
+	return "ARENA · PAPAN 3D"
 
-func set_selected_board(bid: String) -> void:
-	if bid != "":
-		_selected_id = bid
-		_apply_bg(_selected_id)
-		_refresh_card_visuals()
-		_refresh_dots()
-		if is_inside_tree():
-			call_deferred("_focus_selected_card", false)
+func _board_accent(bid: String) -> Color:
+	match bid:
+		"sky_island":
+			return Color(0.18, 0.88, 1.0)
+		"candi_nusantara":
+			return Color(1.0, 0.78, 0.22)
+		"rumah_adat":
+			return Color(1.0, 0.56, 0.16)
+		"candy_lollipop":
+			return Color(1.0, 0.36, 0.74)
+		"copper_lab":
+			return Color(0.96, 0.52, 0.22)
+		"royal_gold":
+			return Color(1.0, 0.84, 0.20)
+		"neon_nexus":
+			return Color(0.58, 0.42, 1.0)
+	return Color(0.20, 0.90, 0.62)
 
 func refresh_profile_badge() -> void:
-	if _profile_btn == null:
-		return
-	var pname: String = PlayerProfile.player_name()
-	var lv: int = PlayerProfile.level()
-	var rtitle: String = PlayerProfile.rank_title()
-	_profile_btn.text = "👤 %s  •  Lv.%d %s" % [pname, lv, rtitle]
+	if _prof_name_l != null:
+		_prof_name_l.text = PlayerProfile.player_name()
+	if _prof_lv_l != null:
+		_prof_lv_l.text = "★ LV.%d" % PlayerProfile.level()
+	if _prof_rank_l != null:
+		_prof_rank_l.text = "· " + PlayerProfile.rank_title()
+	if _avatar_tex != null:
+		_avatar_tex.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	if _avatar_ring != null:
+		_avatar_ring.add_theme_stylebox_override("panel", _neon_box(Color(0.06, 0.18, 0.44), 27, AvatarCatalog.frame_color(PlayerProfile.frame_id()), 3, 0.55))
+	if _coin_lbl != null:
+		_coin_lbl.text = "VP " + PlayerWallet.fmt(PlayerProfile.vp_total())
+	if _rp_lbl != null:
+		_rp_lbl.text = "RP " + PlayerWallet.fmt(PlayerProfile.rank_points())
+	if _prof_xp_fill != null:
+		var rc: Node = get_node_or_null("/root/RankingClient")
+		var frac: float = 0.55
+		if rc != null and rc.has_method("level_progress_ratio"):
+			frac = clampf(float(rc.call("level_progress_ratio")), 0.08, 1.0)
+		_prof_xp_fill.custom_minimum_size = Vector2(maxf(12.0, 148.0 * frac), 4.0)
+	_refresh_settings_acct()
 
-func _make_top_btn(txt: String, bg: Color, border: Color) -> Button:
-	var b := Button.new()
-	b.text = txt
-	b.custom_minimum_size = Vector2(0, 44)
-	b.add_theme_font_size_override("font_size", 14)
-	b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+func _neon_box(bg: Color, radius: int, border: Color, bw: int, glow: float) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
+	sb.set_corner_radius_all(radius)
 	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	b.add_theme_stylebox_override("normal", sb)
-	var sh := sb.duplicate() as StyleBoxFlat
-	sh.bg_color = bg.lightened(0.14)
-	b.add_theme_stylebox_override("hover", sh)
-	b.add_theme_stylebox_override("pressed", sh)
-	return b
+	sb.set_border_width_all(bw)
+	if glow > 0.0:
+		sb.shadow_color = Color(border.r, border.g, border.b, glow)
+		sb.shadow_size = 12
+	return sb
 
+func _currency_pill(kind: String, amount: int) -> Control:
+	var pn := PanelContainer.new()
+	pn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pn.custom_minimum_size = Vector2(0, 44)
+	var rim: Color = Color(1.0, 0.80, 0.22, 0.88) if kind == "coin" else Color(NEON.r, NEON.g, NEON.b, 0.88)
+	var sb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.92), 22, rim, 2, 0.42)
+	sb.content_margin_left = 8; sb.content_margin_right = 6
+	sb.content_margin_top = 4; sb.content_margin_bottom = 4
+	pn.add_theme_stylebox_override("panel", sb)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 7)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	pn.add_child(hb)
+	var ico := CurrencyIcon.new(kind)
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(ico)
+	var prefix_txt: String = "VP " if kind == "coin" else "RP "
+	var lbl := UiTheme.label(prefix_txt + PlayerWallet.fmt(amount), 15, Color(1, 1, 1), 4)
+	lbl.custom_minimum_size = Vector2(72, 0)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if kind == "coin":
+		_coin_lbl = lbl
+	else:
+		_rp_lbl = lbl
+	hb.add_child(lbl)
+	var plus := Button.new()
+	plus.text = "+"
+	plus.focus_mode = Control.FOCUS_NONE
+	plus.custom_minimum_size = Vector2(28, 28)
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plus.add_theme_font_size_override("font_size", 18)
+	plus.add_theme_color_override("font_color", Color(1, 1, 1))
+	for st in ["normal", "hover", "pressed"]:
+		plus.add_theme_stylebox_override(st, _neon_box(Color(0.10, 0.64, 0.96) if st != "pressed" else Color(0.06, 0.42, 0.70), 14, Color(0.75, 0.96, 1.0), 2, 0.0))
+	plus.pressed.connect(func():
+		if kind == "coin":
+			shop_requested.emit()
+		else:
+			rank_requested.emit()
+	)
+	hb.add_child(plus)
+	return pn
+
+
+# ---------------------------------------------------------------- BUILD UI (1:1 THE CUP TIP)
 func _build_ui() -> void:
-	# 1. Backdrop gelap berbintang dinamis sesuai map terpilih
-	_bg_tex = TextureRect.new()
-	_bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bg_tex)
+	# 0. Latar Stadion Cyberpunk Esports (identik The Cup Tip)
+	var bg_tex := TextureRect.new()
+	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		bg_tex.texture = load("res://assets/submenu_bg.jpg") as Texture2D
+	elif ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+		bg_tex.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
+	add_child(bg_tex)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.04, 0.10, 0.62)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	var scrim := ColorRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.02, 0.04, 0.12, 0.34)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
 
-	# 2. Layout utama vertikal
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
-	var root_v := VBoxContainer.new()
-	root_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_v.add_theme_constant_override("separation", 14)
-	margin.add_child(root_v)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 6)
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(root)
 
-	# --- TOP BAR (Profil, Rank, Battle Pass — gaya The Cup Tip) ---
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 10)
-	root_v.add_child(top_bar)
+	# 1. HEADER BAR (Profil Kiri + MISI/RANK/SHOP · Logo 3D LUDO Bersayap Tengah · Gear/Rank/VP/RP Kanan)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	root.add_child(header)
 
-	var title_col := VBoxContainer.new()
-	title_col.add_theme_constant_override("separation", 2)
-	top_bar.add_child(title_col)
+	# Profile Chip neon kiri
+	var prof_chip := PanelContainer.new()
+	prof_chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var chip_sb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.92), 18, Color(NEON.r, NEON.g, NEON.b, 0.88), 2, 0.50)
+	chip_sb.content_margin_left = 7; chip_sb.content_margin_right = 14
+	chip_sb.content_margin_top = 6; chip_sb.content_margin_bottom = 6
+	prof_chip.add_theme_stylebox_override("panel", chip_sb)
+	header.add_child(prof_chip)
 
-	var title_lbl := Label.new()
-	title_lbl.text = "3D LUDO"
-	title_lbl.add_theme_font_size_override("font_size", 32)
-	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 1.0))
-	title_lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.45, 0.92, 0.9))
-	title_lbl.add_theme_constant_override("outline_size", 6)
-	title_col.add_child(title_lbl)
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 10)
+	ph.alignment = BoxContainer.ALIGNMENT_CENTER
+	prof_chip.add_child(ph)
 
-	var sub_lbl := Label.new()
-	sub_lbl.text = "Pilih mapping tempat — geser kartu map lalu pilih pion, dadu & mabar"
-	sub_lbl.add_theme_font_size_override("font_size", 13)
-	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.85, 0.98))
-	title_col.add_child(sub_lbl)
+	var av_ring := PanelContainer.new()
+	_avatar_ring = av_ring
+	av_ring.custom_minimum_size = Vector2(54, 54)
+	av_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	av_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	av_ring.add_theme_stylebox_override("panel", _neon_box(Color(0.06, 0.18, 0.44), 27, AvatarCatalog.frame_color(PlayerProfile.frame_id()), 3, 0.55))
+	ph.add_child(av_ring)
+	_avatar_tex = TextureRect.new()
+	_avatar_tex.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	_avatar_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_avatar_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_avatar_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	av_ring.add_child(_avatar_tex)
 
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_bar.add_child(sp)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 3)
+	pv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ph.add_child(pv)
 
-	_profile_btn = _make_top_btn("👤 Profil", Color(0.08, 0.14, 0.28, 0.92), Color(0.28, 0.78, 1.0, 0.85))
-	_profile_btn.pressed.connect(func(): profile_requested.emit())
-	top_bar.add_child(_profile_btn)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	name_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	pv.add_child(name_row)
+	_prof_name_l = UiTheme.label(PlayerProfile.player_name(), 17, Color(1, 1, 1), 5)
+	_prof_name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_row.add_child(_prof_name_l)
+	_home_color_label = UiTheme.pill("BIRU", Color(0.09, 0.24, 0.58), Color(1, 1, 1))
+	_home_color_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(_home_color_label)
 
-	var rank_btn := _make_top_btn("🏆 RANK", Color(0.18, 0.14, 0.06, 0.92), Color(0.98, 0.78, 0.26, 0.90))
-	rank_btn.pressed.connect(func(): rank_requested.emit())
-	top_bar.add_child(rank_btn)
+	var rank_row := HBoxContainer.new()
+	rank_row.add_theme_constant_override("separation", 6)
+	rank_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	pv.add_child(rank_row)
+	_prof_lv_l = UiTheme.label("★ LV.%d" % PlayerProfile.level(), 12, Color(1.0, 0.86, 0.26), 4)
+	_prof_lv_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rank_row.add_child(_prof_lv_l)
+	_prof_rank_l = UiTheme.label("· " + PlayerProfile.rank_title(), 12, Color(0.56, 0.88, 1.0), 3)
+	_prof_rank_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	rank_row.add_child(_prof_rank_l)
 
-	var bp_btn := _make_top_btn("⭐ BATTLE PASS", Color(0.16, 0.08, 0.28, 0.92), Color(0.84, 0.42, 1.0, 0.90))
-	bp_btn.pressed.connect(func(): battle_pass_requested.emit())
-	top_bar.add_child(bp_btn)
+	var xp_bg := PanelContainer.new()
+	xp_bg.custom_minimum_size = Vector2(152, 6)
+	var xp_bg_sb := StyleBoxFlat.new()
+	xp_bg_sb.bg_color = Color(0.04, 0.11, 0.24, 0.95)
+	xp_bg_sb.set_corner_radius_all(3)
+	xp_bg.add_theme_stylebox_override("panel", xp_bg_sb)
+	pv.add_child(xp_bg)
+	_prof_xp_fill = ColorRect.new()
+	_prof_xp_fill.color = Color(0.18, 0.86, 1.0, 0.95)
+	_prof_xp_fill.custom_minimum_size = Vector2(90, 4)
+	_prof_xp_fill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_prof_xp_fill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_bg.add_child(_prof_xp_fill)
 
-	var shop_btn := _make_top_btn("🛒 SHOP", Color(0.06, 0.18, 0.22, 0.92), Color(0.20, 0.92, 0.72, 0.90))
+	UiTheme.ignore_mouse(prof_chip)
+	UiTheme.make_tap(prof_chip, func(): profile_requested.emit())
+
+	# 3 Tombol CyberNavBtn: MISI · RANK · SHOP
+	var left_nav := HBoxContainer.new()
+	left_nav.add_theme_constant_override("separation", 6)
+	left_nav.alignment = BoxContainer.ALIGNMENT_BEGIN
+	left_nav.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	header.add_child(left_nav)
+
+	var mission_btn := CyberNavBtn.new("misi", "MISI", Color(0.14, 0.94, 0.62))
+	mission_btn.pressed.connect(func(): battle_pass_requested.emit())
+	left_nav.add_child(mission_btn)
+	_lobby_mission_btn = mission_btn
+
+	var season_btn := CyberNavBtn.new("rank", "RANK", Color(1.0, 0.82, 0.20))
+	season_btn.pressed.connect(func(): season_requested.emit())
+	left_nav.add_child(season_btn)
+
+	var shop_btn := CyberNavBtn.new("shop", "SHOP", Color(0.20, 0.88, 1.0))
 	shop_btn.pressed.connect(func(): shop_requested.emit())
-	top_bar.add_child(shop_btn)
+	left_nav.add_child(shop_btn)
 
-	# --- CAROUSEL KARTU SEMUA MAP DENGAN PANAH KIRI/KANAN ---
-	var carousel_row := HBoxContainer.new()
-	carousel_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	carousel_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	carousel_row.add_theme_constant_override("separation", 8)
-	root_v.add_child(carousel_row)
+	# Tengah: Logo 3D LUDO Bersayap Emas + Mahkota + Pita HexBanner "PILIH MAP LUDO"
+	var logo_stack := VBoxContainer.new()
+	logo_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	logo_stack.add_theme_constant_override("separation", 2)
+	header.add_child(logo_stack)
 
-	var prev_btn := LobbyKit.nav_btn("◀", Vector2(46, 86))
+	var logo_box := Control.new()
+	logo_box.custom_minimum_size = Vector2(340, 68)
+	logo_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_stack.add_child(logo_box)
+	var wing_art := WingedLogoArt.new()
+	wing_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	logo_box.add_child(wing_art)
+	var title := UiTheme.label("3D LUDO", 38, Color(1.0, 0.90, 0.24), 10)
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.82))
+	title.add_theme_constant_override("shadow_offset_y", 4)
+	logo_box.add_child(title)
+
+	var ribbon := HexBanner.new()
+	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_stack.add_child(ribbon)
+	var sec_lbl := UiTheme.label("PILIH MAP LUDO", 18, Color(0.95, 0.99, 1.0), 5)
+	sec_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sec_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ribbon.add_child(sec_lbl)
+
+	# Kanan: GearButton + RankButton + Pill VP & RP
+	var right_pills := HBoxContainer.new()
+	right_pills.add_theme_constant_override("separation", 6)
+	right_pills.alignment = BoxContainer.ALIGNMENT_END
+	right_pills.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	header.add_child(right_pills)
+
+	var gear_btn := GearButton.new()
+	gear_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gear_btn.pressed.connect(_toggle_settings)
+	right_pills.add_child(gear_btn)
+
+	var rank_btn := RankButton.new()
+	rank_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rank_btn.pressed.connect(func(): rank_requested.emit())
+	right_pills.add_child(rank_btn)
+
+	right_pills.add_child(_currency_pill("coin", PlayerProfile.vp_total()))
+	right_pills.add_child(_currency_pill("gem", PlayerProfile.rank_points()))
+
+	# 2. CAROUSEL KARTU MAP CHAMFERED NEON
+	var car_row := HBoxContainer.new()
+	car_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	car_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	car_row.add_theme_constant_override("separation", 8)
+	root.add_child(car_row)
+
+	var prev_btn := CyberArrowBtn.new(-1, NEON)
 	prev_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	prev_btn.pressed.connect(func(): _step_board(-1))
-	carousel_row.add_child(prev_btn)
+	prev_btn.pressed.connect(func(): _select_board_by_index(_selected_idx - 1, true))
+	car_row.add_child(prev_btn)
+	_btn_prev = prev_btn
 
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.scroll_deadzone = 10
-	_scroll.gui_input.connect(_on_scroll_gui_input)
-	carousel_row.add_child(_scroll)
+	_scroll.scroll_deadzone = 12
+	car_row.add_child(_scroll)
 
-	_cards_box = HBoxContainer.new()
-	_cards_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_cards_box.add_theme_constant_override("separation", 18)
-	_scroll.add_child(_cards_box)
+	_track = HBoxContainer.new()
+	_track.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_track.add_theme_constant_override("separation", int(CARD_GAP))
+	_track.alignment = BoxContainer.ALIGNMENT_CENTER
+	_scroll.add_child(_track)
 
-	var next_btn := LobbyKit.nav_btn("▶", Vector2(46, 86))
+	var next_btn := CyberArrowBtn.new(1, NEON)
 	next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	next_btn.pressed.connect(func(): _step_board(1))
-	carousel_row.add_child(next_btn)
+	next_btn.pressed.connect(func(): _select_board_by_index(_selected_idx + 1, true))
+	car_row.add_child(next_btn)
+	_btn_next = next_btn
 
-	# --- FOOTER + DOT INDIKATOR ---
+	# 3. BOTTOM CYBER DOCK BAR
+	var dock := PanelContainer.new()
+	var d_sb: StyleBoxFlat = _neon_box(Color(0.03, 0.06, 0.14, 0.88), 14, Color(NEON.r, NEON.g, NEON.b, 0.45), 2, 0.25)
+	d_sb.content_margin_left = 18; d_sb.content_margin_right = 18
+	d_sb.content_margin_top = 6; d_sb.content_margin_bottom = 6
+	dock.add_theme_stylebox_override("panel", d_sb)
+	root.add_child(dock)
+
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
-	root_v.add_child(foot)
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 14)
+	dock.add_child(foot)
 
-	var ver_str: String = String(ProjectSettings.get_setting("application/config/version", "1.0.0"))
-	var hint := Label.new()
-	hint.text = "Geser kiri/kanan untuk %d map • v%s" % [_boards.size(), ver_str]
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.72, 0.82, 0.96, 0.9))
-	foot.add_child(hint)
+	var left_deco := UiTheme.label("/////", 14, NEON, 3)
+	foot.add_child(left_deco)
 
-	var fsp := Control.new()
-	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	foot.add_child(fsp)
+	var sp_l := Control.new()
+	sp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(sp_l)
 
 	_dots_box = HBoxContainer.new()
+	_dots_box.add_theme_constant_override("separation", 6)
 	_dots_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_dots_box.add_theme_constant_override("separation", 7)
 	foot.add_child(_dots_box)
 
-func _on_scroll_gui_input(ev: InputEvent) -> void:
-	if ev is InputEventMouseButton:
+	var sp_r := Control.new()
+	sp_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(sp_r)
+
+	_hint_lbl = UiTheme.label("Geser kartu atau ketuk map untuk mulai bermain Ludo 3D!", 13, Color(0.46, 0.88, 1.0), 3)
+	foot.add_child(_hint_lbl)
+
+	# 4. Panel Pengaturan Ringkas (toggle lewat GearButton)
+	_build_settings_popover()
+
+func _build_settings_popover() -> void:
+	_settings_layer = Control.new()
+	_settings_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings_layer.visible = false
+	add_child(_settings_layer)
+
+	var bg_dim := ColorRect.new()
+	bg_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_dim.color = Color(0.01, 0.02, 0.07, 0.55)
+	bg_dim.gui_input.connect(func(ev: InputEvent):
 		var mb := ev as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				_dragging = true
-				_drag_snap_timer = 0.0
-				if _scroll_tween != null and _scroll_tween.is_valid():
-					_scroll_tween.kill()
-			else:
-				_dragging = false
-				_drag_snap_timer = 0.14
-	elif ev is InputEventScreenTouch:
-		var st := ev as InputEventScreenTouch
-		if st.pressed:
-			_dragging = true
-			_drag_snap_timer = 0.0
-			if _scroll_tween != null and _scroll_tween.is_valid():
-				_scroll_tween.kill()
-		else:
-			_dragging = false
-			_drag_snap_timer = 0.14
-
-func _process(delta: float) -> void:
-	if not is_visible_in_tree() or _scroll == null or _card_nodes.is_empty():
-		return
-	var cur_x: float = float(_scroll.scroll_horizontal)
-	if absf(cur_x - _last_scroll_x) > 0.5:
-		_last_scroll_x = cur_x
-		_update_focus_from_scroll()
-		if not _dragging:
-			_drag_snap_timer = 0.16
-	elif _drag_snap_timer > 0.0 and not _dragging:
-		_drag_snap_timer -= delta
-		if _drag_snap_timer <= 0.0:
-			_snap_to_nearest_card()
-
-func _update_focus_from_scroll() -> void:
-	if _scroll == null or _card_nodes.is_empty():
-		return
-	var vp_cx: float = float(_scroll.scroll_horizontal) + _scroll.size.x * 0.5
-	var best_idx: int = 0
-	var best_dist: float = INF
-	for i in range(_card_nodes.size()):
-		var entry: Dictionary = _card_nodes[i] as Dictionary
-		var card: Control = entry.get("panel", null) as Control
-		if card == null or not is_instance_valid(card):
-			continue
-		var card_cx: float = card.position.x + card.size.x * 0.5
-		var d: float = absf(card_cx - vp_cx)
-		if d < best_dist:
-			best_dist = d
-			best_idx = i
-	var chosen_id: String = String((_card_nodes[best_idx] as Dictionary).get("id", _selected_id))
-	if chosen_id != "" and chosen_id != _selected_id:
-		_selected_id = chosen_id
-		_apply_bg(_selected_id)
-		_refresh_dots()
-	_refresh_card_visuals()
-
-func _snap_to_nearest_card() -> void:
-	_update_focus_from_scroll()
-	_focus_selected_card(true)
-
-func _step_board(dir: int) -> void:
-	if _boards.is_empty():
-		return
-	var cur_idx: int = 0
-	for i in range(_boards.size()):
-		if String((_boards[i] as Dictionary).get("id", "")) == _selected_id:
-			cur_idx = i
-			break
-	var next_idx: int = (cur_idx + dir + _boards.size()) % _boards.size()
-	_select_board_by_index(next_idx, true)
-
-func _select_board_by_index(idx: int, animate: bool) -> void:
-	if _boards.is_empty():
-		return
-	var clamped: int = clampi(idx, 0, _boards.size() - 1)
-	var bid: String = String((_boards[clamped] as Dictionary).get("id", LudoCatalog.DEFAULT_BOARD_ID))
-	_selected_id = bid
-	_apply_bg(_selected_id)
-	_refresh_card_visuals()
-	_refresh_dots()
-	_focus_selected_card(animate)
-
-func _focus_selected_card(animate: bool) -> void:
-	if _scroll == null or _card_nodes.is_empty():
-		return
-	var target_card: Control = null
-	for entry_v in _card_nodes:
-		var entry: Dictionary = entry_v as Dictionary
-		if String(entry.get("id", "")) == _selected_id:
-			target_card = entry.get("panel", null) as Control
-			break
-	if target_card == null or not is_instance_valid(target_card):
-		return
-	var desired_x: float = target_card.position.x + target_card.size.x * 0.5 - _scroll.size.x * 0.5
-	var max_x: float = maxf(0.0, float(_cards_box.size.x) - _scroll.size.x)
-	var clamped_x: float = clampf(desired_x, 0.0, max_x)
-	if _scroll_tween != null and _scroll_tween.is_valid():
-		_scroll_tween.kill()
-	_drag_snap_timer = 0.0
-	if animate and is_inside_tree():
-		_scroll_tween = create_tween()
-		_scroll_tween.tween_property(_scroll, "scroll_horizontal", int(round(clamped_x)), 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	else:
-		_scroll.scroll_horizontal = int(round(clamped_x))
-		_last_scroll_x = float(_scroll.scroll_horizontal)
-
-func _rebuild_cards() -> void:
-	for ch in _cards_box.get_children():
-		ch.queue_free()
-	_card_nodes.clear()
-	for b_item in _boards:
-		var bd: Dictionary = b_item as Dictionary
-		var card_data: Dictionary = _make_map_card(bd)
-		_cards_box.add_child(card_data["panel"] as Control)
-		_card_nodes.append(card_data)
-	_refresh_dots()
-	_refresh_card_visuals()
-
-func _refresh_dots() -> void:
-	if _dots_box == null:
-		return
-	for ch in _dots_box.get_children():
-		ch.queue_free()
-	for i in range(_boards.size()):
-		var bid: String = String((_boards[i] as Dictionary).get("id", ""))
-		var active: bool = (bid == _selected_id)
-		var dot := Button.new()
-		dot.focus_mode = Control.FOCUS_NONE
-		dot.custom_minimum_size = Vector2(24 if active else 11, 10)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.82, 0.22) if active else Color(0.45, 0.62, 0.84, 0.55)
-		sb.set_corner_radius_all(5)
-		dot.add_theme_stylebox_override("normal", sb)
-		dot.add_theme_stylebox_override("hover", sb)
-		dot.add_theme_stylebox_override("pressed", sb)
-		var cap_i: int = i
-		dot.pressed.connect(func(): _select_board_by_index(cap_i, true))
-		_dots_box.add_child(dot)
-
-func _refresh_card_visuals() -> void:
-	for entry_v in _card_nodes:
-		var entry: Dictionary = entry_v as Dictionary
-		var bid: String = String(entry.get("id", ""))
-		var panel: PanelContainer = entry.get("panel", null) as PanelContainer
-		var sb: StyleBoxFlat = entry.get("sb", null) as StyleBoxFlat
-		var acc: Color = entry.get("acc", Color(0.28, 0.82, 1.0)) as Color
-		if panel == null or not is_instance_valid(panel) or sb == null:
-			continue
-		var is_sel: bool = (bid == _selected_id)
-		var target_scale: Vector2 = Vector2(1.0, 1.0) if is_sel else Vector2(0.93, 0.93)
-		panel.pivot_offset = panel.size * 0.5
-		panel.scale = panel.scale.lerp(target_scale, 0.35)
-		panel.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_sel else Color(0.76, 0.82, 0.92, 0.88)
-		sb.border_color = acc.lightened(0.25) if is_sel else Color(acc.r, acc.g, acc.b, 0.45)
-		sb.set_border_width_all(3 if is_sel else 2)
-		sb.shadow_color = Color(acc.r, acc.g, acc.b, 0.42 if is_sel else 0.10)
-		sb.shadow_size = 14 if is_sel else 4
-
-func _make_map_card(bd: Dictionary) -> Dictionary:
-	var bid: String = String(bd.get("id", "sky_island"))
-	var title: String = String(bd.get("title", bid))
-	var sub: String = String(bd.get("subtitle", ""))
-	var meta: Dictionary = MAP_BADGES.get(bid, {"tag": "ARENA", "col": Color(0.28, 0.82, 1.0)}) as Dictionary
-	var tag_txt: String = String(meta.get("tag", "ARENA"))
-	var acc: Color = meta.get("col", Color(0.28, 0.82, 1.0)) as Color
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(262, 368)
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.09, 0.20, 0.92)
-	sb.border_color = acc
-	sb.set_border_width_all(3 if bid == _selected_id else 2)
-	sb.set_corner_radius_all(18)
-	sb.shadow_color = Color(acc.r, acc.g, acc.b, 0.28)
-	sb.shadow_size = 10
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 14
-	panel.add_theme_stylebox_override("panel", sb)
-
-	panel.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton:
-			var mb := ev as InputEventMouseButton
-			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and not _dragging:
-				if bid != _selected_id:
-					_selected_id = bid
-					_apply_bg(bid)
-					_refresh_dots()
-					_focus_selected_card(true)
+		if mb != null and mb.pressed:
+			_settings_layer.visible = false
 	)
+	_settings_layer.add_child(bg_dim)
+
+	var pop := PanelContainer.new()
+	pop.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pop.offset_left = -340
+	pop.offset_right = -18
+	pop.offset_top = 74
+	pop.offset_bottom = 250
+	var psb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.96), 16, NEON, 2, 0.45)
+	psb.content_margin_left = 18; psb.content_margin_right = 18
+	psb.content_margin_top = 14; psb.content_margin_bottom = 14
+	pop.add_theme_stylebox_override("panel", psb)
+	_settings_layer.add_child(pop)
 
 	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
-	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(vb)
+	pop.add_child(vb)
 
-	var img_wrap := PanelContainer.new()
-	img_wrap.custom_minimum_size = Vector2(0, 154)
-	img_wrap.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	img_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var isb := StyleBoxFlat.new()
-	isb.bg_color = Color(0.05, 0.06, 0.14, 1.0)
-	isb.set_corner_radius_all(12)
-	img_wrap.add_theme_stylebox_override("panel", isb)
-	vb.add_child(img_wrap)
+	var ttl := UiTheme.label("PENGATURAN & AKUN", 15, UiTheme.COL_GOLD, 4)
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vb.add_child(ttl)
 
-	var tr := TextureRect.new()
-	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var thumb: Texture2D = LudoCatalog.get_thumb_texture(bid)
-	if thumb != null:
-		tr.texture = thumb
-	img_wrap.add_child(tr)
+	_settings_acct_lbl = UiTheme.label("Mode: Tamu", 13, Color(0.84, 0.94, 1.0), 2)
+	_settings_acct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_settings_acct_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(_settings_acct_lbl)
 
-	var badge := Label.new()
-	badge.text = "  %s  " % tag_txt
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	badge.add_theme_font_size_override("font_size", 11)
-	badge.add_theme_color_override("font_color", Color(0.04, 0.06, 0.12))
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = acc
-	bsb.set_corner_radius_all(8)
-	bsb.content_margin_left = 6
-	bsb.content_margin_right = 6
-	bsb.content_margin_top = 2
-	bsb.content_margin_bottom = 2
-	badge.add_theme_stylebox_override("normal", bsb)
-	vb.add_child(badge)
-
-	var t_lbl := Label.new()
-	t_lbl.text = title
-	t_lbl.add_theme_font_size_override("font_size", 19)
-	t_lbl.add_theme_color_override("font_color", Color(0.98, 0.98, 1.0))
-	t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(t_lbl)
-
-	var d_lbl := Label.new()
-	d_lbl.text = sub
-	d_lbl.add_theme_font_size_override("font_size", 12)
-	d_lbl.add_theme_color_override("font_color", Color(0.75, 0.83, 0.95))
-	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_child(d_lbl)
-
-	var btn := Button.new()
-	btn.text = "PILIH PION & MAIN »"
-	btn.custom_minimum_size = Vector2(0, 42)
-	btn.mouse_filter = Control.MOUSE_FILTER_PASS
-	var b_norm := StyleBoxFlat.new()
-	b_norm.bg_color = acc.darkened(0.18)
-	b_norm.border_color = acc.lightened(0.25)
-	b_norm.set_border_width_all(2)
-	b_norm.set_corner_radius_all(10)
-	btn.add_theme_stylebox_override("normal", b_norm)
-	var b_hov := b_norm.duplicate() as StyleBoxFlat
-	b_hov.bg_color = acc
-	btn.add_theme_stylebox_override("hover", b_hov)
-	btn.add_theme_stylebox_override("pressed", b_hov)
-	btn.add_theme_font_size_override("font_size", 13)
-	btn.add_theme_color_override("font_color", Color(0.04, 0.06, 0.12))
-	btn.pressed.connect(func():
-		_selected_id = bid
-		_apply_bg(bid)
-		map_selected.emit(bid)
+	var prof_b := HexBulletButton.new("BUKA PROFIL", Color(0.10, 0.42, 0.72), 14, Vector2(0, 38), NEON)
+	prof_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prof_b.pressed.connect(func():
+		_settings_layer.visible = false
+		profile_requested.emit()
 	)
-	vb.add_child(btn)
+	vb.add_child(prof_b)
 
-	return {"id": bid, "panel": panel, "sb": sb, "acc": acc}
+	var out_b := HexBulletButton.new("GANTI AKUN / KELUAR", Color(0.56, 0.16, 0.20), 13, Vector2(0, 36), Color(1.0, 0.45, 0.45))
+	out_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out_b.pressed.connect(func():
+		_settings_layer.visible = false
+		var ga: Node = get_node_or_null("/root/GoogleAuth")
+		if ga != null and ga.has_method("sign_out"):
+			ga.call("sign_out", true)
+	)
+	vb.add_child(out_b)
+	_refresh_settings_acct()
 
-func _apply_bg(bid: String) -> void:
-	if _bg_tex == null:
+func _refresh_settings_acct() -> void:
+	if _settings_acct_lbl == null:
 		return
-	var path: String = "res://assets/ludo/bg_%s.jpg" % bid
-	if ResourceLoader.exists(path):
-		_bg_tex.texture = load(path) as Texture2D
+	var ga: Node = get_node_or_null("/root/GoogleAuth")
+	if ga != null and ga.has_method("is_linked") and bool(ga.call("is_linked")):
+		_settings_acct_lbl.text = "Google: %s" % String(ga.email_masked)
+	else:
+		_settings_acct_lbl.text = "Akun Tamu · Tautkan Google di Profil agar progres aman lintas HP."
+
+func _toggle_settings() -> void:
+	if _settings_layer != null:
+		_refresh_settings_acct()
+		_settings_layer.visible = not _settings_layer.visible
+
+
+# ---------------------------------------------------------------- CAROUSEL KARTU MAP
+func _rebuild_cards() -> void:
+	if _track == null:
+		return
+	for ch in _track.get_children():
+		ch.queue_free()
+	_cards.clear()
+	for i in range(_boards.size()):
+		var entry: Dictionary = _make_map_card(_boards[i] as Dictionary, i)
+		_cards.append(entry)
+		_track.add_child(entry["card"])
+
+	if _dots_box != null:
+		for ch in _dots_box.get_children():
+			ch.queue_free()
+		_dots.clear()
+		for i in range(_boards.size()):
+			var dot := Button.new()
+			dot.focus_mode = Control.FOCUS_NONE
+			dot.custom_minimum_size = Vector2(14, 10)
+			var i_cap: int = i
+			dot.pressed.connect(func(): _select_board_by_index(i_cap, true))
+			_dots_box.add_child(dot)
+			_dots.append(dot)
+	_refresh_carousel()
+
+func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
+	var bid: String = String(bd.get("id", ""))
+	var accent: Color = bd.get("accent", NEON) as Color
+	var li: Dictionary = bd.get("lock", {}) as Dictionary
+	var unlocked: bool = bool(li.get("unlocked", true))
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(CARD_W, CARD_H)
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	card.add_theme_stylebox_override("panel", _neon_box(Color(0.03, 0.06, 0.14), 18, Color(accent.r, accent.g, accent.b, 0.60), 2, 0.25))
+
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_child(layer)
+
+	# Artwork full-bleed memenuhi seluruh kartu
+	var p_tex := TextureRect.new()
+	p_tex.texture = LudoCatalog.get_thumb_texture(bid)
+	p_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	p_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(p_tex)
+
+	# Overlay chamfered neon + vignette bawah (1:1 ModePosterArt)
+	var art := MapPosterArt.new(accent, unlocked)
+	layer.add_child(art)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	layer.add_child(margin)
+
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", 5)
+	ov.mouse_filter = Control.MOUSE_FILTER_PASS
+	margin.add_child(ov)
+
+	# Badge kategori atas gelap bergaya cyber
+	var top_badge := UiTheme.pill(String(bd.get("category", "PAPAN 3D")), Color(0.04, 0.08, 0.16, 0.88), accent.lightened(0.38))
+	top_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	top_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(top_badge)
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(spacer)
+
+	var title_l := UiTheme.label(String(bd.get("title", bid)).to_upper(), 24, Color(1, 1, 1), 8)
+	title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	title_l.add_theme_constant_override("shadow_offset_y", 3)
+	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(title_l)
+
+	var sub_l := UiTheme.label(String(bd.get("subtitle", "")), 13, Color(0.90, 0.95, 1.0), 4)
+	sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_l.custom_minimum_size = Vector2(0, 36)
+	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(sub_l)
+
+	# Tombol HexBulletButton menyala sesuai warna signature kartu
+	var cta_txt: String = "MAIN ▶"
+	var cta_bg: Color = accent.darkened(0.14)
+	var cta_rim: Color = accent.lightened(0.48)
+	var cta_fs: int = 20
+	if not unlocked:
+		if bool(li.get("can_buy", false)):
+			cta_txt = "BUKA (%d VP)" % int(li.get("cost_vp", 0))
+			cta_bg = Color(0.62, 0.44, 0.08)
+			cta_rim = Color(1.0, 0.88, 0.36)
+			cta_fs = 16
+		else:
+			cta_txt = "TERKUNCI"
+			cta_bg = Color(0.12, 0.15, 0.24)
+			cta_rim = Color(0.42, 0.48, 0.62)
+			cta_fs = 16
+
+	var cta_btn := HexBulletButton.new(cta_txt, cta_bg, cta_fs, Vector2(232, 50), cta_rim)
+	cta_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cta_btn.pressed.connect(func():
+		_select_board_by_index(idx, true)
+		_activate_board(bd)
+	)
+	ov.add_child(cta_btn)
+
+	# Tap pada kartu: jika belum dipilih -> fokuskan; jika sudah dipilih -> langsung masuk!
+	layer.gui_input.connect(func(ev: InputEvent):
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _selected_idx == idx:
+				_activate_board(bd)
+			else:
+				_select_board_by_index(idx, true)
+	)
+
+	return {
+		"id": bid,
+		"card": card,
+		"art": art,
+		"cta": cta_btn,
+		"accent": accent,
+		"unlocked": unlocked,
+		"data": bd,
+	}
+
+func _activate_board(bd: Dictionary) -> void:
+	var bid: String = String(bd.get("id", ""))
+	var li: Dictionary = LudoCatalog.get_lock_info(bid)
+	if not bool(li.get("unlocked", true)):
+		var can_buy: bool = bool(li.get("can_buy", false))
+		var buy_id: String = String(li.get("buy_id", ""))
+		var rc: Node = get_node_or_null("/root/RankingClient")
+		if can_buy and buy_id != "" and rc != null and rc.has_method("buy_cosmetic"):
+			rc.call("buy_cosmetic", buy_id)
+			if _hint_lbl != null:
+				_hint_lbl.text = "Membuka papan DLC %s..." % LudoCatalog.get_board_title(bid)
+		else:
+			if _hint_lbl != null:
+				_hint_lbl.text = String(li.get("hint", "Papan DLC ini masih terkunci."))
+		return
+	_selected_board = bid
+	map_selected.emit(bid)
+
+func _select_board_by_index(idx: int, animate: bool) -> void:
+	if _cards.is_empty():
+		return
+	_selected_idx = clampi(idx, 0, _cards.size() - 1)
+	_selected_board = String((_cards[_selected_idx] as Dictionary).get("id", LudoCatalog.DEFAULT_BOARD_ID))
+	_refresh_carousel()
+	if _scroll != null:
+		var vis_w: float = _scroll.size.x if _scroll.size.x > 100.0 else 1080.0
+		var step: float = CARD_W + CARD_GAP
+		var target_x: float = maxf(0.0, float(_selected_idx) * step + CARD_W * 0.5 - vis_w * 0.5)
+		if _scroll_tween != null and _scroll_tween.is_valid():
+			_scroll_tween.kill()
+		if animate:
+			_scroll_tween = create_tween()
+			_scroll_tween.tween_property(_scroll, "scroll_horizontal", int(target_x), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		else:
+			_scroll.scroll_horizontal = int(target_x)
+
+func _refresh_carousel() -> void:
+	for i in range(_cards.size()):
+		var entry: Dictionary = _cards[i] as Dictionary
+		var card: PanelContainer = entry["card"] as PanelContainer
+		var art: MapPosterArt = entry["art"] as MapPosterArt
+		var acc: Color = entry["accent"] as Color
+		var unlocked: bool = bool(entry["unlocked"])
+		var sel: bool = (i == _selected_idx)
+		art.is_selected = sel
+		art.set_process(sel)
+		art.queue_redraw()
+		var sb: StyleBoxFlat = _neon_box(Color(0.03, 0.06, 0.14), 18, acc.lightened(0.35) if sel else Color(acc.r, acc.g, acc.b, 0.55), 3 if sel else 2, 0.85 if sel else 0.25)
+		if sel:
+			sb.shadow_size = 18
+		card.add_theme_stylebox_override("panel", sb)
+		var cta: Button = entry.get("cta", null)
+		if cta != null and unlocked and cta.has_method("set_palette"):
+			cta.call("set_palette", acc.darkened(0.08) if sel else acc.darkened(0.28), acc.lightened(0.50) if sel else acc.lightened(0.22), sel)
+	if _btn_prev != null and _btn_prev.has_method("set_active"):
+		_btn_prev.call("set_active", _selected_idx > 0)
+	if _btn_next != null and _btn_next.has_method("set_active"):
+		_btn_next.call("set_active", _selected_idx < _cards.size() - 1)
+	for i in range(_dots.size()):
+		var dot: Button = _dots[i] as Button
+		var sel: bool = (i == _selected_idx)
+		dot.custom_minimum_size = Vector2(36 if sel else 12, 10)
+		var dsb := StyleBoxFlat.new()
+		dsb.bg_color = UiTheme.COL_GOLD if sel else Color(0.55, 0.66, 0.86, 0.35)
+		dsb.set_corner_radius_all(5)
+		dot.add_theme_stylebox_override("normal", dsb)
+		dot.add_theme_stylebox_override("hover", dsb)
+		dot.add_theme_stylebox_override("pressed", dsb)
