@@ -1,11 +1,11 @@
-# PLAN — 3D Ludo (Godot 4 Android)
+# PLAN — 3D Ludo (Standalone Godot 4 Android Game)
 
-Dokumen ini menjadi panduan arsitektur & rencana pengembangan **3D Ludo**, khususnya penyelarasan **Lobi Utama** dengan gaya **The Cup Tip** (`~/crate-buddies/scripts/LobbyMenu.gd`) menggunakan sistem geser (*carousel*) pemilihan map dan transisi ke sub-menu pengaturan pertandingan.
+Dokumen ini menjadi panduan arsitektur & pengembangan **3D Ludo** sebagai **game standalone** mandiri berbasis Godot 4.5 (`id.nufat.ludo3d`) di direktori `~/3d-ludo`, dengan paritas penuh sistem gameplay offline maupun online (*Mabar*) serta antarmuka yang selaras dengan *The Cup Tip*.
 
 ---
 
 ## 1. Identitas & Lingkungan Proyek
-- **Nama Game:** 3D Ludo
+- **Nama Game:** 3D Ludo (Standalone)
 - **Engine:** Godot 4.5 (`GL Compatibility` renderer, `1280×720`, `canvas_items` stretch)
 - **Direktori Proyek:** `~/3d-ludo`
 - **Entry Point:** `scenes/Main.tscn` → `scripts/Main.gd`
@@ -13,58 +13,36 @@ Dokumen ini menjadi panduan arsitektur & rencana pengembangan **3D Ludo**, khusu
 
 ---
 
-## 2. Arsitektur Alur Lobi & Peta File Utama
+## 2. Arsitektur Alur Game Standalone & Peta File Utama
 
 ### Alur Navigasi Target
 ```
-LudoMainLobby (Lobi Utama — Carousel Geser Pilih Map Ludo)
-   ├── Top Bar: Profile Chip (Avatar + Nama + Warna + Lv/Rank + XP Bar)
-   │            Dock Navigasi (MISI · RANK · BATTLE PASS)
-   │            Kanan (Settings Gear · Rank Piala · Coin/VP · Gem/RP)
-   ├── Tengah : Carousel Geser Map Ludo (◀ | Kartu Map Fokus + Dimming | ▶)
-   │            Tap kartu aktif / tombol PLAY ▶ ──► Masuk Sub-Menu
-   └── Bawah  : Cyber Dock Bar (Dot Indikator Map + Hint/Versi)
+LudoMainLobby (Lobi Utama Standalone — Carousel Geser Pilih Map Ludo)
+   ├── Top Bar: Profile Chip (Avatar + Nama + Lv/Rank), Navigasi (MISI · RANK · BATTLE PASS · SHOP)
+   ├── Tengah : Carousel Geser Map Ludo (◀ | Kartu Map Fokus + Dimming | ▶) + Dot Indikator
+   └── Tap "PILIH PION & MAIN »" ──► signal map_selected(board_id)
         │
-        ▼  signal map_selected(board_id)
-LudoLobby (Sub-Menu Pengaturan Match untuk Map Terpilih)
-   ├── Header : Info Map Terpilih + Tombol Kembali + Tombol ◈ MABAR
+        ▼
+LudoLobby (Sub-Menu Pengaturan Pertandingan untuk Map Terpilih)
+   ├── Header : Tombol Kembali ke Lobi Utama + Tombol ◈ MABAR (room online)
    ├── Kiri   : Pilihan Warna Pion (Biru, Merah, Kuning, Hijau + preview hero)
-   └── Kanan  : Pilihan Type Game (2P 1v1 / 4P vs 3 AI, Klasik 4 Pion / Cepat 2 Pion, AI Level)
-                Pilihan Dadu 3D & Bendera Markas + Tombol START
+   └── Kanan  : Info Map Terpilih + Tombol "◀ GANTI MAP" + Type Game (2P/4P, Klasik 4 / Cepat 2, AI Level)
+                Pilihan Dadu 3D (bawaan + DLC atlas/tekstur) & Bendera Markas + Tombol START
         │
         ▼  signal start_mode_requested("ludo", options)
-LudoMode (Arena 3D Ludo)
+LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
+   ├── Kamera orbit 360° (geser kiri/kanan) + mode atas
+   ├── Dadu 3D interaktif (ketuk langsung / tombol kaca bulat ROLL) jatuh & memantul dengan UV atlas 3x2
+   ├── Callout angka 1–4 di atas unit + indikator makan (⚔) + AI prioritas makan lawan
+   └── Sinkronisasi Mabar via LudoNet & MabarNet + pelaporan statistik/ranking/misi
 ```
 
-### Peta File Terkait
-| File | Peran Saat Ini | Rencana Penyesuaian |
+### Status Paritas Sistem Offline & Online (`~/3d-ludo` vs `~/crate-buddies`)
+| Modul / Sistem | Peran | Status Paritas |
 | :--- | :--- | :--- |
-| `scripts/Main.gd` | Mengelola `CanvasLayer` UI, berpindah antara `LudoMainLobby`, `LudoLobby`, `ProfilePage`, `RankingPanel`, `MissionsPage`, dan `LudoMode`. | Pertahankan kontrak sinyal; pastikan `_lobby_state` menyimpan `ludo_board`, `ludo_dice`, `ludo_flag`, `ludo_players`, `ludo_pawns`, `diff`, `pc`. |
-| `scripts/LudoMainLobby.gd` | Masih memakai `HBoxContainer` datar dalam `ScrollContainer` & top bar tombol teks standar. | Upgrade penuh menyamai `LobbyMenu.gd` The Cup Tip: Profile Chip, CyberNavBtn, Carousel fokus-tengah + panah ◀/▶ + snap geser + efek skala/dimming + Bottom Dock dengan dot indikator. |
-| `modes/ludo/LudoLobby.gd` | Sub-menu sudah memiliki pemilih warna pion, 2P/4P, Klasik/Cepat, dadu, bendera, AI level, dan Mabar, tetapi masih menampilkan pemilih arena (`_step_board`) di kolom kanan. | Fokuskan kolom kanan pada ringkasan/preview **Map Terpilih** dari Lobi Utama + pilihan **Type Game**, **Dadu**, **Bendera**, dan **AI Level** (opsi ganti map cukup lewat tombol Kembali). |
-| `modes/ludo/LudoCatalog.gd` | Menyediakan 7 map bawaan (`sky_island`, `candi_nusantara`, `rumah_adat`, `candy_lollipop`, `copper_lab`, `royal_gold`, `neon_nexus`) + map DLC dari `DlcManager`. | Sumber tunggal data kartu map (`id`, `title`, `subtitle`, thumbnail, `bg_<id>.jpg`) untuk carousel Lobi Utama. |
-| `scripts/UiTheme.gd` & `scripts/LobbyKit.gd` | Menyediakan `HexBulletButton`, `sub_header`, `hud_panel`, `HexMediaFrame`, `pill`, `cta`, `neon_box`. | Tambahkan/pakai ulang komponen gaya The Cup Tip (`CyberArrowBtn`, `CyberNavBtn`, `TILT_SHADER` opsional, dot indikator) agar konsisten tanpa duplikasi kode. |
-
----
-
-## 3. Perbandingan Kondisi Saat Ini vs Target (The Cup Tip Style)
-
-1. **Header / Top Bar:**
-   - *Saat ini:* Hanya label `"3D LUDO"` + 3 tombol biasa (`Profil`, `RANK`, `BATTLE PASS`).
-   - *Target:* **Profile Chip** (avatar lingkaran + frame, nama, pill warna aktif, Lv & Rank title, mini XP bar), **Dock Navigasi** (`MISI`, `RANK`, `BATTLE PASS`), serta **Utility & Currency Pills** di kanan (Gear Settings, Rank, Koin/VP, Gem/RP).
-2. **Carousel Pemilihan Map (Sistem Geser):**
-   - *Saat ini:* Semua kartu berukuran sama (`256×360`), scroll bebas tanpa snap, tidak ada panah kiri/kanan, background tidak otomatis berubah saat menggeser kartu.
-   - *Target:*
-     - Tombol panah kiri/kanan (`◀` / `▶`) di sisi carousel.
-     - Kartu yang berada di fokus tengah tampil **terang penuh (`scale 1.0`, border/glow aktif)**, sedangkan kartu samping **sedikit mengecil (`scale 0.93`) dan redup**.
-     - Mendukung **geser sentuh (swipe)** dan **klik kartu samping** dengan *smooth tween auto-center* ke kartu terpilih, sekaligus mengganti backdrop `bg_<board_id>.jpg` secara dinamis.
-     - Tap kartu yang sudah di tengah atau tekan tombol **`PLAY ▶`** (`HexBulletButton`) langsung membuka **Sub-Menu (`LudoLobby`)**.
-3. **Bottom Dock Bar:**
-   - *Saat ini:* Hanya label teks versi & jumlah map.
-   - *Target:* Panel dock cyber berisi **dot indikator interaktif** (pill emas memanjang untuk map aktif) + informasi singkat map/versi.
-4. **Sub-Menu (`LudoLobby.gd`):**
-   - Setelah map dipilih di Lobi Utama, pemain masuk ke `LudoLobby.gd` dengan backdrop map tersebut untuk mengatur:
-     - **Warna Pion** (Biru, Merah, Kuning, Hijau)
-     - **Type Game** (`2P · 1v1` / `4P · vs 3 AI`, `KLASIK (4 PION)` / `CEPAT (2 PION)`, `AI LEVEL`, serta mode `◈ MABAR`)
-     - **Dadu** & **Bendera Markas**
-     - Tombol **START** untuk masuk ke arena 3D `LudoMode`.
+| `modes/ludo/LudoMode.gd` | Gameplay 3D offline (2P/4P, Klasik 4 / Cepat 2, AI Easy/Normal/Hard, dadu jatuh/pantul, callout 1–4, kamera 360°) & sinkronisasi Mabar | Identik dengan `crate-buddies` |
+| `modes/ludo/LudoBoardBuilder.gd` | Papan 3D JSON, backdrop pemandangan tanpa HDRI, pion `buddy.glb` + kosmetik, dadu *rounded cube* + texture atlas 3x2 | Identik dengan `crate-buddies` |
+| `modes/ludo/LudoCatalog.gd` | Katalog map bawaan + DLC map, skin dadu bawaan + DLC texture/atlas, bendera markas | Identik dengan `crate-buddies` |
+| `modes/ludo/LudoMabar.gd` & `scripts/LudoNet.gd` & `scripts/MabarNet.gd` | Manajemen room online, pembagian tim/warna, paket giliran/lemparan dadu/gerakan pion | Identik dengan `crate-buddies` |
+| `scripts/DlcManager.gd` & `scripts/RankingClient.gd` | Unduh/validasi paket DLC (`map`, `ludo`, `dice`, `pck`, `config`), unlock/pembelian, statistik & misi | Tersedia di standalone (perlu dipastikan sinkronisasi endpoint/token standalone saat rilis) |
+| `scripts/ProfilePage.gd`, `RankingPanel.gd`, `MissionsPage.gd`, `SeasonProgressPage.gd`, `WorkshopPage.gd` | Halaman Profil, Papan Peringkat, Misi/Battle Pass, Season, dan Shop | Tersedia & terhubung dari `Main.gd` |

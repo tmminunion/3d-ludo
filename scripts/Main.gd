@@ -146,6 +146,8 @@ func _show_sub_lobby(board_id: String) -> void:
 	_sub_lobby.connect("back_requested", Callable(self, "_show_main_lobby"))
 	_sub_lobby.connect("state_changed", Callable(self, "_on_sub_state_changed"))
 	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))
+	if _sub_lobby.has_signal("change_map_requested"):
+		_sub_lobby.connect("change_map_requested", Callable(self, "_show_main_lobby"))
 
 func _on_sub_state_changed(st: Dictionary) -> void:
 	for k in st.keys():
