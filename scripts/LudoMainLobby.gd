@@ -1,20 +1,32 @@
 extends Control
 # LudoMainLobby.gd — Main Lobby standalone 3D Ludo bergaya The Cup Tip.
-# Menampilkan kartu untuk semua map Ludo 3D, plus tombol Profil, Rank, dan Battle Pass di top bar.
+# Menampilkan kartu untuk semua map Ludo 3D (mapping tempat), dengan fokus kartu tengah,
+# geser/snap smooth, panah kiri/kanan, dot indikator, serta Profil, Rank, dan Battle Pass.
 
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const LobbyKit = preload("res://scripts/LobbyKit.gd")
 
 signal map_selected(board_id: String)
 signal profile_requested
 signal rank_requested
 signal battle_pass_requested
+signal shop_requested
+signal season_requested
 
 var _boards: Array = []
 var _selected_id: String = LudoCatalog.DEFAULT_BOARD_ID
 var _bg_tex: TextureRect = null
+var _scroll: ScrollContainer = null
 var _cards_box: HBoxContainer = null
+var _dots_box: HBoxContainer = null
+var _card_nodes: Array = []
 var _profile_btn: Button = null
+var _scroll_tween: Tween = null
+var _dragging: bool = false
+var _drag_snap_timer: float = 0.0
+var _last_scroll_x: float = -1.0
+var _focus_update_pending: bool = false
 
 const MAP_BADGES: Dictionary = {
 	"sky_island": {"tag": "KLASIK", "col": Color(0.24, 0.78, 1.0)},
@@ -35,11 +47,12 @@ func _ready() -> void:
 	_apply_bg(_selected_id)
 	refresh_profile_badge()
 	var dlc: Node = get_node_or_null("/root/DlcManager")
-	if dlc != null and dlc.has_signal("dlc_updated"):
-		dlc.connect("dlc_updated", Callable(self, "_on_dlc_updated"))
+	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(Callable(self, "_on_dlc_updated")):
+		dlc.dlc_updated.connect(Callable(self, "_on_dlc_updated"))
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	if rc != null and rc.has_signal("profile_synced"):
-		rc.connect("profile_synced", Callable(self, "refresh_profile_badge"))
+	if rc != null and rc.has_signal("profile_synced") and not rc.profile_synced.is_connected(Callable(self, "refresh_profile_badge")):
+		rc.profile_synced.connect(Callable(self, "refresh_profile_badge"))
+	call_deferred("_focus_selected_card", false)
 
 func _load_all_boards() -> Array:
 	var out: Array = []
@@ -54,11 +67,17 @@ func _load_all_boards() -> Array:
 func _on_dlc_updated() -> void:
 	_boards = _load_all_boards()
 	_rebuild_cards()
+	_apply_bg(_selected_id)
+	call_deferred("_focus_selected_card", false)
 
 func set_selected_board(bid: String) -> void:
 	if bid != "":
 		_selected_id = bid
 		_apply_bg(_selected_id)
+		_refresh_card_visuals()
+		_refresh_dots()
+		if is_inside_tree():
+			call_deferred("_focus_selected_card", false)
 
 func refresh_profile_badge() -> void:
 	if _profile_btn == null:
@@ -91,7 +110,7 @@ func _make_top_btn(txt: String, bg: Color, border: Color) -> Button:
 	return b
 
 func _build_ui() -> void:
-	# 1. Backdrop gelap berbintang dinamis
+	# 1. Backdrop gelap berbintang dinamis sesuai map terpilih
 	_bg_tex = TextureRect.new()
 	_bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -108,16 +127,16 @@ func _build_ui() -> void:
 	# 2. Layout utama vertikal
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
 
 	var root_v := VBoxContainer.new()
 	root_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_v.add_theme_constant_override("separation", 16)
+	root_v.add_theme_constant_override("separation", 14)
 	margin.add_child(root_v)
 
 	# --- TOP BAR (Profil, Rank, Battle Pass — gaya The Cup Tip) ---
@@ -138,7 +157,7 @@ func _build_ui() -> void:
 	title_col.add_child(title_lbl)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "Pilih arena — ketuk kartu map untuk pilih pion, dadu & mabar"
+	sub_lbl.text = "Pilih mapping tempat — geser kartu map lalu pilih pion, dadu & mabar"
 	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.85, 0.98))
 	title_col.add_child(sub_lbl)
@@ -159,25 +178,43 @@ func _build_ui() -> void:
 	bp_btn.pressed.connect(func(): battle_pass_requested.emit())
 	top_bar.add_child(bp_btn)
 
-	# --- CAROUSEL KARTU SEMUA MAP ---
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.scroll_deadzone = 12
-	root_v.add_child(scroll)
+	var shop_btn := _make_top_btn("🛒 SHOP", Color(0.06, 0.18, 0.22, 0.92), Color(0.20, 0.92, 0.72, 0.90))
+	shop_btn.pressed.connect(func(): shop_requested.emit())
+	top_bar.add_child(shop_btn)
 
-	var center_v := CenterContainer.new()
-	center_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(center_v)
+	# --- CAROUSEL KARTU SEMUA MAP DENGAN PANAH KIRI/KANAN ---
+	var carousel_row := HBoxContainer.new()
+	carousel_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	carousel_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	carousel_row.add_theme_constant_override("separation", 8)
+	root_v.add_child(carousel_row)
+
+	var prev_btn := LobbyKit.nav_btn("◀", Vector2(46, 86))
+	prev_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prev_btn.pressed.connect(func(): _step_board(-1))
+	carousel_row.add_child(prev_btn)
+
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 10
+	_scroll.gui_input.connect(_on_scroll_gui_input)
+	carousel_row.add_child(_scroll)
 
 	_cards_box = HBoxContainer.new()
+	_cards_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_cards_box.add_theme_constant_override("separation", 18)
-	center_v.add_child(_cards_box)
+	_scroll.add_child(_cards_box)
 
-	# --- FOOTER ---
+	var next_btn := LobbyKit.nav_btn("▶", Vector2(46, 86))
+	next_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	next_btn.pressed.connect(func(): _step_board(1))
+	carousel_row.add_child(next_btn)
+
+	# --- FOOTER + DOT INDIKATOR ---
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 12)
 	root_v.add_child(foot)
@@ -189,15 +226,178 @@ func _build_ui() -> void:
 	hint.add_theme_color_override("font_color", Color(0.72, 0.82, 0.96, 0.9))
 	foot.add_child(hint)
 
+	var fsp := Control.new()
+	fsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(fsp)
+
+	_dots_box = HBoxContainer.new()
+	_dots_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dots_box.add_theme_constant_override("separation", 7)
+	foot.add_child(_dots_box)
+
+func _on_scroll_gui_input(ev: InputEvent) -> void:
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_dragging = true
+				_drag_snap_timer = 0.0
+				if _scroll_tween != null and _scroll_tween.is_valid():
+					_scroll_tween.kill()
+			else:
+				_dragging = false
+				_drag_snap_timer = 0.14
+	elif ev is InputEventScreenTouch:
+		var st := ev as InputEventScreenTouch
+		if st.pressed:
+			_dragging = true
+			_drag_snap_timer = 0.0
+			if _scroll_tween != null and _scroll_tween.is_valid():
+				_scroll_tween.kill()
+		else:
+			_dragging = false
+			_drag_snap_timer = 0.14
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or _scroll == null or _card_nodes.is_empty():
+		return
+	var cur_x: float = float(_scroll.scroll_horizontal)
+	if absf(cur_x - _last_scroll_x) > 0.5:
+		_last_scroll_x = cur_x
+		_update_focus_from_scroll()
+		if not _dragging:
+			_drag_snap_timer = 0.16
+	elif _drag_snap_timer > 0.0 and not _dragging:
+		_drag_snap_timer -= delta
+		if _drag_snap_timer <= 0.0:
+			_snap_to_nearest_card()
+
+func _update_focus_from_scroll() -> void:
+	if _scroll == null or _card_nodes.is_empty():
+		return
+	var vp_cx: float = float(_scroll.scroll_horizontal) + _scroll.size.x * 0.5
+	var best_idx: int = 0
+	var best_dist: float = INF
+	for i in range(_card_nodes.size()):
+		var entry: Dictionary = _card_nodes[i] as Dictionary
+		var card: Control = entry.get("panel", null) as Control
+		if card == null or not is_instance_valid(card):
+			continue
+		var card_cx: float = card.position.x + card.size.x * 0.5
+		var d: float = absf(card_cx - vp_cx)
+		if d < best_dist:
+			best_dist = d
+			best_idx = i
+	var chosen_id: String = String((_card_nodes[best_idx] as Dictionary).get("id", _selected_id))
+	if chosen_id != "" and chosen_id != _selected_id:
+		_selected_id = chosen_id
+		_apply_bg(_selected_id)
+		_refresh_dots()
+	_refresh_card_visuals()
+
+func _snap_to_nearest_card() -> void:
+	_update_focus_from_scroll()
+	_focus_selected_card(true)
+
+func _step_board(dir: int) -> void:
+	if _boards.is_empty():
+		return
+	var cur_idx: int = 0
+	for i in range(_boards.size()):
+		if String((_boards[i] as Dictionary).get("id", "")) == _selected_id:
+			cur_idx = i
+			break
+	var next_idx: int = (cur_idx + dir + _boards.size()) % _boards.size()
+	_select_board_by_index(next_idx, true)
+
+func _select_board_by_index(idx: int, animate: bool) -> void:
+	if _boards.is_empty():
+		return
+	var clamped: int = clampi(idx, 0, _boards.size() - 1)
+	var bid: String = String((_boards[clamped] as Dictionary).get("id", LudoCatalog.DEFAULT_BOARD_ID))
+	_selected_id = bid
+	_apply_bg(_selected_id)
+	_refresh_card_visuals()
+	_refresh_dots()
+	_focus_selected_card(animate)
+
+func _focus_selected_card(animate: bool) -> void:
+	if _scroll == null or _card_nodes.is_empty():
+		return
+	var target_card: Control = null
+	for entry_v in _card_nodes:
+		var entry: Dictionary = entry_v as Dictionary
+		if String(entry.get("id", "")) == _selected_id:
+			target_card = entry.get("panel", null) as Control
+			break
+	if target_card == null or not is_instance_valid(target_card):
+		return
+	var desired_x: float = target_card.position.x + target_card.size.x * 0.5 - _scroll.size.x * 0.5
+	var max_x: float = maxf(0.0, float(_cards_box.size.x) - _scroll.size.x)
+	var clamped_x: float = clampf(desired_x, 0.0, max_x)
+	if _scroll_tween != null and _scroll_tween.is_valid():
+		_scroll_tween.kill()
+	_drag_snap_timer = 0.0
+	if animate and is_inside_tree():
+		_scroll_tween = create_tween()
+		_scroll_tween.tween_property(_scroll, "scroll_horizontal", int(round(clamped_x)), 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		_scroll.scroll_horizontal = int(round(clamped_x))
+		_last_scroll_x = float(_scroll.scroll_horizontal)
+
 func _rebuild_cards() -> void:
 	for ch in _cards_box.get_children():
 		ch.queue_free()
+	_card_nodes.clear()
 	for b_item in _boards:
 		var bd: Dictionary = b_item as Dictionary
-		var card: Control = _make_map_card(bd)
-		_cards_box.add_child(card)
+		var card_data: Dictionary = _make_map_card(bd)
+		_cards_box.add_child(card_data["panel"] as Control)
+		_card_nodes.append(card_data)
+	_refresh_dots()
+	_refresh_card_visuals()
 
-func _make_map_card(bd: Dictionary) -> Control:
+func _refresh_dots() -> void:
+	if _dots_box == null:
+		return
+	for ch in _dots_box.get_children():
+		ch.queue_free()
+	for i in range(_boards.size()):
+		var bid: String = String((_boards[i] as Dictionary).get("id", ""))
+		var active: bool = (bid == _selected_id)
+		var dot := Button.new()
+		dot.focus_mode = Control.FOCUS_NONE
+		dot.custom_minimum_size = Vector2(24 if active else 11, 10)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1.0, 0.82, 0.22) if active else Color(0.45, 0.62, 0.84, 0.55)
+		sb.set_corner_radius_all(5)
+		dot.add_theme_stylebox_override("normal", sb)
+		dot.add_theme_stylebox_override("hover", sb)
+		dot.add_theme_stylebox_override("pressed", sb)
+		var cap_i: int = i
+		dot.pressed.connect(func(): _select_board_by_index(cap_i, true))
+		_dots_box.add_child(dot)
+
+func _refresh_card_visuals() -> void:
+	for entry_v in _card_nodes:
+		var entry: Dictionary = entry_v as Dictionary
+		var bid: String = String(entry.get("id", ""))
+		var panel: PanelContainer = entry.get("panel", null) as PanelContainer
+		var sb: StyleBoxFlat = entry.get("sb", null) as StyleBoxFlat
+		var acc: Color = entry.get("acc", Color(0.28, 0.82, 1.0)) as Color
+		if panel == null or not is_instance_valid(panel) or sb == null:
+			continue
+		var is_sel: bool = (bid == _selected_id)
+		var target_scale: Vector2 = Vector2(1.0, 1.0) if is_sel else Vector2(0.93, 0.93)
+		panel.pivot_offset = panel.size * 0.5
+		panel.scale = panel.scale.lerp(target_scale, 0.35)
+		panel.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_sel else Color(0.76, 0.82, 0.92, 0.88)
+		sb.border_color = acc.lightened(0.25) if is_sel else Color(acc.r, acc.g, acc.b, 0.45)
+		sb.set_border_width_all(3 if is_sel else 2)
+		sb.shadow_color = Color(acc.r, acc.g, acc.b, 0.42 if is_sel else 0.10)
+		sb.shadow_size = 14 if is_sel else 4
+
+func _make_map_card(bd: Dictionary) -> Dictionary:
 	var bid: String = String(bd.get("id", "sky_island"))
 	var title: String = String(bd.get("title", bid))
 	var sub: String = String(bd.get("subtitle", ""))
@@ -206,7 +406,7 @@ func _make_map_card(bd: Dictionary) -> Control:
 	var acc: Color = meta.get("col", Color(0.28, 0.82, 1.0)) as Color
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(256, 360)
+	panel.custom_minimum_size = Vector2(262, 368)
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.07, 0.09, 0.20, 0.92)
@@ -221,6 +421,17 @@ func _make_map_card(bd: Dictionary) -> Control:
 	sb.content_margin_bottom = 14
 	panel.add_theme_stylebox_override("panel", sb)
 
+	panel.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and not _dragging:
+				if bid != _selected_id:
+					_selected_id = bid
+					_apply_bg(bid)
+					_refresh_dots()
+					_focus_selected_card(true)
+	)
+
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -229,7 +440,7 @@ func _make_map_card(bd: Dictionary) -> Control:
 	panel.add_child(vb)
 
 	var img_wrap := PanelContainer.new()
-	img_wrap.custom_minimum_size = Vector2(0, 152)
+	img_wrap.custom_minimum_size = Vector2(0, 154)
 	img_wrap.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	img_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var isb := StyleBoxFlat.new()
@@ -304,7 +515,7 @@ func _make_map_card(bd: Dictionary) -> Control:
 	)
 	vb.add_child(btn)
 
-	return panel
+	return {"id": bid, "panel": panel, "sb": sb, "acc": acc}
 
 func _apply_bg(bid: String) -> void:
 	if _bg_tex == null:

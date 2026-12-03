@@ -908,10 +908,7 @@ class KartPortrait extends Control:
 	var _color_idx: int = 0
 	var _class_id: String = "speedster"
 
-	const BUDDY_KARTS: Array = [
-	]
-	const CLASS_KARTS: Dictionary = {
-	}
+	# Kart textures removed in standalone 3D Ludo
 
 	func _init(w: int = 160, h: int = 160, do_bob: bool = true) -> void:
 		custom_minimum_size = Vector2(w, h)
@@ -951,21 +948,13 @@ class KartPortrait extends Control:
 		_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if not BUDDY_KARTS.is_empty():
-			_tex_rect.texture = BUDDY_KARTS[0]
+		_tex_rect.texture = null
 		clip.add_child(_tex_rect)
 		set_process(do_bob)
 
 	func set_kart_appearance(color_idx: int, class_id: String = "speedster") -> void:
-		if BUDDY_KARTS.is_empty():
-			return
-		_color_idx = clampi(color_idx, 0, BUDDY_KARTS.size() - 1)
+		_color_idx = color_idx
 		_class_id = class_id
-		if _tex_rect != null:
-			if CLASS_KARTS.has(class_id) and color_idx == 0:
-				_tex_rect.texture = CLASS_KARTS[class_id]
-			else:
-				_tex_rect.texture = BUDDY_KARTS[_color_idx]
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree() or not _bob:

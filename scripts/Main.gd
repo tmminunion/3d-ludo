@@ -9,6 +9,8 @@ const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const ProfilePageScript = preload("res://scripts/ProfilePage.gd")
 const RankingPanelScript = preload("res://scripts/RankingPanel.gd")
 const MissionsPageScript = preload("res://scripts/MissionsPage.gd")
+const SeasonProgressPageScript = preload("res://scripts/SeasonProgressPage.gd")
+const WorkshopPageScript = preload("res://scripts/WorkshopPage.gd")
 
 var _ui_layer: CanvasLayer = null
 var _main_lobby: Control = null
@@ -51,6 +53,10 @@ func _show_main_lobby() -> void:
 	_main_lobby.connect("profile_requested", Callable(self, "_show_profile_page"))
 	_main_lobby.connect("rank_requested", Callable(self, "_show_rank_page"))
 	_main_lobby.connect("battle_pass_requested", Callable(self, "_show_battle_pass_page"))
+	if _main_lobby.has_signal("shop_requested"):
+		_main_lobby.connect("shop_requested", Callable(self, "_show_shop_page"))
+	if _main_lobby.has_signal("season_requested"):
+		_main_lobby.connect("season_requested", Callable(self, "_show_season_page"))
 
 func _show_profile_page() -> void:
 	_stop_mode()
@@ -79,6 +85,24 @@ func _show_battle_pass_page() -> void:
 	mp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(mp)
 	mp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	if mp.has_signal("open_season_requested"):
+		mp.connect("open_season_requested", Callable(self, "_show_season_page"))
+
+func _show_season_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var sp: Control = SeasonProgressPageScript.new()
+	sp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(sp)
+	sp.connect("back_requested", Callable(self, "_show_main_lobby"))
+
+func _show_shop_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var wp: Control = WorkshopPageScript.new()
+	wp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(wp)
+	wp.connect("back_requested", Callable(self, "_show_main_lobby"))
 
 func _on_map_selected(board_id: String) -> void:
 	_lobby_state["ludo_board"] = board_id

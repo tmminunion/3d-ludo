@@ -220,14 +220,21 @@ jobs:
           AAB_NAME="3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab"
 
           "$GODOT" --headless --path . --import || true
+          set -o pipefail
+          : > /tmp/export.log
           if [ -n "$KEYSTORE_B64" ]; then
-            "$GODOT" --headless --path . --export-release "Android" "$APK_NAME"
+            "$GODOT" --headless --path . --export-release "Android" "$APK_NAME" 2>&1 | tee -a /tmp/export.log
             ls -lh "$APK_NAME"
-            "$GODOT" --headless --path . --export-release "Android AAB" "$AAB_NAME"
+            "$GODOT" --headless --path . --export-release "Android AAB" "$AAB_NAME" 2>&1 | tee -a /tmp/export.log
             ls -lh "$AAB_NAME"
           else
-            "$GODOT" --headless --path . --export-debug "Android" "$APK_NAME"
+            "$GODOT" --headless --path . --export-debug "Android" "$APK_NAME" 2>&1 | tee -a /tmp/export.log
             ls -lh "$APK_NAME"
+          fi
+          if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export.log; then
+            echo "::error::Godot script error detected during export!"
+            grep -nE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export.log | head -n 30
+            exit 1
           fi
 
       - name: Validate Play Store Credentials & Notes
