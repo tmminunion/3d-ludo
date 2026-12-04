@@ -97,16 +97,16 @@ func _build_ui() -> void:
 
 	# Kartu ringkas & bersih: hanya Logo + 2 tombol utama
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(460, 0)
+	card.custom_minimum_size = Vector2(740, 520)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.99, 0.995, 1.0, 0.94)
 	sb.border_color = Color(1.0, 0.78, 0.18, 0.96)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(28)
-	sb.content_margin_left = 36
-	sb.content_margin_right = 36
-	sb.content_margin_top = 28
-	sb.content_margin_bottom = 28
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(36)
+	sb.content_margin_left = 54
+	sb.content_margin_right = 54
+	sb.content_margin_top = 36
+	sb.content_margin_bottom = 36
 	sb.shadow_color = Color(0.06, 0.22, 0.48, 0.28)
 	sb.shadow_size = 24
 	sb.shadow_offset = Vector2(0, 8)
@@ -114,7 +114,8 @@ func _build_ui() -> void:
 	center.add_child(card)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 16)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 24)
 	card.add_child(vbox)
 
 	# Logo 3D LUDO
@@ -122,7 +123,7 @@ func _build_ui() -> void:
 	if logo_tex != null:
 		var logo := TextureRect.new()
 		logo.texture = logo_tex
-		logo.custom_minimum_size = Vector2(300, 112)
+		logo.custom_minimum_size = Vector2(480, 185)
 		logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -132,7 +133,7 @@ func _build_ui() -> void:
 		var title := Label.new()
 		title.text = "3D LUDO"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", 46)
+		title.add_theme_font_size_override("font_size", 64)
 		title.add_theme_color_override("font_color", Color(0.08, 0.34, 0.76))
 		vbox.add_child(title)
 
@@ -152,21 +153,21 @@ func _build_ui() -> void:
 	_status_lbl.visible = false
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_lbl.add_theme_font_size_override("font_size", 13)
+	_status_lbl.add_theme_font_size_override("font_size", 18)
 	_status_lbl.add_theme_color_override("font_color", Color(0.14, 0.45, 0.78))
 	vbox.add_child(_status_lbl)
 
 func _make_google_btn() -> Button:
 	var btn := Button.new()
 	btn.text = ""
-	btn.custom_minimum_size = Vector2(0, 62)
+	btn.custom_minimum_size = Vector2(0, 96)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(1.0, 1.0, 1.0, 1.0)
 	normal.border_color = Color(0.76, 0.83, 0.91, 1.0)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(18)
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(24)
 	normal.shadow_color = Color(0.08, 0.24, 0.48, 0.14)
 	normal.shadow_size = 8
 	normal.shadow_offset = Vector2(0, 3)
@@ -193,17 +194,17 @@ func _make_google_btn() -> Button:
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 18)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner_center.add_child(row)
 
-	var g_icon := GoogleGIcon.new(30.0)
+	var g_icon := GoogleGIcon.new(44.0)
 	row.add_child(g_icon)
 
 	_google_lbl = Label.new()
 	_google_lbl.text = "Masuk dengan Google"
 	_google_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_google_lbl.add_theme_font_size_override("font_size", 20)
+	_google_lbl.add_theme_font_size_override("font_size", 28)
 	_google_lbl.add_theme_color_override("font_color", Color(0.12, 0.18, 0.28))
 	row.add_child(_google_lbl)
 
@@ -212,9 +213,9 @@ func _make_google_btn() -> Button:
 func _make_guest_btn(label_text: String) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(0, 58)
+	btn.custom_minimum_size = Vector2(0, 96)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_font_size_override("font_size", 26)
 	btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
 	btn.add_theme_color_override("font_pressed_color", Color(1.0, 1.0, 1.0))
@@ -223,8 +224,8 @@ func _make_guest_btn(label_text: String) -> Button:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.10, 0.56, 0.96, 1.0)
 	normal.border_color = Color(0.06, 0.44, 0.82, 1.0)
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(18)
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(24)
 	normal.shadow_color = Color(0.08, 0.42, 0.86, 0.28)
 	normal.shadow_size = 10
 	normal.shadow_offset = Vector2(0, 4)
