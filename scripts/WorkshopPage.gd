@@ -1,35 +1,57 @@
 extends Control
-# WorkshopPage.gd — Standalone Shop & Wardrobe untuk 3D Ludo (id.nufat.ludo3d).
-# Menampilkan kosmetik Buddy (Topi, Finishing, Trail, Selebrasi) serta paket DLC Ludo (Papan, Dadu, Bendera).
+# WorkshopPage.gd — Shop & Galeri 3D Ludo dengan 5 Tab Besar Ramah Jempol:
+# PION 3D (Live 3D .glb Core + Global DLC) | DADU | MAP | BENDERA | KOSMETIK
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 
-const ACCENT: Color = Color(0.20, 0.92, 0.72)
+const ACCENT: Color = Color(0.18, 0.90, 1.0)
 const GOLD: Color = Color(1.0, 0.82, 0.20)
+const EMERALD: Color = Color(0.16, 0.96, 0.60)
+const MAGENTA: Color = Color(0.88, 0.28, 1.0)
 
 signal back_requested
 signal pawn_gallery_requested
 
-var _active_cat: String = "all" # "all" | "ludo_dlc" | "cosmetics"
+var _active_cat: String = "pawns" # "pawns" | "dice" | "map" | "flag" | "cosmetics"
 var _page_idx: int = 0
 const PER_PAGE: int = 6
 
-var _grid: GridContainer = null
-var _status_lbl: Label = null
-var _vp_lbl: Label = null
-var _page_lbl: Label = null
 var _cat_btns: Dictionary = {}
+var _vp_lbl: Label = null
+var _status_lbl: Label = null
+
+# Area Grid Reguler (Dadu / Map / Bendera / Kosmetik)
+var _pager_box: HBoxContainer = null
+var _page_lbl: Label = null
+var _grid_panel: Control = null
+var _grid: GridContainer = null
+
+# Area Embedded Galeri Pion 3D (.glb Core + Global DLC)
+var _pawn_root: HBoxContainer = null
+var _pawn_filter: String = "all" # "all" | "core" | "dlc"
+var _pawn_filter_btns: Dictionary = {}
+var _pawn_grid: GridContainer = null
+var _sel_pawn_id: String = ""
+var _preview_team_idx: int = 0
+var _preview_pivot: Node3D = null
+var _preview_pedestal_mat: StandardMaterial3D = null
+var _pawn_name_lbl: Label = null
+var _pawn_meta_lbl: Label = null
+var _pawn_desc_lbl: Label = null
+var _pawn_act_btn: Button = null
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sel_pawn_id = PlayerProfile.pawn_id()
 	_build_ui()
 	_refresh_wallet()
-	_rebuild_grid()
+	_switch_category("pawns")
 
 	var rc: Node = get_node_or_null("/root/RankingClient")
 	if rc != null:
@@ -44,21 +66,25 @@ func _ready() -> void:
 	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(_on_dlc_updated):
 		dlc.dlc_updated.connect(_on_dlc_updated)
 
+func _process(delta: float) -> void:
+	if _active_cat == "pawns" and _preview_pivot != null and is_instance_valid(_preview_pivot):
+		_preview_pivot.rotation.y += delta * 0.85
+
 func _on_item_purchased(ok: bool, item_id: String, msg: String) -> void:
 	if _status_lbl != null:
 		_status_lbl.text = msg if msg != "" else (("Berhasil membuka %s!" % item_id) if ok else ("Gagal membuka %s" % item_id))
 	_refresh_wallet()
-	_rebuild_grid()
+	_refresh_active_view()
 
 func _on_cosmetics_changed(_loadout: Dictionary) -> void:
-	_rebuild_grid()
+	_refresh_active_view()
 
 func _on_profile_synced(_ok: bool, _player: Dictionary) -> void:
 	_refresh_wallet()
-	_rebuild_grid()
+	_refresh_active_view()
 
 func _on_dlc_updated() -> void:
-	_rebuild_grid()
+	_refresh_active_view()
 
 func _refresh_wallet() -> void:
 	var vp: int = 0
@@ -76,22 +102,24 @@ func _build_ui() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		bg.texture = load("res://assets/submenu_bg.jpg") as Texture2D
+	elif ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
 		bg.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
 	add_child(bg)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.05, 0.12, 0.72)
+	dim.color = Color(0.02, 0.05, 0.14, 0.76)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var root_v := VBoxContainer.new()
 	root_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_v.add_theme_constant_override("margin_left", 20)
-	root_v.add_theme_constant_override("margin_right", 20)
-	root_v.add_theme_constant_override("margin_top", 12)
-	root_v.add_theme_constant_override("margin_bottom", 12)
+	root_v.add_theme_constant_override("margin_left", 18)
+	root_v.add_theme_constant_override("margin_right", 18)
+	root_v.add_theme_constant_override("margin_top", 10)
+	root_v.add_theme_constant_override("margin_bottom", 10)
 	root_v.add_theme_constant_override("separation", 10)
 	add_child(root_v)
 
@@ -99,53 +127,62 @@ func _build_ui() -> void:
 	var head := LobbyKit.sub_header("ludo", "SHOP · 3D LUDO", 26, [_vp_lbl], func(): back_requested.emit())
 	root_v.add_child(head)
 
+	# Baris 5 Tab Kategori Besar Ramah Jempol (tinggi 56px, lebar penuh merata)
 	var top_ctl := HBoxContainer.new()
-	top_ctl.add_theme_constant_override("separation", 8)
+	top_ctl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_ctl.add_theme_constant_override("separation", 10)
 	root_v.add_child(top_ctl)
 
-	for spec in [["all", "SEMUA"], ["ludo_dlc", "MAP & DADU DLC"], ["cosmetics", "KOSMETIK BUDDY"]]:
+	for spec in [
+		["pawns", "PION 3D", GOLD],
+		["dice", "DADU", Color(0.82, 0.48, 1.0)],
+		["map", "MAP", ACCENT],
+		["flag", "BENDERA", Color(1.0, 0.56, 0.28)],
+		["cosmetics", "KOSMETIK", EMERALD],
+	]:
 		var cid: String = String(spec[0])
 		var b := Button.new()
 		b.text = String(spec[1])
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(148, 40)
-		b.pressed.connect(func():
-			_active_cat = cid
-			_page_idx = 0
-			_refresh_tabs()
-			_rebuild_grid()
-		)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 56)
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(func(): _switch_category(cid))
 		top_ctl.add_child(b)
-		_cat_btns[cid] = b
-	_refresh_tabs()
+		_cat_btns[cid] = {"btn": b, "col": spec[2]}
 
-	var pawn_btn := Button.new()
-	pawn_btn.text = "GALERI PION 3D"
-	pawn_btn.focus_mode = Control.FOCUS_NONE
-	pawn_btn.custom_minimum_size = Vector2(158, 40)
-	LobbyKit.style_segment(pawn_btn, true, GOLD)
-	pawn_btn.pressed.connect(func(): pawn_gallery_requested.emit())
-	top_ctl.add_child(pawn_btn)
+	# Kontrol halaman besar (56x56) hanya tampil pada tab non-Pion 3D
+	_pager_box = HBoxContainer.new()
+	_pager_box.add_theme_constant_override("separation", 8)
+	top_ctl.add_child(_pager_box)
 
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_ctl.add_child(sp)
-
-	var prev_p := LobbyKit.nav_btn("◀", Vector2(40, 40))
+	var prev_p := LobbyKit.nav_btn("◀", Vector2(56, 56))
 	prev_p.pressed.connect(func(): _step_page(-1))
-	top_ctl.add_child(prev_p)
+	_pager_box.add_child(prev_p)
 
-	_page_lbl = UiTheme.label("1 / 1", 14, GOLD, 3)
-	top_ctl.add_child(_page_lbl)
+	_page_lbl = UiTheme.label("1 / 1", 16, GOLD, 3)
+	_page_lbl.custom_minimum_size = Vector2(52, 0)
+	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pager_box.add_child(_page_lbl)
 
-	var next_p := LobbyKit.nav_btn("▶", Vector2(40, 40))
+	var next_p := LobbyKit.nav_btn("▶", Vector2(56, 56))
 	next_p.pressed.connect(func(): _step_page(1))
-	top_ctl.add_child(next_p)
+	_pager_box.add_child(next_p)
 
+	# Area konten utama (beralih antara Galeri Pion 3D dan Grid Poster Shop)
+	_build_pawn_gallery_view(root_v)
+	_build_regular_grid_view(root_v)
+
+	_status_lbl = UiTheme.label("Pilih pion 3D, dadu, map, bendera, atau kosmetik untuk dipasang.", 13, Color(0.84, 0.94, 1.0), 3)
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root_v.add_child(_status_lbl)
+
+func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
 	var panel := LobbyKit.hud_panel("KATALOG ITEM & DLC", ACCENT)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_v.add_child(panel)
+	parent_v.add_child(panel)
+	_grid_panel = panel
 
 	_grid = GridContainer.new()
 	_grid.columns = 3
@@ -155,13 +192,368 @@ func _build_ui() -> void:
 	_grid.add_theme_constant_override("v_separation", 12)
 	panel.body.add_child(_grid)
 
-	_status_lbl = UiTheme.label("Pilih item atau paket DLC untuk dibuka / dipakai.", 13, Color(0.82, 0.94, 1.0), 3)
-	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root_v.add_child(_status_lbl)
+func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
+	_pawn_root = HBoxContainer.new()
+	_pawn_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pawn_root.add_theme_constant_override("separation", 14)
+	parent_v.add_child(_pawn_root)
+
+	# KIRI: Live 3D Studio Preview (38%)
+	var left_panel := LobbyKit.hud_panel("PREVIEW 3D LIVE", GOLD)
+	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_panel.size_flags_stretch_ratio = 0.38
+	_pawn_root.add_child(left_panel)
+
+	var lv := VBoxContainer.new()
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 8)
+	left_panel.body.add_child(lv)
+
+	var vp_frame := PanelContainer.new()
+	vp_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vp_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var vpsb := StyleBoxFlat.new()
+	vpsb.bg_color = Color(0.03, 0.07, 0.18, 0.92)
+	vpsb.border_color = Color(0.18, 0.90, 1.0, 0.55)
+	vpsb.set_border_width_all(2)
+	vpsb.set_corner_radius_all(12)
+	vp_frame.add_theme_stylebox_override("panel", vpsb)
+	lv.add_child(vp_frame)
+
+	var svc := SubViewportContainer.new()
+	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	svc.stretch = true
+	vp_frame.add_child(svc)
+
+	var svp := SubViewport.new()
+	svp.transparent_bg = true
+	svp.own_world_3d = true
+	svp.msaa_3d = Viewport.MSAA_2X
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(svp)
+
+	var stage := Node3D.new()
+	svp.add_child(stage)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 1.15, 2.75)
+	cam.fov = 38.0
+	stage.add_child(cam)
+	cam.look_at(Vector3(0.0, 0.72, 0.0), Vector3.UP)
+
+	var key_l := DirectionalLight3D.new()
+	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+	key_l.light_energy = 1.65
+	stage.add_child(key_l)
+
+	var rim_l := DirectionalLight3D.new()
+	rim_l.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
+	rim_l.light_color = Color(0.45, 0.88, 1.0)
+	rim_l.light_energy = 0.95
+	stage.add_child(rim_l)
+
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.58, 0.68, 0.88)
+	env.ambient_light_energy = 0.95
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage.add_child(we)
+
+	var ped := MeshInstance3D.new()
+	var pcm := CylinderMesh.new()
+	pcm.top_radius = 0.64
+	pcm.bottom_radius = 0.72
+	pcm.height = 0.10
+	ped.mesh = pcm
+	ped.position = Vector3(0.0, -0.05, 0.0)
+	_preview_pedestal_mat = StandardMaterial3D.new()
+	_preview_pedestal_mat.albedo_color = Color(0.08, 0.18, 0.36)
+	_preview_pedestal_mat.metallic = 0.55
+	_preview_pedestal_mat.roughness = 0.25
+	_preview_pedestal_mat.emission_enabled = true
+	_preview_pedestal_mat.emission = Color(0.18, 0.75, 1.0)
+	_preview_pedestal_mat.emission_energy_multiplier = 0.55
+	ped.material_override = _preview_pedestal_mat
+	stage.add_child(ped)
+
+	_preview_pivot = Node3D.new()
+	stage.add_child(_preview_pivot)
+
+	# Tombol uji 4 warna tim (40x34 ramah jempol)
+	var col_row := HBoxContainer.new()
+	col_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col_row.add_theme_constant_override("separation", 10)
+	lv.add_child(col_row)
+	var team_cols: Array = [Color(0.96, 0.24, 0.30), Color(0.20, 0.62, 1.0), Color(0.16, 0.86, 0.44), Color(1.0, 0.80, 0.16)]
+	for ci in range(team_cols.size()):
+		var c_idx: int = ci
+		var cb := Button.new()
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.custom_minimum_size = Vector2(42, 34)
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = team_cols[ci] as Color
+		csb.set_corner_radius_all(10)
+		csb.border_color = Color(1, 1, 1, 0.9)
+		csb.set_border_width_all(2)
+		cb.add_theme_stylebox_override("normal", csb)
+		cb.add_theme_stylebox_override("hover", csb)
+		cb.add_theme_stylebox_override("pressed", csb)
+		cb.pressed.connect(func():
+			_preview_team_idx = c_idx
+			_refresh_pawn_3d_preview()
+		)
+		col_row.add_child(cb)
+
+	_pawn_name_lbl = UiTheme.label("Buddy Klasik", 18, GOLD, 4)
+	_pawn_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv.add_child(_pawn_name_lbl)
+
+	_pawn_meta_lbl = UiTheme.label("CORE · COMMON", 12, ACCENT, 2)
+	_pawn_meta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv.add_child(_pawn_meta_lbl)
+
+	_pawn_desc_lbl = UiTheme.label("", 12, Color(0.84, 0.92, 1.0), 2)
+	_pawn_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pawn_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lv.add_child(_pawn_desc_lbl)
+
+	_pawn_act_btn = Button.new()
+	_pawn_act_btn.text = "PAKAI PION INI"
+	_pawn_act_btn.focus_mode = Control.FOCUS_NONE
+	_pawn_act_btn.custom_minimum_size = Vector2(0, 52)
+	_pawn_act_btn.add_theme_font_size_override("font_size", 16)
+	_pawn_act_btn.pressed.connect(_on_pawn_action_pressed)
+	lv.add_child(_pawn_act_btn)
+
+	# KANAN: Filter Besar + Grid Koleksi Pion Core & Global DLC (62%)
+	var right_v := VBoxContainer.new()
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_v.size_flags_stretch_ratio = 0.62
+	right_v.add_theme_constant_override("separation", 8)
+	_pawn_root.add_child(right_v)
+
+	var f_row := HBoxContainer.new()
+	f_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_row.add_theme_constant_override("separation", 8)
+	right_v.add_child(f_row)
+	for fspec in [["all", "SEMUA"], ["core", "CORE"], ["dlc", "DLC GLOBAL"]]:
+		var fid: String = String(fspec[0])
+		var fb := Button.new()
+		fb.text = String(fspec[1])
+		fb.focus_mode = Control.FOCUS_NONE
+		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fb.custom_minimum_size = Vector2(0, 48)
+		fb.add_theme_font_size_override("font_size", 14)
+		fb.pressed.connect(func():
+			_pawn_filter = fid
+			_refresh_pawn_filter_tabs()
+			_rebuild_pawn_grid()
+		)
+		f_row.add_child(fb)
+		_pawn_filter_btns[fid] = fb
+
+	var sync_b := Button.new()
+	sync_b.text = "SYNC DLC"
+	sync_b.focus_mode = Control.FOCUS_NONE
+	sync_b.custom_minimum_size = Vector2(124, 48)
+	sync_b.add_theme_font_size_override("font_size", 14)
+	LobbyKit.style_segment(sync_b, true, MAGENTA)
+	sync_b.pressed.connect(func():
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("begin_startup_sync"):
+			dlc.begin_startup_sync()
+			if _status_lbl != null:
+				_status_lbl.text = "Menyinkronkan katalog pion 3D DLC global..."
+	)
+	f_row.add_child(sync_b)
+
+	var list_panel := LobbyKit.hud_panel("KOLEKSI KARAKTER PION 3D (.GLB)", ACCENT)
+	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_v.add_child(list_panel)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.scroll_deadzone = 12
+	list_panel.body.add_child(sc)
+
+	_pawn_grid = GridContainer.new()
+	_pawn_grid.columns = 3
+	_pawn_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_grid.add_theme_constant_override("h_separation", 10)
+	_pawn_grid.add_theme_constant_override("v_separation", 10)
+	sc.add_child(_pawn_grid)
+
+func _switch_category(cid: String) -> void:
+	_active_cat = cid
+	_page_idx = 0
+	_refresh_tabs()
+	var is_pawns: bool = (_active_cat == "pawns")
+	if _pawn_root != null:
+		_pawn_root.visible = is_pawns
+	if _grid_panel != null:
+		_grid_panel.visible = not is_pawns
+	if _pager_box != null:
+		_pager_box.visible = not is_pawns
+	_refresh_active_view()
+
+func _refresh_active_view() -> void:
+	if _active_cat == "pawns":
+		_refresh_pawn_filter_tabs()
+		_select_pawn(_sel_pawn_id)
+	else:
+		_rebuild_grid()
 
 func _refresh_tabs() -> void:
 	for k in _cat_btns.keys():
-		LobbyKit.style_segment(_cat_btns[k] as Button, String(k) == _active_cat, ACCENT)
+		var ent: Dictionary = _cat_btns[k] as Dictionary
+		LobbyKit.style_segment(ent["btn"] as Button, String(k) == _active_cat, ent["col"] as Color)
+
+func _refresh_pawn_filter_tabs() -> void:
+	for k in _pawn_filter_btns.keys():
+		LobbyKit.style_segment(_pawn_filter_btns[k] as Button, String(k) == _pawn_filter, ACCENT)
+
+func _rebuild_pawn_grid() -> void:
+	if _pawn_grid == null:
+		return
+	for ch in _pawn_grid.get_children():
+		ch.queue_free()
+
+	var all_p: Array = PawnCatalog.all_pawns()
+	var pawns: Array = []
+	for p in all_p:
+		if _pawn_filter == "all" or String((p as Dictionary).get("source", "core")) == _pawn_filter:
+			pawns.append(p)
+
+	var equipped: String = PlayerProfile.pawn_id()
+	if pawns.is_empty():
+		var emp := UiTheme.label("Belum ada pion DLC global. Tekan SYNC DLC untuk cek server.", 14, Color(0.76, 0.88, 1.0), 2)
+		_pawn_grid.add_child(emp)
+		return
+
+	for item in pawns:
+		var d: Dictionary = item as Dictionary
+		var pid: String = String(d.get("id", ""))
+		var is_sel: bool = (pid == _sel_pawn_id)
+		var is_eq: bool = (pid == equipped)
+		var is_dlc: bool = (String(d.get("source", "core")) == "dlc")
+		var is_inst: bool = bool(d.get("installed", false))
+
+		var card := Button.new()
+		card.focus_mode = Control.FOCUS_NONE
+		card.custom_minimum_size = Vector2(0, 156)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color(0.07, 0.16, 0.34, 0.96) if is_sel else Color(0.03, 0.08, 0.20, 0.90)
+		csb.border_color = GOLD if is_eq else (ACCENT if is_sel else Color(0.24, 0.48, 0.72, 0.65))
+		csb.set_border_width_all(3 if (is_sel or is_eq) else 1)
+		csb.set_corner_radius_all(14)
+		card.add_theme_stylebox_override("normal", csb)
+		card.add_theme_stylebox_override("hover", csb)
+		card.add_theme_stylebox_override("pressed", csb)
+		card.pressed.connect(func(): _select_pawn(pid))
+		_pawn_grid.add_child(card)
+
+		var vb := VBoxContainer.new()
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 8
+		vb.offset_right = -8
+		vb.offset_top = 8
+		vb.offset_bottom = -8
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 5)
+		card.add_child(vb)
+
+		var th_rect := TextureRect.new()
+		th_rect.custom_minimum_size = Vector2(82, 82)
+		th_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		th_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		th_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		th_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tex: Texture2D = PawnCatalog.load_thumb(d)
+		if tex != null:
+			th_rect.texture = tex
+		vb.add_child(th_rect)
+
+		var nm_l := UiTheme.label(String(d.get("name", pid)), 14, GOLD if is_eq else Color(0.98, 0.99, 1.0), 3)
+		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(nm_l)
+
+		var badge_txt: String = "★ TERPASANG" if is_eq else (("DLC · SIAP" if is_inst else "UNDUH DLC") if is_dlc else "CORE · BAWAAN")
+		var badge_col: Color = EMERALD if is_eq else (MAGENTA if is_dlc else ACCENT)
+		var bg_l := UiTheme.label(badge_txt, 11, badge_col, 2)
+		bg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bg_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(bg_l)
+
+func _select_pawn(pid: String) -> void:
+	_sel_pawn_id = pid
+	var info: Dictionary = PawnCatalog.find_pawn(pid)
+	var is_eq: bool = (pid == PlayerProfile.pawn_id())
+	var is_dlc: bool = (String(info.get("source", "core")) == "dlc")
+	var is_inst: bool = bool(info.get("installed", false))
+
+	if _pawn_name_lbl != null:
+		_pawn_name_lbl.text = String(info.get("name", pid))
+	if _pawn_meta_lbl != null:
+		_pawn_meta_lbl.text = "%s  ·  %s" % ["DLC GLOBAL" if is_dlc else "CORE BAWAAN", String(info.get("rarity", "RARE"))]
+	if _pawn_desc_lbl != null:
+		_pawn_desc_lbl.text = String(info.get("desc", ""))
+	if _pawn_act_btn != null:
+		if is_eq:
+			_pawn_act_btn.text = "✓ SEDANG DIPAKAI"
+			_pawn_act_btn.disabled = true
+			LobbyKit.style_segment(_pawn_act_btn, true, EMERALD)
+		elif is_inst:
+			_pawn_act_btn.text = "PAKAI PION INI"
+			_pawn_act_btn.disabled = false
+			LobbyKit.style_segment(_pawn_act_btn, true, GOLD)
+		else:
+			_pawn_act_btn.text = "UNDUH DLC (.GLB)"
+			_pawn_act_btn.disabled = false
+			LobbyKit.style_segment(_pawn_act_btn, true, MAGENTA)
+
+	_refresh_pawn_3d_preview()
+	_rebuild_pawn_grid()
+
+func _refresh_pawn_3d_preview() -> void:
+	if _preview_pivot == null:
+		return
+	for ch in _preview_pivot.get_children():
+		ch.queue_free()
+	var team_cols: Array = [Color(0.96, 0.24, 0.30), Color(0.20, 0.62, 1.0), Color(0.16, 0.86, 0.44), Color(1.0, 0.80, 0.16)]
+	var tcol: Color = team_cols[clampi(_preview_team_idx, 0, team_cols.size() - 1)] as Color
+	if _preview_pedestal_mat != null:
+		_preview_pedestal_mat.emission = tcol
+	var res: Dictionary = PawnCatalog.instantiate_pawn(_sel_pawn_id, tcol)
+	var node: Node3D = res.get("node", null) as Node3D
+	if node != null:
+		_preview_pivot.add_child(node)
+
+func _on_pawn_action_pressed() -> void:
+	var info: Dictionary = PawnCatalog.find_pawn(_sel_pawn_id)
+	if bool(info.get("installed", false)):
+		PlayerProfile.set_pawn_id(_sel_pawn_id)
+		if _status_lbl != null:
+			_status_lbl.text = "Pion '%s' berhasil dipasang! Langsung aktif di pertandingan." % String(info.get("name", _sel_pawn_id))
+		_select_pawn(_sel_pawn_id)
+		return
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_method("download_package"):
+		dlc.download_package(_sel_pawn_id)
+		if _status_lbl != null:
+			_status_lbl.text = "Mengunduh model 3D '%s' dari server DLC global..." % String(info.get("name", _sel_pawn_id))
 
 func _step_page(dir: int) -> void:
 	var items: Array = _collect_items()
@@ -183,7 +575,7 @@ func _collect_items() -> Array:
 				if not owned.has(oid):
 					owned.append(oid)
 
-	if _active_cat == "all" or _active_cat == "ludo_dlc":
+	if _active_cat == "map":
 		for bid_v in LudoCatalog.list_board_ids():
 			var bid: String = String(bid_v)
 			var li: Dictionary = LudoCatalog.get_lock_info(bid)
@@ -193,7 +585,6 @@ func _collect_items() -> Array:
 				"raw_id": bid,
 				"kind": "board",
 				"buy_id": String(li.get("buy_id", bid)),
-				"cat": "ludo_dlc",
 				"title": LudoCatalog.get_board_title(bid),
 				"sub": LudoCatalog.get_board_subtitle(bid),
 				"badge": "MAP DLC" if LudoCatalog.is_dlc_board(bid) else "MAP",
@@ -206,6 +597,7 @@ func _collect_items() -> Array:
 				"accent": GOLD,
 			})
 
+	elif _active_cat == "dice":
 		for did_v in LudoCatalog.list_dice_ids():
 			var did: String = String(did_v)
 			var dli: Dictionary = LudoCatalog.get_dice_lock_info(did)
@@ -214,12 +606,11 @@ func _collect_items() -> Array:
 				"id": "dice_" + did,
 				"raw_id": did,
 				"kind": "dice",
-				"buy_id": String(dli.get("buy_id", did)),
-				"cat": "ludo_dlc",
-				"title": "Dadu: " + LudoCatalog.get_dice_title(did),
-				"sub": "Skin & tekstur dadu 3D",
-				"badge": "DADU DLC" if LudoCatalog.is_dlc_dice(did) else "DADU",
 				"slot": "dice",
+				"buy_id": String(dli.get("buy_id", did)),
+				"title": LudoCatalog.get_dice_title(did),
+				"sub": "Skin & material dadu 3D",
+				"badge": "DADU DLC" if LudoCatalog.is_dlc_dice(did) else "DADU 3D",
 				"unlocked": dunl,
 				"equipped": dunl and (did == PlayerProfile.dice_id()),
 				"can_equip": dunl and (did != PlayerProfile.dice_id()),
@@ -231,6 +622,7 @@ func _collect_items() -> Array:
 				"accent": Color(0.80, 0.56, 1.0),
 			})
 
+	elif _active_cat == "flag":
 		for fid_v in LudoCatalog.list_flag_ids():
 			var fid: String = String(fid_v)
 			var fli: Dictionary = LudoCatalog.get_flag_lock_info(fid)
@@ -240,8 +632,7 @@ func _collect_items() -> Array:
 				"raw_id": fid,
 				"kind": "flag",
 				"buy_id": String(fli.get("buy_id", fid)),
-				"cat": "ludo_dlc",
-				"title": "Bendera: " + LudoCatalog.get_flag_title(fid),
+				"title": LudoCatalog.get_flag_title(fid),
 				"sub": "Bendera markas tim 3D",
 				"badge": "BENDERA DLC" if LudoCatalog.is_dlc_flag(fid) else "BENDERA",
 				"unlocked": funl,
@@ -253,7 +644,7 @@ func _collect_items() -> Array:
 				"accent": Color(1.0, 0.56, 0.30),
 			})
 
-	if _active_cat == "all" or _active_cat == "cosmetics":
+	elif _active_cat == "cosmetics":
 		for sl in ["hat", "finish", "trail", "celeb"]:
 			for item_v in BuddyCosmetics.items_for_slot(sl):
 				if not (item_v is Dictionary):
@@ -265,11 +656,10 @@ func _collect_items() -> Array:
 				var is_eq: bool = String(eq.get(sl, "")) == iid
 				out.append({
 					"id": iid,
-					"buy_id": iid,
-					"slot": sl,
 					"raw_id": iid,
 					"kind": "cosmetic",
-					"cat": "cosmetics",
+					"buy_id": iid,
+					"slot": sl,
 					"title": String(it.get("name", iid)),
 					"sub": String(it.get("desc", "Kosmetik pion Buddy")),
 					"badge": sl.to_upper(),
@@ -279,7 +669,7 @@ func _collect_items() -> Array:
 					"can_buy": (not is_own) and cost > 0,
 					"cost_vp": cost,
 					"hint": "Butuh %d VP" % cost,
-					"accent": ACCENT,
+					"accent": EMERALD,
 				})
 
 	return out
@@ -308,6 +698,10 @@ func _resolve_card_texture(it: Dictionary) -> Texture2D:
 		var bt: Texture2D = LudoCatalog.get_thumb_texture(raw_id)
 		if bt != null:
 			return bt
+	elif kind == "dice":
+		var dct: Texture2D = LudoCatalog.get_dice_thumb_texture(raw_id)
+		if dct != null:
+			return dct
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and raw_id != "":
 		if dlc.has_method("get_thumb_texture"):
@@ -320,15 +714,7 @@ func _resolve_card_texture(it: Dictionary) -> Texture2D:
 				var img := Image.new()
 				if img.load(tp) == OK:
 					return ImageTexture.create_from_image(img)
-	if kind == "dice":
-		var dct: Texture2D = LudoCatalog.get_dice_thumb_texture(raw_id)
-		if dct != null:
-			return dct
-		var d_pool: Array = ["av_01", "av_06", "av_14", "av_18", "av_23", "av_33"]
-		var dp: String = "res://assets/avatars/%s.png" % String(d_pool[absi(raw_id.hash()) % d_pool.size()])
-		if ResourceLoader.exists(dp):
-			return load(dp) as Texture2D
-	elif kind == "flag":
+	if kind == "flag":
 		var f_pool: Array = ["av_02", "av_12", "av_30", "av_32", "av_41", "av_50"]
 		var fp: String = "res://assets/avatars/%s.png" % String(f_pool[absi(raw_id.hash()) % f_pool.size()])
 		if ResourceLoader.exists(fp):
@@ -376,7 +762,6 @@ func _make_card(it: Dictionary) -> Control:
 	csb.shadow_offset = Vector2(0, 3)
 	card.add_theme_stylebox_override("panel", csb)
 
-	# Layer 1: Full-bleed artwork poster / karakter 3D
 	var art := TextureRect.new()
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -387,7 +772,6 @@ func _make_card(it: Dictionary) -> Control:
 		art.texture = tex
 	card.add_child(art)
 
-	# Layer 2: Vignette gradien gelap agar teks & tombol kontras tajam
 	var vig := TextureRect.new()
 	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -396,7 +780,6 @@ func _make_card(it: Dictionary) -> Control:
 	vig.texture = _make_card_vignette()
 	card.add_child(vig)
 
-	# Layer 3: Konten teks + badge + tombol aksi
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pad.add_theme_constant_override("margin_left", 12)
@@ -417,6 +800,7 @@ func _make_card(it: Dictionary) -> Control:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(sp)
+
 	var cost_v: int = int(it.get("cost_vp", 0))
 	var req_rp: int = int(it.get("min_rp", 0))
 	var is_rank_item: bool = (String(it.get("unlock_type", "")) == "rank" and req_rp > 0)
@@ -424,7 +808,6 @@ func _make_card(it: Dictionary) -> Control:
 	var price_col: Color = Color(0.84, 0.42, 1.0) if is_rank_item else (LobbyKit.GREEN if cost_v <= 0 else GOLD)
 	top_hb.add_child(LobbyKit.pill(price_txt, price_col, Color(0.04, 0.07, 0.16, 0.90)))
 
-	# Ruang tengah agar ilustrasi gambar terlihat jelas
 	var mid_sp := Control.new()
 	mid_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -444,10 +827,10 @@ func _make_card(it: Dictionary) -> Control:
 
 	var act_btn: Button
 	if is_eq:
-		act_btn = LobbyKit.hex_btn("✓ TERPAKAI", LobbyKit.GREEN, 13, Vector2(0, 38))
+		act_btn = LobbyKit.hex_btn("✓ TERPAKAI", LobbyKit.GREEN, 14, Vector2(0, 44))
 		act_btn.disabled = true
 	elif bool(it.get("can_equip", false)):
-		act_btn = LobbyKit.hex_btn("PAKAI", ACCENT, 13, Vector2(0, 38))
+		act_btn = LobbyKit.hex_btn("PAKAI", ACCENT, 14, Vector2(0, 44))
 		var sl: String = String(it.get("slot", "hat"))
 		var iid: String = String(it.get("id", ""))
 		var raw_eq: String = String(it.get("raw_id", iid))
@@ -464,10 +847,10 @@ func _make_card(it: Dictionary) -> Control:
 			_rebuild_grid()
 		)
 	elif is_unl:
-		act_btn = LobbyKit.hex_btn("✓ TERBUKA", LobbyKit.GREEN, 13, Vector2(0, 38))
+		act_btn = LobbyKit.hex_btn("✓ TERBUKA", LobbyKit.GREEN, 14, Vector2(0, 44))
 		act_btn.disabled = true
 	elif bool(it.get("can_buy", false)):
-		act_btn = LobbyKit.cta("BUKA (%d VP)" % cost_v, GOLD, 40.0, 13)
+		act_btn = LobbyKit.cta("BUKA (%d VP)" % cost_v, GOLD, 44.0, 14)
 		var bid_buy: String = String(it.get("buy_id", ""))
 		var raw_buy: String = String(it.get("raw_id", ""))
 		var req_cost: int = cost_v
@@ -488,7 +871,7 @@ func _make_card(it: Dictionary) -> Control:
 		)
 	else:
 		var h_txt: String = String(it.get("hint", "")).strip_edges()
-		act_btn = LobbyKit.hex_btn(h_txt if h_txt != "" else "TERKUNCI", Color(0.42, 0.50, 0.64), 12, Vector2(0, 38))
+		act_btn = LobbyKit.hex_btn(h_txt if h_txt != "" else "TERKUNCI", Color(0.42, 0.50, 0.64), 13, Vector2(0, 44))
 		act_btn.disabled = true
 
 	act_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
