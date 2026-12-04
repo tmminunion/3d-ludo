@@ -6,6 +6,43 @@ const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
+class PawnIdlePivot extends Node3D:
+	var ring_ref: Node3D = null
+	var _t: float = 0.0
+	var _speed: float = 1.0
+
+	func _ready() -> void:
+		_t = randf_range(0.0, TAU)
+		_speed = randf_range(0.92, 1.08)
+		# Jika model .glb DLC membawa AnimationPlayer bawaan (mis. clip Idle), langsung putar
+		var ap: AnimationPlayer = find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap != null:
+			for aname in ap.get_animation_list():
+				var low: String = String(aname).to_lower()
+				if "idle" in low or ap.get_animation_list().size() == 1:
+					var anim: Animation = ap.get_animation(aname)
+					if anim != null:
+						anim.loop_mode = Animation.LOOP_LINEAR
+					ap.play(aname)
+					break
+
+	func _process(delta: float) -> void:
+		_t += delta * _speed
+		var excited: bool = (ring_ref != null and is_instance_valid(ring_ref) and ring_ref.visible)
+		if excited:
+			var b: float = absf(sin(_t * 6.4))
+			position.y = b * 0.14
+			var sy: float = 1.0 + (b - 0.5) * 0.10
+			var sxz: float = 1.0 - (b - 0.5) * 0.05
+			scale = Vector3(sxz, sy, sxz)
+			rotation.z = sin(_t * 6.4) * 0.075
+		else:
+			var br: float = sin(_t * 2.6)
+			position.y = maxf(0.0, br) * 0.022
+			scale = Vector3(1.0 - br * 0.018, 1.0 + br * 0.036, 1.0 - br * 0.018)
+			rotation.z = sin(_t * 1.45) * 0.042
+
+
 const TILE_STEP: float = 1.05
 const BOARD_ORIGIN_OFFSET: float = 7.0 # grid 0..14 berpusat di 7
 
@@ -1808,7 +1845,10 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 		var custom_res: Dictionary = PawnCatalog.instantiate_pawn(pawn_id, team_col)
 		var cnode: Node3D = custom_res.get("node", null) as Node3D
 		if cnode != null and not bool(custom_res.get("is_buddy", false)):
-			root.add_child(cnode)
+			var idle_piv := PawnIdlePivot.new()
+			idle_piv.ring_ref = ring
+			idle_piv.add_child(cnode)
+			root.add_child(idle_piv)
 			# Cincin identitas warna tim di dasar pion agar warna tim selalu jelas terbaca
 			var team_base := MeshInstance3D.new()
 			var tbm := TorusMesh.new()
@@ -1836,7 +1876,10 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 			var ld_pawn: Dictionary = BuddyCosmetics.sanitize_loadout(cosmetics_loadout)
 			if head_n != null:
 				BuddyCosmetics.apply_hat(head_n, String(ld_pawn["hat"]))
-		root.add_child(buddy_inst)
+		var b_idle := PawnIdlePivot.new()
+		b_idle.ring_ref = ring
+		b_idle.add_child(buddy_inst)
+		root.add_child(b_idle)
 
 	# Collider klik/tap 3D
 	var sb := StaticBody3D.new()
