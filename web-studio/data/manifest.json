@@ -1,0 +1,1712 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-04T20:20:56.269602+00:00",
+  "project": "3D Ludo",
+  "summary": {
+    "total_pawns": 36,
+    "total_glbs_on_disk": 36,
+    "unregistered_glbs": [],
+    "total_glb_mb": 4.78,
+    "qa_ok": 35,
+    "qa_warn": 1,
+    "total_avatars": 50,
+    "total_dlc": 7,
+    "lightest_pawn": "ondel_mini",
+    "heaviest_pawn": "buddy_barong",
+    "target_height": 1.35
+  },
+  "pawns": [
+    {
+      "id": "classic_buddy",
+      "name": "Buddy Klasik",
+      "desc": "Pion 3D klasik bawaan dengan gaya ikonik 3D Ludo.",
+      "rarity": "COMMON",
+      "source": "core",
+      "scale": 0.45,
+      "rot_y": 0.0,
+      "is_buddy": true,
+      "glb_rel": "assets/models/buddy.glb",
+      "glb_url": "../assets/models/buddy.glb",
+      "thumb_rel": "assets/avatars/av_04.png",
+      "thumb_url": "../assets/avatars/av_04.png",
+      "size_kb": 193.8,
+      "triangles": 5924,
+      "meshes": 55,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 1.525,
+        "h": 2.97,
+        "d": 1.549,
+        "ymin": -0.63,
+        "ymax": 2.34
+      },
+      "bbox_effective": {
+        "w": 0.686,
+        "h": 1.337,
+        "d": 0.697,
+        "ymin": -0.284
+      },
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Pivot Ymin -0.284 (target 0.000)"
+      ]
+    },
+    {
+      "id": "raja_dadu",
+      "name": "Raja Dadu",
+      "desc": "Pion kerajaan bermahkota emas dengan dadu neon biru.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 0.91,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/raja_dadu.glb",
+      "glb_url": "../assets/pawns/raja_dadu.glb",
+      "thumb_rel": "assets/avatars/av_01.png",
+      "thumb_url": "../assets/avatars/av_01.png",
+      "size_kb": 135.0,
+      "triangles": 4976,
+      "meshes": 1,
+      "materials": 11,
+      "bbox_raw": {
+        "w": 0.934,
+        "h": 1.478,
+        "d": 0.792,
+        "ymin": 0.0,
+        "ymax": 1.478
+      },
+      "bbox_effective": {
+        "w": 0.85,
+        "h": 1.345,
+        "d": 0.721,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "ksatria_merah",
+      "name": "Ksatria Cyber",
+      "desc": "Pion ksatria berhelm futuristik dengan visor neon cyan.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 0.94,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/ksatria_merah.glb",
+      "glb_url": "../assets/pawns/ksatria_merah.glb",
+      "thumb_rel": "assets/avatars/av_02.png",
+      "thumb_url": "../assets/avatars/av_02.png",
+      "size_kb": 135.9,
+      "triangles": 5088,
+      "meshes": 1,
+      "materials": 11,
+      "bbox_raw": {
+        "w": 0.96,
+        "h": 1.437,
+        "d": 0.792,
+        "ymin": 0.0,
+        "ymax": 1.437
+      },
+      "bbox_effective": {
+        "w": 0.902,
+        "h": 1.351,
+        "d": 0.744,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "ninja_hijau",
+      "name": "Ninja Bintang",
+      "desc": "Pion shinobi lincah berikat kepala & lencana bintang emas.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.11,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/ninja_hijau.glb",
+      "glb_url": "../assets/pawns/ninja_hijau.glb",
+      "thumb_rel": "assets/avatars/av_03.png",
+      "thumb_url": "../assets/avatars/av_03.png",
+      "size_kb": 94.4,
+      "triangles": 3476,
+      "meshes": 1,
+      "materials": 11,
+      "bbox_raw": {
+        "w": 0.911,
+        "h": 1.218,
+        "d": 0.827,
+        "ymin": 0.0,
+        "ymax": 1.218
+      },
+      "bbox_effective": {
+        "w": 1.011,
+        "h": 1.352,
+        "d": 0.918,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "penyihir_dadu",
+      "name": "Penyihir Dadu",
+      "desc": "Pion penyihir bertopi neon dengan dadu melayang.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 0.81,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/penyihir_dadu.glb",
+      "glb_url": "../assets/pawns/penyihir_dadu.glb",
+      "thumb_rel": "assets/avatars/av_06.png",
+      "thumb_url": "../assets/avatars/av_06.png",
+      "size_kb": 117.2,
+      "triangles": 4344,
+      "meshes": 1,
+      "materials": 11,
+      "bbox_raw": {
+        "w": 1.045,
+        "h": 1.67,
+        "d": 1.0,
+        "ymin": 0.0,
+        "ymax": 1.67
+      },
+      "bbox_effective": {
+        "w": 0.846,
+        "h": 1.353,
+        "d": 0.81,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "pion_mecha",
+      "name": "Pion Mecha",
+      "desc": "Pion robot futuristik berlapis putih mutiara & antena LED.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 0.94,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/pion_mecha.glb",
+      "glb_url": "../assets/pawns/pion_mecha.glb",
+      "thumb_rel": "assets/avatars/av_10.png",
+      "thumb_url": "../assets/avatars/av_10.png",
+      "size_kb": 121.9,
+      "triangles": 4600,
+      "meshes": 1,
+      "materials": 11,
+      "bbox_raw": {
+        "w": 0.86,
+        "h": 1.442,
+        "d": 0.792,
+        "ymin": 0.0,
+        "ymax": 1.442
+      },
+      "bbox_effective": {
+        "w": 0.808,
+        "h": 1.355,
+        "d": 0.744,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "kapten_biru",
+      "name": "Kapten Biru",
+      "desc": "Pion kapten berkacamata aviator neon & lencana petir.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 0.88,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/kapten_biru.glb",
+      "glb_url": "../assets/pawns/kapten_biru.glb",
+      "thumb_rel": "assets/avatars/av_04.png",
+      "thumb_url": "../assets/avatars/av_04.png",
+      "size_kb": 109.9,
+      "triangles": 4152,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.86,
+        "h": 1.535,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.535
+      },
+      "bbox_effective": {
+        "w": 0.757,
+        "h": 1.351,
+        "d": 0.704,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "bintang_kuning",
+      "name": "Bintang Surya",
+      "desc": "Pion keren berkacamata neon & headphone bintang emas.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.01,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/bintang_kuning.glb",
+      "glb_url": "../assets/pawns/bintang_kuning.glb",
+      "thumb_rel": "assets/avatars/av_05.png",
+      "thumb_url": "../assets/avatars/av_05.png",
+      "size_kb": 89.6,
+      "triangles": 3284,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.88,
+        "h": 1.336,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.336
+      },
+      "bbox_effective": {
+        "w": 0.889,
+        "h": 1.349,
+        "d": 0.808,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "samurai_api",
+      "name": "Samurai Api",
+      "desc": "Pion samurai berhelm kabuto tanduk emas & crest dadu.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 0.87,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/samurai_api.glb",
+      "glb_url": "../assets/pawns/samurai_api.glb",
+      "thumb_rel": "assets/avatars/av_12.png",
+      "thumb_url": "../assets/avatars/av_12.png",
+      "size_kb": 98.3,
+      "triangles": 3552,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.905,
+        "h": 1.56,
+        "d": 0.844,
+        "ymin": 0.0,
+        "ymax": 1.56
+      },
+      "bbox_effective": {
+        "w": 0.787,
+        "h": 1.357,
+        "d": 0.734,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "astronot_ludo",
+      "name": "Astronot Ludo",
+      "desc": "Pion penjelajah angkasa berhelm antariksa & dadu mengorbit.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.02,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/astronot_ludo.glb",
+      "glb_url": "../assets/pawns/astronot_ludo.glb",
+      "thumb_rel": "assets/avatars/av_18.png",
+      "thumb_url": "../assets/avatars/av_18.png",
+      "size_kb": 101.0,
+      "triangles": 3716,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.973,
+        "h": 1.321,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.321
+      },
+      "bbox_effective": {
+        "w": 0.992,
+        "h": 1.347,
+        "d": 0.816,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "kitsune_cyber",
+      "name": "Kitsune Cyber",
+      "desc": "Pion rubah futuristik bertelinga neon magenta berkilau.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 0.9,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/kitsune_cyber.glb",
+      "glb_url": "../assets/pawns/kitsune_cyber.glb",
+      "thumb_rel": "assets/avatars/av_27.png",
+      "thumb_url": "../assets/avatars/av_27.png",
+      "size_kb": 76.1,
+      "triangles": 2772,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.86,
+        "h": 1.505,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.505
+      },
+      "bbox_effective": {
+        "w": 0.774,
+        "h": 1.355,
+        "d": 0.72,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "panda_cyber",
+      "name": "Panda Cyber",
+      "desc": "Pion panda imut bertelinga bulat & headset esports cyan.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.02,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/panda_cyber.glb",
+      "glb_url": "../assets/pawns/panda_cyber.glb",
+      "thumb_rel": "assets/avatars/av_40.png",
+      "thumb_url": "../assets/avatars/av_40.png",
+      "size_kb": 111.1,
+      "triangles": 4176,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.86,
+        "h": 1.33,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.33
+      },
+      "bbox_effective": {
+        "w": 0.877,
+        "h": 1.357,
+        "d": 0.816,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "naga_kosmik",
+      "name": "Naga Kosmik",
+      "desc": "Pion ksatria naga bertanduk emas & zirah kosmik.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 0.92,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/naga_kosmik.glb",
+      "glb_url": "../assets/pawns/naga_kosmik.glb",
+      "thumb_rel": "assets/avatars/av_43.png",
+      "thumb_url": "../assets/avatars/av_43.png",
+      "size_kb": 94.2,
+      "triangles": 3456,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.98,
+        "h": 1.464,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.464
+      },
+      "bbox_effective": {
+        "w": 0.902,
+        "h": 1.347,
+        "d": 0.736,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "malaikat_langit",
+      "name": "Malaikat Langit",
+      "desc": "Pion penjaga langit ber-halo emas & sayap mutiara.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 0.91,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/malaikat_langit.glb",
+      "glb_url": "../assets/pawns/malaikat_langit.glb",
+      "thumb_rel": "assets/avatars/av_48.png",
+      "thumb_url": "../assets/avatars/av_48.png",
+      "size_kb": 89.7,
+      "triangles": 3296,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 1.152,
+        "h": 1.414,
+        "d": 0.8,
+        "ymin": 0.0,
+        "ymax": 1.414
+      },
+      "bbox_effective": {
+        "w": 1.048,
+        "h": 1.287,
+        "d": 0.728,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "karakter",
+      "name": "Penjaga Candi",
+      "desc": "Pion chibi bermahkota candi emas, selempang, dan lentera dadu.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.08,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/karakter.glb",
+      "glb_url": "../assets/pawns/karakter.glb",
+      "thumb_rel": "assets/avatars/av_07.png",
+      "thumb_url": "../assets/avatars/av_07.png",
+      "size_kb": 97.9,
+      "triangles": 3996,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.748,
+        "h": 1.255,
+        "d": 0.442,
+        "ymin": 0.0,
+        "ymax": 1.255
+      },
+      "bbox_effective": {
+        "w": 0.808,
+        "h": 1.355,
+        "d": 0.477,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "ondel_mini",
+      "name": "Ondel Mini",
+      "desc": "Pion kepala besar bertopi bunga, gaya ondel-ondel.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.11,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/ondel_mini.glb",
+      "glb_url": "../assets/pawns/ondel_mini.glb",
+      "thumb_rel": "assets/avatars/av_16.png",
+      "thumb_url": "../assets/avatars/av_16.png",
+      "size_kb": 72.0,
+      "triangles": 2884,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.63,
+        "h": 1.22,
+        "d": 0.585,
+        "ymin": 0.0,
+        "ymax": 1.22
+      },
+      "bbox_effective": {
+        "w": 0.699,
+        "h": 1.354,
+        "d": 0.649,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "garuda_emas",
+      "name": "Garuda Emas",
+      "desc": "Ksatria Garuda Nusantara bermahkota emas dengan sayap berlapis dan inti dada bercahaya.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/garuda_emas.glb",
+      "glb_url": "../assets/pawns/garuda_emas.glb",
+      "thumb_rel": "assets/avatars/av_11.png",
+      "thumb_url": "../assets/avatars/av_11.png",
+      "size_kb": 246.8,
+      "triangles": 10168,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.898,
+        "h": 1.35,
+        "d": 0.712,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.898,
+        "h": 1.35,
+        "d": 0.712,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "gatotkaca_cyber",
+      "name": "Gatotkaca Cyber",
+      "desc": "Gatotkaca futuristik berhelm sayap emas, bintang dada neon, jubah armor, dan bilah energi.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/gatotkaca_cyber.glb",
+      "glb_url": "../assets/pawns/gatotkaca_cyber.glb",
+      "thumb_rel": "assets/avatars/av_12.png",
+      "thumb_url": "../assets/avatars/av_12.png",
+      "size_kb": 240.9,
+      "triangles": 9888,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.821,
+        "h": 1.35,
+        "d": 0.704,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.821,
+        "h": 1.35,
+        "d": 0.704,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "barong_neon",
+      "name": "Barong Neon",
+      "desc": "Penjaga Barong Bali bertanduk emas, surai berlapis, dan permata dahi bercahaya.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/barong_neon.glb",
+      "glb_url": "../assets/pawns/barong_neon.glb",
+      "thumb_rel": "assets/avatars/av_13.png",
+      "thumb_url": "../assets/avatars/av_13.png",
+      "size_kb": 274.0,
+      "triangles": 11320,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.743,
+        "h": 1.35,
+        "d": 0.694,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.743,
+        "h": 1.35,
+        "d": 0.694,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "ratu_mahkota",
+      "name": "Ratu Mahkota",
+      "desc": "Ratu kerajaan 3D Ludo bergaun elegan, mahkota tiga puncak, dan tongkat kristal bercahaya.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/ratu_mahkota.glb",
+      "glb_url": "../assets/pawns/ratu_mahkota.glb",
+      "thumb_rel": "assets/avatars/av_14.png",
+      "thumb_url": "../assets/avatars/av_14.png",
+      "size_kb": 193.8,
+      "triangles": 7924,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.734,
+        "h": 1.35,
+        "d": 0.672,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.734,
+        "h": 1.35,
+        "d": 0.672,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "buddy_barong",
+      "name": "Buddy Barong",
+      "desc": "Buddy chibi bertopeng Barong Bali gemoy dengan surai berlapis, taring mungil, dan tanduk emas.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/buddy_barong.glb",
+      "glb_url": "../assets/pawns/buddy_barong.glb",
+      "thumb_rel": "assets/avatars/av_15.png",
+      "thumb_url": "../assets/avatars/av_15.png",
+      "size_kb": 342.2,
+      "triangles": 14220,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.824,
+        "h": 1.35,
+        "d": 0.721,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.824,
+        "h": 1.35,
+        "d": 0.721,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "buddy_celengan",
+      "name": "Buddy Celengan",
+      "desc": "Buddy celengan gemoy berkuping lucu dengan moncong pink dan koin emas menyembul di kepala.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/buddy_celengan.glb",
+      "glb_url": "../assets/pawns/buddy_celengan.glb",
+      "thumb_rel": "assets/avatars/av_16.png",
+      "thumb_url": "../assets/avatars/av_16.png",
+      "size_kb": 254.6,
+      "triangles": 10508,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.827,
+        "h": 1.35,
+        "d": 0.752,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.827,
+        "h": 1.35,
+        "d": 0.752,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "buddy_salju",
+      "name": "Buddy Salju",
+      "desc": "Buddy manusia salju imut dengan syal warna tim, hidung wortel, tangan ranting, dan topi sulap.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/buddy_salju.glb",
+      "glb_url": "../assets/pawns/buddy_salju.glb",
+      "thumb_rel": "assets/avatars/av_17.png",
+      "thumb_url": "../assets/avatars/av_17.png",
+      "size_kb": 216.1,
+      "triangles": 8840,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.981,
+        "h": 1.35,
+        "d": 0.777,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.981,
+        "h": 1.35,
+        "d": 0.777,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "arjuna_panah",
+      "name": "Arjuna Panah",
+      "desc": "Pemanah legendaris Nusantara bergelung emas dengan busur energi bercahaya.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/arjuna_panah.glb",
+      "glb_url": "../assets/pawns/arjuna_panah.glb",
+      "thumb_rel": "assets/avatars/av_15.png",
+      "thumb_url": "../assets/avatars/av_15.png",
+      "size_kb": 113.1,
+      "triangles": 4488,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.731,
+        "h": 1.35,
+        "d": 0.74,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.731,
+        "h": 1.35,
+        "d": 0.74,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "bima_gada",
+      "name": "Bima Gada",
+      "desc": "Ksatria gagah bermahkota sabit emas dengan gada raksasa pemecah arena.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/bima_gada.glb",
+      "glb_url": "../assets/pawns/bima_gada.glb",
+      "thumb_rel": "assets/avatars/av_16.png",
+      "thumb_url": "../assets/avatars/av_16.png",
+      "size_kb": 122.4,
+      "triangles": 4880,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.876,
+        "h": 1.35,
+        "d": 0.649,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.876,
+        "h": 1.35,
+        "d": 0.649,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "patih_gajah",
+      "name": "Patih Gajah",
+      "desc": "Panglima Nusantara bermahkota Majapahit, perisai bundar, dan keris emas.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/patih_gajah.glb",
+      "glb_url": "../assets/pawns/patih_gajah.glb",
+      "thumb_rel": "assets/avatars/av_17.png",
+      "thumb_url": "../assets/avatars/av_17.png",
+      "size_kb": 90.6,
+      "triangles": 3524,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.806,
+        "h": 1.35,
+        "d": 0.627,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.806,
+        "h": 1.35,
+        "d": 0.627,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "rangda_api",
+      "name": "Rangda Api",
+      "desc": "Sosok mistis bermahkota nyala lava dengan bola api melayang di tangan.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/rangda_api.glb",
+      "glb_url": "../assets/pawns/rangda_api.glb",
+      "thumb_rel": "assets/avatars/av_18.png",
+      "thumb_url": "../assets/avatars/av_18.png",
+      "size_kb": 109.9,
+      "triangles": 4344,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.811,
+        "h": 1.35,
+        "d": 0.655,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.811,
+        "h": 1.35,
+        "d": 0.655,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "reog_singa",
+      "name": "Reog Singa",
+      "desc": "Penjaga Reog Nusantara bermahkota kipas merak emas megah bercahaya.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/reog_singa.glb",
+      "glb_url": "../assets/pawns/reog_singa.glb",
+      "thumb_rel": "assets/avatars/av_19.png",
+      "thumb_url": "../assets/avatars/av_19.png",
+      "size_kb": 124.7,
+      "triangles": 4944,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.842,
+        "h": 1.35,
+        "d": 0.585,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.842,
+        "h": 1.35,
+        "d": 0.585,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "cyber_dj",
+      "name": "Cyber DJ",
+      "desc": "Musisi futuristik ber-headphone neon ganda dan visor cyan bercahaya.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/cyber_dj.glb",
+      "glb_url": "../assets/pawns/cyber_dj.glb",
+      "thumb_rel": "assets/avatars/av_20.png",
+      "thumb_url": "../assets/avatars/av_20.png",
+      "size_kb": 110.5,
+      "triangles": 4384,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.794,
+        "h": 1.35,
+        "d": 0.744,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.794,
+        "h": 1.35,
+        "d": 0.744,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "valkyrie_neon",
+      "name": "Valkyrie Neon",
+      "desc": "Ksatria langit bersayap kristal cyan dengan tombak cahaya panjang.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/valkyrie_neon.glb",
+      "glb_url": "../assets/pawns/valkyrie_neon.glb",
+      "thumb_rel": "assets/avatars/av_22.png",
+      "thumb_url": "../assets/avatars/av_22.png",
+      "size_kb": 104.3,
+      "triangles": 4072,
+      "meshes": 1,
+      "materials": 10,
+      "bbox_raw": {
+        "w": 0.937,
+        "h": 1.35,
+        "d": 0.684,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.937,
+        "h": 1.35,
+        "d": 0.684,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "time_mage",
+      "name": "Penjaga Waktu",
+      "desc": "Penyihir ruang-waktu berhalo jam emas dan tongkat jam pasir bercahaya.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/time_mage.glb",
+      "glb_url": "../assets/pawns/time_mage.glb",
+      "thumb_rel": "assets/avatars/av_24.png",
+      "thumb_url": "../assets/avatars/av_24.png",
+      "size_kb": 107.7,
+      "triangles": 4256,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.699,
+        "h": 1.35,
+        "d": 0.62,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.699,
+        "h": 1.35,
+        "d": 0.62,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "frost_king",
+      "name": "Raja Es",
+      "desc": "Penguasa salju bermahkota kristal es lima puncak dan tongkat beku.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/frost_king.glb",
+      "glb_url": "../assets/pawns/frost_king.glb",
+      "thumb_rel": "assets/avatars/av_25.png",
+      "thumb_url": "../assets/avatars/av_25.png",
+      "size_kb": 91.6,
+      "triangles": 3556,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.765,
+        "h": 1.35,
+        "d": 0.665,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.765,
+        "h": 1.35,
+        "d": 0.665,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "pirate_gold",
+      "name": "Kapten Bajak",
+      "desc": "Kapten bajak laut bertopi tricorn emas dan pedang lengkung tajam.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/pirate_gold.glb",
+      "glb_url": "../assets/pawns/pirate_gold.glb",
+      "thumb_rel": "assets/avatars/av_27.png",
+      "thumb_url": "../assets/avatars/av_27.png",
+      "size_kb": 99.3,
+      "triangles": 3896,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.78,
+        "h": 1.35,
+        "d": 0.684,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.78,
+        "h": 1.35,
+        "d": 0.684,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "kucing_hoki",
+      "name": "Kucing Hoki",
+      "desc": "Kucing keberuntungan berlonceng emas pembawa koin hoki bercahaya.",
+      "rarity": "RARE",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/kucing_hoki.glb",
+      "glb_url": "../assets/pawns/kucing_hoki.glb",
+      "thumb_rel": "assets/avatars/av_28.png",
+      "thumb_url": "../assets/avatars/av_28.png",
+      "size_kb": 101.7,
+      "triangles": 4024,
+      "meshes": 1,
+      "materials": 8,
+      "bbox_raw": {
+        "w": 0.856,
+        "h": 1.35,
+        "d": 0.721,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.856,
+        "h": 1.35,
+        "d": 0.721,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "komodo_ksatria",
+      "name": "Komodo Ksatria",
+      "desc": "Ksatria komodo Nusantara bersisik punggung neon dengan tombak emas.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/komodo_ksatria.glb",
+      "glb_url": "../assets/pawns/komodo_ksatria.glb",
+      "thumb_rel": "assets/avatars/av_29.png",
+      "thumb_url": "../assets/avatars/av_29.png",
+      "size_kb": 95.7,
+      "triangles": 3736,
+      "meshes": 1,
+      "materials": 9,
+      "bbox_raw": {
+        "w": 0.818,
+        "h": 1.35,
+        "d": 0.757,
+        "ymin": 0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.818,
+        "h": 1.35,
+        "d": 0.757,
+        "ymin": 0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "naga_barongsai",
+      "name": "Singa Barongsai",
+      "desc": "Barongsai meriah berbulu mutiara, tanduk emas, dan permata dahi neon.",
+      "rarity": "LEGEND",
+      "source": "core",
+      "scale": 1.0,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/naga_barongsai.glb",
+      "glb_url": "../assets/pawns/naga_barongsai.glb",
+      "thumb_rel": "assets/avatars/av_30.png",
+      "thumb_url": "../assets/avatars/av_30.png",
+      "size_kb": 114.0,
+      "triangles": 4540,
+      "meshes": 1,
+      "materials": 8,
+      "bbox_raw": {
+        "w": 0.715,
+        "h": 1.35,
+        "d": 0.67,
+        "ymin": -0.0,
+        "ymax": 1.35
+      },
+      "bbox_effective": {
+        "w": 0.715,
+        "h": 1.35,
+        "d": 0.67,
+        "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    }
+  ],
+  "dlc": [
+    {
+      "id": "candi_nusantara",
+      "name": "Candi Nusantara",
+      "category": "ludo_board",
+      "desc": "Candi batu bertingkat menanjak dengan Stupa Besar di puncak & stupa kecil di markas",
+      "version": "1",
+      "size_kb": 2.0,
+      "source_file": "modes/ludo/boards/candi_nusantara.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "candy_lollipop",
+      "name": "Candy Lollipop",
+      "category": "ludo_board",
+      "desc": "Dunia permen manis glossy dengan lolipop raksasa berputar di puncak malam berbintang",
+      "version": "1",
+      "size_kb": 2.0,
+      "source_file": "modes/ludo/boards/candy_lollipop.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "copper_lab",
+      "name": "Copper Lab Arena",
+      "category": "ludo_board",
+      "desc": "Meja uji elektroda tembaga dengan pendaran plasma cyan",
+      "version": "1",
+      "size_kb": 1.9,
+      "source_file": "modes/ludo/boards/copper_lab.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "neon_nexus",
+      "name": "Neon Nexus",
+      "category": "ludo_board",
+      "desc": "Kota melayang futuristik di malam hari dengan lampu neon magenta & cyan",
+      "version": "1",
+      "size_kb": 2.1,
+      "source_file": "modes/ludo/boards/neon_nexus.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "royal_gold",
+      "name": "Royal Gold Palace",
+      "category": "ludo_board",
+      "desc": "Istana juara emas 24K dan neon ungu-biru megah",
+      "version": "1",
+      "size_kb": 1.9,
+      "source_file": "modes/ludo/boards/royal_gold.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "rumah_adat",
+      "name": "Rumah Adat Nusantara",
+      "category": "ludo_board",
+      "desc": "Pendopo kayu jati ukir & atap gonjong megah bernuansa malam berbintang",
+      "version": "1",
+      "size_kb": 1.9,
+      "source_file": "modes/ludo/boards/rumah_adat.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "sky_island",
+      "name": "Cyber Sky Island",
+      "category": "ludo_board",
+      "desc": "Panggung langit futuristik dengan menara 3D Ludo",
+      "version": "1",
+      "size_kb": 1.9,
+      "source_file": "modes/ludo/boards/sky_island.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    }
+  ],
+  "avatars": [
+    {
+      "filename": "av_01.png",
+      "rel_path": "assets/avatars/av_01.png",
+      "url": "../assets/avatars/av_01.png",
+      "size_kb": 23.3,
+      "used_by": [
+        "raja_dadu"
+      ]
+    },
+    {
+      "filename": "av_02.png",
+      "rel_path": "assets/avatars/av_02.png",
+      "url": "../assets/avatars/av_02.png",
+      "size_kb": 24.8,
+      "used_by": [
+        "ksatria_merah"
+      ]
+    },
+    {
+      "filename": "av_03.png",
+      "rel_path": "assets/avatars/av_03.png",
+      "url": "../assets/avatars/av_03.png",
+      "size_kb": 22.3,
+      "used_by": [
+        "ninja_hijau"
+      ]
+    },
+    {
+      "filename": "av_04.png",
+      "rel_path": "assets/avatars/av_04.png",
+      "url": "../assets/avatars/av_04.png",
+      "size_kb": 28.4,
+      "used_by": [
+        "classic_buddy",
+        "kapten_biru"
+      ]
+    },
+    {
+      "filename": "av_05.png",
+      "rel_path": "assets/avatars/av_05.png",
+      "url": "../assets/avatars/av_05.png",
+      "size_kb": 24.2,
+      "used_by": [
+        "bintang_kuning"
+      ]
+    },
+    {
+      "filename": "av_06.png",
+      "rel_path": "assets/avatars/av_06.png",
+      "url": "../assets/avatars/av_06.png",
+      "size_kb": 28.3,
+      "used_by": [
+        "penyihir_dadu"
+      ]
+    },
+    {
+      "filename": "av_07.png",
+      "rel_path": "assets/avatars/av_07.png",
+      "url": "../assets/avatars/av_07.png",
+      "size_kb": 23.1,
+      "used_by": [
+        "karakter"
+      ]
+    },
+    {
+      "filename": "av_08.png",
+      "rel_path": "assets/avatars/av_08.png",
+      "url": "../assets/avatars/av_08.png",
+      "size_kb": 34.3,
+      "used_by": []
+    },
+    {
+      "filename": "av_09.png",
+      "rel_path": "assets/avatars/av_09.png",
+      "url": "../assets/avatars/av_09.png",
+      "size_kb": 26.8,
+      "used_by": []
+    },
+    {
+      "filename": "av_10.png",
+      "rel_path": "assets/avatars/av_10.png",
+      "url": "../assets/avatars/av_10.png",
+      "size_kb": 29.7,
+      "used_by": [
+        "pion_mecha"
+      ]
+    },
+    {
+      "filename": "av_11.png",
+      "rel_path": "assets/avatars/av_11.png",
+      "url": "../assets/avatars/av_11.png",
+      "size_kb": 26.3,
+      "used_by": [
+        "garuda_emas"
+      ]
+    },
+    {
+      "filename": "av_12.png",
+      "rel_path": "assets/avatars/av_12.png",
+      "url": "../assets/avatars/av_12.png",
+      "size_kb": 36.5,
+      "used_by": [
+        "samurai_api",
+        "gatotkaca_cyber"
+      ]
+    },
+    {
+      "filename": "av_13.png",
+      "rel_path": "assets/avatars/av_13.png",
+      "url": "../assets/avatars/av_13.png",
+      "size_kb": 39.9,
+      "used_by": [
+        "barong_neon"
+      ]
+    },
+    {
+      "filename": "av_14.png",
+      "rel_path": "assets/avatars/av_14.png",
+      "url": "../assets/avatars/av_14.png",
+      "size_kb": 27.1,
+      "used_by": [
+        "ratu_mahkota"
+      ]
+    },
+    {
+      "filename": "av_15.png",
+      "rel_path": "assets/avatars/av_15.png",
+      "url": "../assets/avatars/av_15.png",
+      "size_kb": 30.8,
+      "used_by": [
+        "buddy_barong",
+        "arjuna_panah"
+      ]
+    },
+    {
+      "filename": "av_16.png",
+      "rel_path": "assets/avatars/av_16.png",
+      "url": "../assets/avatars/av_16.png",
+      "size_kb": 30.7,
+      "used_by": [
+        "ondel_mini",
+        "buddy_celengan",
+        "bima_gada"
+      ]
+    },
+    {
+      "filename": "av_17.png",
+      "rel_path": "assets/avatars/av_17.png",
+      "url": "../assets/avatars/av_17.png",
+      "size_kb": 28.1,
+      "used_by": [
+        "buddy_salju",
+        "patih_gajah"
+      ]
+    },
+    {
+      "filename": "av_18.png",
+      "rel_path": "assets/avatars/av_18.png",
+      "url": "../assets/avatars/av_18.png",
+      "size_kb": 31.9,
+      "used_by": [
+        "astronot_ludo",
+        "rangda_api"
+      ]
+    },
+    {
+      "filename": "av_19.png",
+      "rel_path": "assets/avatars/av_19.png",
+      "url": "../assets/avatars/av_19.png",
+      "size_kb": 28.9,
+      "used_by": [
+        "reog_singa"
+      ]
+    },
+    {
+      "filename": "av_20.png",
+      "rel_path": "assets/avatars/av_20.png",
+      "url": "../assets/avatars/av_20.png",
+      "size_kb": 28.4,
+      "used_by": [
+        "cyber_dj"
+      ]
+    },
+    {
+      "filename": "av_21.png",
+      "rel_path": "assets/avatars/av_21.png",
+      "url": "../assets/avatars/av_21.png",
+      "size_kb": 37.4,
+      "used_by": []
+    },
+    {
+      "filename": "av_22.png",
+      "rel_path": "assets/avatars/av_22.png",
+      "url": "../assets/avatars/av_22.png",
+      "size_kb": 36.0,
+      "used_by": [
+        "valkyrie_neon"
+      ]
+    },
+    {
+      "filename": "av_23.png",
+      "rel_path": "assets/avatars/av_23.png",
+      "url": "../assets/avatars/av_23.png",
+      "size_kb": 33.8,
+      "used_by": []
+    },
+    {
+      "filename": "av_24.png",
+      "rel_path": "assets/avatars/av_24.png",
+      "url": "../assets/avatars/av_24.png",
+      "size_kb": 33.4,
+      "used_by": [
+        "time_mage"
+      ]
+    },
+    {
+      "filename": "av_25.png",
+      "rel_path": "assets/avatars/av_25.png",
+      "url": "../assets/avatars/av_25.png",
+      "size_kb": 25.1,
+      "used_by": [
+        "frost_king"
+      ]
+    },
+    {
+      "filename": "av_26.png",
+      "rel_path": "assets/avatars/av_26.png",
+      "url": "../assets/avatars/av_26.png",
+      "size_kb": 37.6,
+      "used_by": []
+    },
+    {
+      "filename": "av_27.png",
+      "rel_path": "assets/avatars/av_27.png",
+      "url": "../assets/avatars/av_27.png",
+      "size_kb": 35.1,
+      "used_by": [
+        "kitsune_cyber",
+        "pirate_gold"
+      ]
+    },
+    {
+      "filename": "av_28.png",
+      "rel_path": "assets/avatars/av_28.png",
+      "url": "../assets/avatars/av_28.png",
+      "size_kb": 35.8,
+      "used_by": [
+        "kucing_hoki"
+      ]
+    },
+    {
+      "filename": "av_29.png",
+      "rel_path": "assets/avatars/av_29.png",
+      "url": "../assets/avatars/av_29.png",
+      "size_kb": 24.9,
+      "used_by": [
+        "komodo_ksatria"
+      ]
+    },
+    {
+      "filename": "av_30.png",
+      "rel_path": "assets/avatars/av_30.png",
+      "url": "../assets/avatars/av_30.png",
+      "size_kb": 40.2,
+      "used_by": [
+        "naga_barongsai"
+      ]
+    },
+    {
+      "filename": "av_31.png",
+      "rel_path": "assets/avatars/av_31.png",
+      "url": "../assets/avatars/av_31.png",
+      "size_kb": 29.4,
+      "used_by": []
+    },
+    {
+      "filename": "av_32.png",
+      "rel_path": "assets/avatars/av_32.png",
+      "url": "../assets/avatars/av_32.png",
+      "size_kb": 39.4,
+      "used_by": []
+    },
+    {
+      "filename": "av_33.png",
+      "rel_path": "assets/avatars/av_33.png",
+      "url": "../assets/avatars/av_33.png",
+      "size_kb": 36.9,
+      "used_by": []
+    },
+    {
+      "filename": "av_34.png",
+      "rel_path": "assets/avatars/av_34.png",
+      "url": "../assets/avatars/av_34.png",
+      "size_kb": 27.8,
+      "used_by": []
+    },
+    {
+      "filename": "av_35.png",
+      "rel_path": "assets/avatars/av_35.png",
+      "url": "../assets/avatars/av_35.png",
+      "size_kb": 26.3,
+      "used_by": []
+    },
+    {
+      "filename": "av_36.png",
+      "rel_path": "assets/avatars/av_36.png",
+      "url": "../assets/avatars/av_36.png",
+      "size_kb": 32.1,
+      "used_by": []
+    },
+    {
+      "filename": "av_37.png",
+      "rel_path": "assets/avatars/av_37.png",
+      "url": "../assets/avatars/av_37.png",
+      "size_kb": 31.0,
+      "used_by": []
+    },
+    {
+      "filename": "av_38.png",
+      "rel_path": "assets/avatars/av_38.png",
+      "url": "../assets/avatars/av_38.png",
+      "size_kb": 34.7,
+      "used_by": []
+    },
+    {
+      "filename": "av_39.png",
+      "rel_path": "assets/avatars/av_39.png",
+      "url": "../assets/avatars/av_39.png",
+      "size_kb": 39.8,
+      "used_by": []
+    },
+    {
+      "filename": "av_40.png",
+      "rel_path": "assets/avatars/av_40.png",
+      "url": "../assets/avatars/av_40.png",
+      "size_kb": 28.7,
+      "used_by": [
+        "panda_cyber"
+      ]
+    },
+    {
+      "filename": "av_41.png",
+      "rel_path": "assets/avatars/av_41.png",
+      "url": "../assets/avatars/av_41.png",
+      "size_kb": 31.4,
+      "used_by": []
+    },
+    {
+      "filename": "av_42.png",
+      "rel_path": "assets/avatars/av_42.png",
+      "url": "../assets/avatars/av_42.png",
+      "size_kb": 29.9,
+      "used_by": []
+    },
+    {
+      "filename": "av_43.png",
+      "rel_path": "assets/avatars/av_43.png",
+      "url": "../assets/avatars/av_43.png",
+      "size_kb": 45.9,
+      "used_by": [
+        "naga_kosmik"
+      ]
+    },
+    {
+      "filename": "av_44.png",
+      "rel_path": "assets/avatars/av_44.png",
+      "url": "../assets/avatars/av_44.png",
+      "size_kb": 36.9,
+      "used_by": []
+    },
+    {
+      "filename": "av_45.png",
+      "rel_path": "assets/avatars/av_45.png",
+      "url": "../assets/avatars/av_45.png",
+      "size_kb": 33.1,
+      "used_by": []
+    },
+    {
+      "filename": "av_46.png",
+      "rel_path": "assets/avatars/av_46.png",
+      "url": "../assets/avatars/av_46.png",
+      "size_kb": 34.7,
+      "used_by": []
+    },
+    {
+      "filename": "av_47.png",
+      "rel_path": "assets/avatars/av_47.png",
+      "url": "../assets/avatars/av_47.png",
+      "size_kb": 40.7,
+      "used_by": []
+    },
+    {
+      "filename": "av_48.png",
+      "rel_path": "assets/avatars/av_48.png",
+      "url": "../assets/avatars/av_48.png",
+      "size_kb": 38.4,
+      "used_by": [
+        "malaikat_langit"
+      ]
+    },
+    {
+      "filename": "av_49.png",
+      "rel_path": "assets/avatars/av_49.png",
+      "url": "../assets/avatars/av_49.png",
+      "size_kb": 28.2,
+      "used_by": []
+    },
+    {
+      "filename": "av_50.png",
+      "rel_path": "assets/avatars/av_50.png",
+      "url": "../assets/avatars/av_50.png",
+      "size_kb": 44.7,
+      "used_by": []
+    }
+  ]
+}

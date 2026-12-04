@@ -1,0 +1,84 @@
+export function register(studio) {
+  studio.registerTab({
+    id: "dlc",
+    label: "DLC & Audit",
+    mount(leftEl, rightEl) {
+      const manifest = studio.manifest || { summary: {}, dlc: [], avatars: [], pawns: [] };
+      const s = manifest.summary || {};
+      const dlcs = manifest.dlc || [];
+      const avatars = manifest.avatars || [];
+
+      leftEl.innerHTML = `
+        <div class="card">
+          <h3>Katalog DLC &amp; Board (${dlcs.length})</h3>
+          <div id="dlc-list" class="pawn-list"></div>
+        </div>
+        <div class="card">
+          <h3>Galeri Avatar (${avatars.length})</h3>
+          <div id="avatar-grid" class="avatar-grid"></div>
+        </div>
+      `;
+
+      const dlcList = leftEl.querySelector("#dlc-list");
+      if (dlcs.length === 0) {
+        dlcList.innerHTML = `<div class="pawn-sub">Belum ada manifest DLC terdeteksi. Jalankan <code>python3 tools/export_studio_manifest.py</code> di root repo 3d-ludo.</div>`;
+      } else {
+        dlcs.forEach((d) => {
+          const row = document.createElement("div");
+          row.className = "pawn-item";
+          row.style.gridTemplateColumns = "1fr auto";
+          row.innerHTML = `
+            <div>
+              <div class="pawn-name">${d.name}</div>
+              <div class="pawn-sub">${d.category} • ${d.source_file}</div>
+            </div>
+            <span class="badge badge-RARE">${d.status}</span>
+          `;
+          if (d.glb_url) {
+            row.addEventListener("click", async () => {
+              try {
+                const { root, metrics } = await studio.io.loadGLBFromURL(d.glb_url);
+                studio.engine.setActiveRoot(root, { id: d.id, name: d.name, source: "dlc", metrics });
+              } catch (err) {
+                studio.toast(`Gagal preview DLC: ${err.message || err}`);
+              }
+            });
+          }
+          dlcList.appendChild(row);
+        });
+      }
+
+      const avGrid = leftEl.querySelector("#avatar-grid");
+      avatars.forEach((av) => {
+        const tile = document.createElement("div");
+        tile.className = "avatar-tile";
+        tile.title = av.used_by.length ? `Dipakai oleh: ${av.used_by.join(", ")}` : "Belum dipakai pion";
+        tile.innerHTML = `
+          <img src="${av.url}" alt="${av.filename}" loading="lazy" />
+          <span>${av.filename.replace(".png", "")} (${av.used_by.length})</span>
+        `;
+        avGrid.appendChild(tile);
+      });
+
+      const unreg = s.unregistered_glbs || [];
+      rightEl.innerHTML = `
+        <div class="card">
+          <h3>Dashboard Kesehatan Aset</h3>
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">Total Pion</div><div class="metric-val">${s.total_pawns ?? 0}</div></div>
+            <div class="metric-box"><div class="metric-label">Total .GLB Disk</div><div class="metric-val">${s.total_glbs_on_disk ?? 0}</div></div>
+            <div class="metric-box"><div class="metric-label">Ukuran Total</div><div class="metric-val">${s.total_glb_mb ?? 0} MB</div></div>
+            <div class="metric-box"><div class="metric-label">Status QA</div><div class="metric-val">${s.qa_ok ?? 0} OK / ${s.qa_warn ?? 0} WARN</div></div>
+            <div class="metric-box"><div class="metric-label">Pion Teringan</div><div class="metric-val">${s.lightest_pawn || "-"}</div></div>
+            <div class="metric-box"><div class="metric-label">Pion Terberat</div><div class="metric-val">${s.heaviest_pawn || "-"}</div></div>
+          </div>
+          ${
+            unreg.length
+              ? `<div class="pawn-sub" style="color:var(--warn)">⚠ ${unreg.length} file .glb belum terdaftar di PawnCatalog.gd:<br>${unreg.join("<br>")}</div>`
+              : `<div class="pawn-sub" style="color:var(--ok)">✓ Semua file .glb sinkron dengan PawnCatalog.gd</div>`
+          }
+        </div>
+      `;
+    },
+  });
+}

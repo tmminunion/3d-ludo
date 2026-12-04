@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Ludo Studio — Asset QA &amp; Material Editor</title>
+  <link rel="stylesheet" href="css/studio.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">3D</span>
+      <div>
+        <h1>3D Ludo Studio</h1>
+        <span id="studio-status" class="status-pill">Memuat manifest...</span>
+      </div>
+    </div>
+
+    <nav id="tab-bar" class="tab-bar" aria-label="Studio Modules"></nav>
+
+    <div class="topbar-actions">
+      <label class="btn btn-secondary" title="Import file .glb hasil export Blender">
+        + Import .GLB
+        <input id="glb-file-input" type="file" accept=".glb,.gltf" hidden />
+      </label>
+      <button id="btn-export-glb" class="btn btn-primary" type="button" title="Export model aktif ke .glb">
+        Export .GLB
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside id="left-panel" class="panel panel-left"></aside>
+
+    <section class="viewport-wrap" id="drop-zone">
+      <div id="viewport-canvas" class="viewport-canvas"></div>
+
+      <div id="drop-overlay" class="drop-overlay hidden">
+        <div class="drop-box">Lepas file <strong>.glb</strong> dari Blender di sini</div>
+      </div>
+
+      <div class="hud-top-left">
+        <span id="active-model-title" class="hud-title">Belum ada model</span>
+        <span id="active-model-meta" class="hud-sub">Pilih karakter di kiri atau drag-drop .glb</span>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-group">
+          <button id="toggle-ruler" class="chip active" type="button">Penggaris 1.35</button>
+          <button id="toggle-bbox" class="chip" type="button">Bounding Box</button>
+          <button id="toggle-wire" class="chip" type="button">Wireframe</button>
+          <button id="toggle-rotate" class="chip active" type="button">Auto-Rotate</button>
+          <button id="btn-reset-cam" class="chip" type="button">Reset Kamera</button>
+        </div>
+        <div class="hud-group team-swatches" title="Simulasi warna basecamp tim">
+          <button class="swatch active" data-team="neutral" style="--sw:#475569" title="Netral"></button>
+          <button class="swatch" data-team="red" style="--sw:#dc4c4c" title="Merah"></button>
+          <button class="swatch" data-team="blue" style="--sw:#3b82d6" title="Biru"></button>
+          <button class="swatch" data-team="green" style="--sw:#38a169" title="Hijau"></button>
+          <button class="swatch" data-team="yellow" style="--sw:#d9a426" title="Kuning"></button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="right-panel" class="panel panel-right"></aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
