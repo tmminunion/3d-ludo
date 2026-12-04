@@ -1263,37 +1263,47 @@ class AvatarCardTile extends Button:
 		clip.add_theme_stylebox_override("panel", clip_sb)
 		add_child(clip)
 
+		# Wrapper Control biasa di dalam PanelContainer agar anchor/offset anak tidak ditimpa penuh oleh Container
+		var layer := Control.new()
+		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(layer)
+
+		# Foto avatar tampil cerah & penuh di area atas (bebas dari scrim & teks)
 		var tex := TextureRect.new()
 		tex.texture = AvatarCatalog.load_avatar(aid)
 		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tex.offset_bottom = -34
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not unlocked:
-			tex.modulate = Color(0.28, 0.34, 0.46, 0.78)
-		clip.add_child(tex)
+			tex.modulate = Color(0.32, 0.38, 0.50, 0.82)
+		layer.add_child(tex)
 
-		# Scrim gelap bagian bawah agar nama & bintang selalu terbaca tajam
+		# Strip footer gelap khusus di bagian bawah untuk judul & bintang rarity
 		var scrim := ColorRect.new()
 		scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		scrim.offset_top = -42
-		scrim.color = Color(0.02, 0.05, 0.12, 0.84)
+		scrim.offset_top = -34
+		scrim.offset_bottom = 0
+		scrim.color = Color(0.03, 0.07, 0.16, 0.94)
 		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip.add_child(scrim)
+		layer.add_child(scrim)
 
-		# Overlay gembok bila terkunci
+		# Overlay gembok bila terkunci (hanya menutupi area foto)
 		if not unlocked:
 			var veil := ColorRect.new()
 			veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			veil.color = Color(0.02, 0.04, 0.10, 0.42)
+			veil.offset_bottom = -34
+			veil.color = Color(0.02, 0.04, 0.10, 0.36)
 			veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			clip.add_child(veil)
+			layer.add_child(veil)
 
 			var lock_cc := CenterContainer.new()
 			lock_cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			lock_cc.offset_bottom = -24
+			lock_cc.offset_bottom = -34
 			lock_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			clip.add_child(lock_cc)
+			layer.add_child(lock_cc)
 
 			var lvb := VBoxContainer.new()
 			lvb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1322,17 +1332,18 @@ class AvatarCardTile extends Button:
 			tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tag_pn.add_child(tag_lbl)
 
-		# Nama avatar di bagian bawah
-		var nl := UiTheme.label(aname.to_upper(), 10, Color(0.96, 0.99, 1.0) if unlocked else Color(0.64, 0.72, 0.84), 3)
+		# Nama avatar rapi di bagian bawah (tepat di atas bintang rarity)
+		var nl := UiTheme.label(aname.to_upper(), 10, Color(0.98, 0.99, 1.0) if unlocked else Color(0.68, 0.76, 0.88), 3)
 		nl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		nl.offset_left = 5
-		nl.offset_right = -5
-		nl.offset_top = -34
-		nl.offset_bottom = -17
+		nl.offset_left = 4
+		nl.offset_right = -4
+		nl.offset_top = -33
+		nl.offset_bottom = -15
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip.add_child(nl)
+		layer.add_child(nl)
 
 		var stars: int = 1
 		if rar == "RARE":
