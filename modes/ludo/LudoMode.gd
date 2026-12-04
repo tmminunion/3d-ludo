@@ -2615,18 +2615,18 @@ func _process(delta: float) -> void:
 			var is_turn_yard: bool = (int(ti_k) == active_t)
 			if rim_m != null:
 				if is_turn_yard:
-					rim_m.emission = tc.lightened(0.48)
-					rim_m.emission_energy_multiplier = lerpf(1.35, 2.75, neon_pulse)
+					rim_m.emission = tc.lightened(0.32)
+					rim_m.emission_energy_multiplier = lerpf(0.28, 0.62, neon_pulse)
 				else:
-					rim_m.emission = Color(0.95, 0.97, 1.0)
-					rim_m.emission_energy_multiplier = 0.08
+					rim_m.emission = Color(0.90, 0.92, 0.96)
+					rim_m.emission_energy_multiplier = 0.02
 			if flr_m != null:
 				if is_turn_yard:
-					flr_m.emission = tc.lightened(0.25)
-					flr_m.emission_energy_multiplier = lerpf(0.30, 0.76, neon_pulse)
+					flr_m.emission = tc.lightened(0.14)
+					flr_m.emission_energy_multiplier = lerpf(0.05, 0.16, neon_pulse)
 				else:
-					flr_m.emission = tc.darkened(0.06)
-					flr_m.emission_energy_multiplier = 0.04
+					flr_m.emission = tc.darkened(0.10)
+					flr_m.emission_energy_multiplier = 0.0
 
 	# Timer 10 detik pada tombol ROLL saat giliran pemain manual — lewat 10 detik otomatis kocok dadu (otoritatif di Host)
 	if _roll_countdown_active and _phase == "wait_roll" and not _players.is_empty():

@@ -1297,11 +1297,14 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		ybm.size = Vector3(TILE_STEP * 5.82, yard_h, TILE_STEP * 5.82)
 		ymi.mesh = ybm
 		ymi.position = y_pos
-		ymi.material_override = _create_tile_mat(tile_style, tc, tc.lightened(0.32), 0.36, 0.12)
+		var yard_outer_mat: StandardMaterial3D = _create_tile_mat(tile_style, tc, tc.lightened(0.22), 0.84, 0.0)
+		yard_outer_mat.metallic_specular = 0.14
+		ymi.material_override = yard_outer_mat
 		root.add_child(ymi)
 
-		# Bingkai putih bersih di puncak podium markas (menyala neon saat giliran tim)
-		var rim_mat := _mat(Color(0.95, 0.97, 1.0), 0.24, 0.05, 0.08)
+		# Bingkai putih matte lembut di puncak podium markas (berpendar halus saat giliran tim)
+		var rim_mat := _mat(Color(0.90, 0.92, 0.96), 0.80, 0.0, 0.02)
+		rim_mat.metallic_specular = 0.14
 		var rim_mi := MeshInstance3D.new()
 		var rim_bm := BoxMesh.new()
 		rim_bm.size = Vector3(TILE_STEP * 4.92, 0.05, TILE_STEP * 4.92)
@@ -1310,8 +1313,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		rim_mi.material_override = rim_mat
 		root.add_child(rim_mi)
 
-		# Panel dalam podium glossy-satin (berpendar neon lembut saat giliran tim)
-		var floor_mat := _mat(tc.darkened(0.06), 0.26, 0.06, 0.04)
+		# Panel dalam podium soft-matte (anti-silau, tetap lembut & kontras dengan pion/dadu)
+		var floor_mat := _mat(tc.darkened(0.10), 0.88, 0.0, 0.0)
+		floor_mat.metallic_specular = 0.10
+		floor_mat.emission_enabled = true
+		floor_mat.emission = tc.darkened(0.10)
+		floor_mat.emission_energy_multiplier = 0.0
 		var imi := MeshInstance3D.new()
 		var ibm := BoxMesh.new()
 		ibm.size = Vector3(TILE_STEP * 4.56, 0.06, TILE_STEP * 4.56)
@@ -1322,6 +1329,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		yard_neons[ti] = {"rim_mat": rim_mat, "floor_mat": floor_mat, "color": tc}
 
 		# 4 soket pion di 4 sudut luar podium agar tengah markas bersih & lega untuk arena jatuh dadu
+		var sock_mat := _mat(tc.darkened(0.40), 0.86, 0.0, 0.0)
+		sock_mat.metallic_specular = 0.10
 		for spi in range(4):
 			var smi := MeshInstance3D.new()
 			var scm := CylinderMesh.new()
@@ -1332,10 +1341,10 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			smi.mesh = scm
 			var spos: Vector3 = yard_slot_world(ti, spi, tile_h, yard_elev)
 			smi.position = Vector3(spos.x, yard_h + 0.04, spos.z)
-			smi.material_override = _mat(tc.darkened(0.42), 0.50, 0.14, 0.0)
+			smi.material_override = sock_mat
 			root.add_child(smi)
 
-		# Arena jatuh dadu di tengah markas (pad melingkar halus + cincin neon tipis)
+		# Arena jatuh dadu di tengah markas (pad soft-felt matte + cincin tipis lembut)
 		var dpad := MeshInstance3D.new()
 		var dpcm := CylinderMesh.new()
 		dpcm.top_radius = 1.04
@@ -1344,7 +1353,9 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		dpcm.radial_segments = 28
 		dpad.mesh = dpcm
 		dpad.position = Vector3(y_pos.x, yard_h + 0.056, y_pos.z)
-		dpad.material_override = _mat(tc.darkened(0.24), 0.34, 0.10, 0.06)
+		var dpad_mat := _mat(tc.darkened(0.26), 0.92, 0.0, 0.0)
+		dpad_mat.metallic_specular = 0.08
+		dpad.material_override = dpad_mat
 		root.add_child(dpad)
 
 		var dring := MeshInstance3D.new()
@@ -1355,7 +1366,9 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		drtm.ring_segments = 8
 		dring.mesh = drtm
 		dring.position = Vector3(y_pos.x, yard_h + 0.062, y_pos.z)
-		dring.material_override = _mat(tc.lightened(0.45), 0.22, 0.18, 0.35)
+		var dring_mat := _mat(tc.lightened(0.32), 0.72, 0.04, 0.14)
+		dring_mat.metallic_specular = 0.16
+		dring.material_override = dring_mat
 		root.add_child(dring)
 
 		# Tangga 3 anak tangga turun dari podium markas menuju petak START
@@ -1368,7 +1381,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				1: step_dir = Vector3(1.0, 0.0, 0.0)
 				2: step_dir = Vector3(0.0, 0.0, 1.0)
 				3: step_dir = Vector3(-1.0, 0.0, 0.0)
-			var stair_mat := _mat(tc.lightened(0.18), 0.38, 0.14)
+			var stair_mat := _mat(tc.lightened(0.14), 0.82, 0.0)
+			stair_mat.metallic_specular = 0.12
 			for si in range(3):
 				var frac: float = float(si + 1) / 3.0
 				var sh: float = tile_h + yard_elev * frac
