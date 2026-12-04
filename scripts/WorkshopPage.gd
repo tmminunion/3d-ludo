@@ -12,6 +12,7 @@ const ACCENT: Color = Color(0.20, 0.92, 0.72)
 const GOLD: Color = Color(1.0, 0.82, 0.20)
 
 signal back_requested
+signal pawn_gallery_requested
 
 var _active_cat: String = "all" # "all" | "ludo_dlc" | "cosmetics"
 var _page_idx: int = 0
@@ -116,6 +117,14 @@ func _build_ui() -> void:
 		top_ctl.add_child(b)
 		_cat_btns[cid] = b
 	_refresh_tabs()
+
+	var pawn_btn := Button.new()
+	pawn_btn.text = "GALERI PION 3D"
+	pawn_btn.focus_mode = Control.FOCUS_NONE
+	pawn_btn.custom_minimum_size = Vector2(158, 40)
+	LobbyKit.style_segment(pawn_btn, true, GOLD)
+	pawn_btn.pressed.connect(func(): pawn_gallery_requested.emit())
+	top_ctl.add_child(pawn_btn)
 
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,0 +1,284 @@
+extends RefCounted
+# PawnCatalog.gd — Katalog Karakter Pion 3D (.glb) Hybrid: Core Bawaan + Global DLC (kind="pawn").
+# Memuat res://assets/pawns/*.glb & user://dlc/pawns/*.glb secara dinamis via GLTFDocument + cache.
+
+const DEFAULT_PAWN_ID: String = "classic_buddy"
+
+const CORE_PAWNS: Array = [
+	{
+		"id": "classic_buddy",
+		"name": "Buddy Klasik",
+		"desc": "Pion 3D klasik bawaan dengan gaya ikonik 3D Ludo.",
+		"rarity": "COMMON",
+		"source": "core",
+		"glb_path": "res://assets/models/buddy.glb",
+		"thumb_path": "res://assets/avatars/av_04.png",
+		"scale": 0.66,
+		"rot_y": PI,
+		"is_buddy": true,
+	},
+	{
+		"id": "raja_dadu",
+		"name": "Raja Dadu",
+		"desc": "Pion kerajaan bermahkota emas dengan dadu neon biru.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/raja_dadu.glb",
+		"thumb_path": "res://assets/avatars/av_01.png",
+		"scale": 0.96,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "ksatria_merah",
+		"name": "Ksatria Cyber",
+		"desc": "Pion ksatria berhelm futuristik dengan visor neon cyan.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/ksatria_merah.glb",
+		"thumb_path": "res://assets/avatars/av_02.png",
+		"scale": 0.96,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "ninja_hijau",
+		"name": "Ninja Bintang",
+		"desc": "Pion shinobi lincah berikat kepala & lencana bintang emas.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/ninja_hijau.glb",
+		"thumb_path": "res://assets/avatars/av_03.png",
+		"scale": 0.98,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "penyihir_dadu",
+		"name": "Penyihir Dadu",
+		"desc": "Pion penyihir bertopi neon dengan dadu melayang.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/penyihir_dadu.glb",
+		"thumb_path": "res://assets/avatars/av_06.png",
+		"scale": 0.92,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "pion_mecha",
+		"name": "Pion Mecha",
+		"desc": "Pion robot futuristik berlapis putih mutiara & antena LED.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/pion_mecha.glb",
+		"thumb_path": "res://assets/avatars/av_10.png",
+		"scale": 0.96,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+]
+
+static var _packed_cache: Dictionary = {}   # path -> PackedScene
+static var _thumb_cache: Dictionary = {}    # path -> Texture2D
+
+static func _get_dlc_manager() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("DlcManager")
+	return null
+
+static func all_pawns() -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for c in CORE_PAWNS:
+		var d: Dictionary = (c as Dictionary).duplicate(true)
+		d["installed"] = true
+		d["unlock_type"] = "free"
+		d["unlock_cost"] = 0
+		d["unlock_hint"] = ""
+		out.append(d)
+		seen[String(d["id"])] = true
+
+	var dlc: Node = _get_dlc_manager()
+	if dlc != null:
+		var catalog: Array = dlc.get_packages() if dlc.has_method("get_packages") else []
+		for item in catalog:
+			if not (item is Dictionary):
+				continue
+			var pk: Dictionary = item as Dictionary
+			if String(pk.get("kind", "")).strip_edges().to_lower() != "pawn":
+				continue
+			var pid: String = String(pk.get("id", "")).strip_edges()
+			if pid == "" or seen.has(pid):
+				continue
+			var inst_path: String = dlc.get_installed_path(pid) if dlc.has_method("get_installed_path") else ""
+			var is_inst: bool = (inst_path != "" and FileAccess.file_exists(inst_path))
+			var th_path: String = dlc.get_thumb_path(pid) if dlc.has_method("get_thumb_path") else ""
+			var utype: String = String(pk.get("unlock_type", "free")).strip_edges().to_lower()
+			var ucost: int = int(pk.get("unlock_cost", 0))
+			var rar: String = "LEGEND" if utype == "rank" else ("EPIC" if ucost > 0 else "RARE")
+			out.append({
+				"id": pid,
+				"name": String(pk.get("name", pid)),
+				"desc": String(pk.get("description", "Skin Pion 3D Global DLC.")),
+				"rarity": rar,
+				"source": "dlc",
+				"glb_path": inst_path,
+				"thumb_path": th_path,
+				"scale": 0.96,
+				"rot_y": 0.0,
+				"is_buddy": false,
+				"installed": is_inst,
+				"unlock_type": utype,
+				"unlock_cost": ucost,
+				"unlock_hint": String(pk.get("unlock_hint", "")),
+				"dlc_pkg": pk,
+			})
+			seen[pid] = true
+	return out
+
+static func find_pawn(pawn_id: String) -> Dictionary:
+	var target: String = pawn_id.strip_edges()
+	for p in all_pawns():
+		if String((p as Dictionary).get("id", "")) == target:
+			return p as Dictionary
+	return CORE_PAWNS[0]
+
+static func load_thumb(info: Dictionary) -> Texture2D:
+	var tp: String = String(info.get("thumb_path", "")).strip_edges()
+	if tp == "":
+		return null
+	if _thumb_cache.has(tp):
+		return _thumb_cache[tp]
+	if tp.begins_with("res://") and ResourceLoader.exists(tp):
+		var t := load(tp) as Texture2D
+		if t != null:
+			_thumb_cache[tp] = t
+			return t
+	elif FileAccess.file_exists(tp):
+		var img := Image.new()
+		if img.load(tp) == OK:
+			var it := ImageTexture.create_from_image(img)
+			_thumb_cache[tp] = it
+			return it
+	return null
+
+static func _load_glb_scene_node(glb_path: String) -> Node3D:
+	if glb_path == "":
+		return null
+	if glb_path.begins_with("res://"):
+		if not _packed_cache.has(glb_path):
+			if ResourceLoader.exists(glb_path):
+				var ps := load(glb_path) as PackedScene
+				if ps != null:
+					_packed_cache[glb_path] = ps
+		if _packed_cache.has(glb_path):
+			var inst: Node = (_packed_cache[glb_path] as PackedScene).instantiate()
+			if inst is Node3D:
+				return inst as Node3D
+		return null
+
+	# Runtime Global DLC .glb via GLTFDocument (cached as PackedScene)
+	if not _packed_cache.has(glb_path):
+		if not FileAccess.file_exists(glb_path):
+			return null
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		var abs_path: String = ProjectSettings.globalize_path(glb_path)
+		var err: int = doc.append_from_file(abs_path, state)
+		if err != OK:
+			push_error("PawnCatalog: gagal parse GLB %s (err=%d)" % [glb_path, err])
+			return null
+		var scene_root: Node = doc.generate_scene(state)
+		if scene_root == null:
+			return null
+		var packed := PackedScene.new()
+		_set_owner_recursive(scene_root, scene_root)
+		if packed.pack(scene_root) == OK:
+			_packed_cache[glb_path] = packed
+			scene_root.queue_free()
+		elif scene_root is Node3D:
+			return scene_root as Node3D
+		else:
+			scene_root.queue_free()
+			return null
+
+	if _packed_cache.has(glb_path):
+		var inst2: Node = (_packed_cache[glb_path] as PackedScene).instantiate()
+		if inst2 is Node3D:
+			return inst2 as Node3D
+	return null
+
+static func _set_owner_recursive(node: Node, owner_node: Node) -> void:
+	for ch in node.get_children():
+		ch.owner = owner_node
+		_set_owner_recursive(ch, owner_node)
+
+static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
+	var pawn_tcol: Color = team_col.lightened(0.26) if team_col.get_luminance() < 0.30 else team_col.lightened(0.08)
+	var pawn_pcol: Color = pawn_tcol.darkened(0.14)
+	var pawn_gcol: Color = pawn_tcol.lightened(0.42)
+	var found_team_slot: bool = false
+	var stack: Array = [root_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back() as Node
+		for ch in cur.get_children():
+			stack.append(ch)
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			for si in range(mi.mesh.get_surface_count()):
+				var mat: Material = mi.get_active_material(si)
+				if mat == null:
+					continue
+				var mname: String = mat.resource_name.to_lower()
+				if mname == "teamprimary" or mname == "team_primary":
+					var nm := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
+					nm.albedo_color = pawn_tcol
+					mi.set_surface_override_material(si, nm)
+					found_team_slot = true
+				elif mname == "teamaccent" or mname == "team_accent":
+					var nm2 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
+					nm2.albedo_color = pawn_pcol
+					mi.set_surface_override_material(si, nm2)
+					found_team_slot = true
+				elif mname == "teamglow" or mname == "team_glow":
+					var nm3 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
+					nm3.albedo_color = pawn_gcol
+					nm3.emission_enabled = true
+					nm3.emission = pawn_gcol
+					nm3.emission_energy_multiplier = 1.4
+					mi.set_surface_override_material(si, nm3)
+					found_team_slot = true
+	return found_team_slot
+
+static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
+	var info: Dictionary = find_pawn(pawn_id)
+	var glb_path: String = String(info.get("glb_path", ""))
+	var is_buddy: bool = bool(info.get("is_buddy", false))
+	var node: Node3D = _load_glb_scene_node(glb_path)
+	if node == null:
+		info = CORE_PAWNS[0]
+		is_buddy = true
+		node = _load_glb_scene_node(String(info["glb_path"]))
+	if node != null:
+		var sc: float = float(info.get("scale", 0.96))
+		node.scale = Vector3(sc, sc, sc)
+		node.rotation.y = float(info.get("rot_y", 0.0))
+		if not is_buddy:
+			apply_team_color_to_pawn(node, team_col)
+	return {"node": node, "is_buddy": is_buddy, "info": info}
+
+static func pick_ai_pawn_id(seed_idx: int, exclude_id: String = "") -> String:
+	var pool: Array = []
+	for p in all_pawns():
+		var d: Dictionary = p as Dictionary
+		if bool(d.get("installed", false)):
+			var pid: String = String(d.get("id", ""))
+			if pid != "" and pid != exclude_id:
+				pool.append(pid)
+	if pool.is_empty():
+		return DEFAULT_PAWN_ID
+	return String(pool[absi(seed_idx) % pool.size()])

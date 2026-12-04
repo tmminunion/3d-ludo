@@ -11,6 +11,7 @@ const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoBoardBuilder = preload("res://modes/ludo/LudoBoardBuilder.gd")
 const LudoSyncScript = preload("res://modes/ludo/LudoSync.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
 signal exit_requested
 signal restart_requested
@@ -834,8 +835,10 @@ func _setup_players_and_pawns() -> void:
 		var tc: Color = _team_colors[ti] as Color
 		var rc_cos: Node = get_node_or_null("/root/RankingClient")
 		var player_ld: Dictionary = rc_cos.get_equipped_cosmetics() if (not is_ai and rc_cos != null and rc_cos.has_method("get_equipped_cosmetics")) else {}
+		var my_pawn_id: String = PlayerProfile.pawn_id()
+		var team_pawn_id: String = my_pawn_id if (not is_ai) else PawnCatalog.pick_ai_pawn_id(ti + 1, my_pawn_id)
 		for pi in range(_pawns_per_player):
-			var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, player_ld, pi + 1)
+			var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, player_ld, pi + 1, team_pawn_id)
 			var pnode: Node3D = built_p["root"] as Node3D
 			var spawn_pos: Vector3 = LudoBoardBuilder.pawn_world_pos(ti, pi, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
 			pnode.position = spawn_pos

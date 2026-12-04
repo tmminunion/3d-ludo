@@ -10,6 +10,7 @@ const DEFAULT_NAME: String = "Cup Buddy"
 const DEFAULT_LEVEL: int = 1
 const DEFAULT_AVATAR: String = "av_01"
 const DEFAULT_FRAME: String = "cyan"
+const DEFAULT_PAWN: String = "classic_buddy"
 const MAX_NAME: int = 14
 
 const LOCAL_PREFIXES: Array = [
@@ -218,3 +219,15 @@ static func rank_points() -> int:
 	if rc != null and "rank_points" in rc:
 		return maxi(0, int(rc.get("rank_points")))
 	return 0
+
+static func pawn_id() -> String:
+	var v: String = String(_cfg().get_value("profile", "pawn_id", DEFAULT_PAWN)).strip_edges()
+	return v if v != "" else DEFAULT_PAWN
+
+static func set_pawn_id(pid: String) -> void:
+	var clean: String = pid.strip_edges()
+	if clean == "":
+		clean = DEFAULT_PAWN
+	var c := _cfg()
+	c.set_value("profile", "pawn_id", clean)
+	c.save(PATH)

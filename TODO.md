@@ -36,3 +36,34 @@
 ## Phase 4: Build CI, Deploy & Uji Perangkat (Pending)
 - [ ] Uji build APK via GitHub Actions (`1.0.0`, keystore baru `id.nufat.ludo3d`) dan kirim ke Telegram
 - [ ] Uji langsung di perangkat Android: Lobi Utama (geser kartu map, cek Profile/VP/RP/Rank/Misi/Shop) → Sub-Menu (warna, type game, dadu, bendera, Mabar) → Gameplay 3D Ludo
+---
+
+## Phase 5: Galeri Karakter Pion 3D (`.glb`) — Core & Global DLC (Done)
+
+### Target Arsitektur
+- **Core Skins (`res://assets/pawns/*.glb`):** 6 pion 3D stylized low-poly bawaan (`classic_buddy`, `raja_dadu`, `ksatria_merah`, `ninja_hijau`, `penyihir_dadu`, `pion_mecha`) yang langsung tersedia offline di APK.
+- **Global DLC Skins (`kind = "pawn"`, `user://dlc/pawns/<id>.glb`):** Skin pion tambahan diunduh dinamis dari backend `https://thecuptip.nufat.id/api/dlc` (termasuk model hasil Blender / Image-to-3D dari koleksi avatar HD) dengan `thumb_url`, `unlock_type` (`free`/`vp`/`coin`/`rank`), dan `target_games = "ludo3d"`.
+- **Standar Aset `.glb` Pion:** Pivot tepat di dasar `(0, 0, 0)`, tinggi ~`1.8` unit (menghadap `+Z`), target `< 4.000` tris & `< 300 KB` per file, mendukung material slot `TeamPrimary`/`TeamAccent` (plus cincin warna tim di kaki pion) agar 4 warna tim selalu jelas saat bermain.
+
+### Checklist Implementasi
+- [x] **5.1 Backend & MCP (`crate-buddies` & `mcp-coding-server`):**
+  - [x] Tambah `"pawn"` ke `VALID_KINDS` di `server/ranking-vercel/api/dlc.js` dan dropdown Admin Panel (`index.html`).
+  - [x] Tambah `"pawn"` ke dokumentasi/schema `adminpanel_upsert_dlc` di `mcp-coding-server` dan restart MCP.
+  - [x] Verifikasi endpoint live `GET /api/dlc?game=ludo3d` mengembalikan paket `kind = "pawn"`.
+- [x] **5.2 Aset Model 3D `.glb` Core (6 Pion Pertama):**
+  - [x] Buat generator skrip 3D low-poly (Python `trimesh`/Blender) untuk mengekspor 5 pion 3D baru (`raja_dadu.glb`, `ksatria_merah.glb`, `ninja_hijau.glb`, `penyihir_dadu.glb`, `pion_mecha.glb`) + pertahankan `buddy.glb` sebagai `classic_buddy`.
+  - [x] Validasi skala, pivot `y=0`, orientasi, ukuran file (`< 300 KB`), dan tampilan tekstur/warna tim.
+- [x] **5.3 Katalog & Loader Runtime (`PawnCatalog.gd` + `DlcManager.gd` + `PlayerProfile.gd`):**
+  - [x] Tambah folder `user://dlc/pawns` dan handler `kind == "pawn"` (`.glb` + thumbnail) di `scripts/DlcManager.gd` dengan validasi header biner `glTF`.
+  - [x] Buat `scripts/PawnCatalog.gd` yang menggabungkan daftar **Core** + **Global DLC**, serta loader `load_pawn_scene(pawn_id)` berbasis `GLTFDocument` + `GLTFState` dengan cache di memori dan fallback aman ke `buddy.glb`.
+  - [x] Tambah field persisten `equipped_pawn_id` (default `"classic_buddy"`) di `scripts/PlayerProfile.gd` (dan sinkronisasi profil/loadout ke `RankingClient.gd`).
+- [x] **5.4 Integrasi Gameplay & Mabar (`LudoBoardBuilder.gd`, `LudoMode.gd`, `MabarNet.gd`):**
+  - [x] Update `LudoBoardBuilder.create_pawn_mesh()` agar menerima `pawn_id`, meng-instantiate scene `.glb` dari `PawnCatalog`, menerapkan pewarnaan tim + cincin warna tim di dasar, dan menempelkan collider + `PawnCallout` secara konsisten.
+  - [x] Terapkan pion aktif pemain di `LudoMode.gd`, acak pion koleksi untuk lawan AI agar papan lebih variatif, dan kirim `pawn_id` lewat `MabarNet` untuk mode online.
+- [x] **5.5 UI Galeri Karakter Pion 3D (`WorkshopPage.gd` / `PawnGalleryPage.gd`):**
+  - [ ] Tambah tab/halaman **GALERI PION** (dapat diakses dari Lobby, Sub-Menu `LudoLobby`, dan `WorkshopPage`).
+  - [x] Tampilkan **Preview 3D Berputar (`SubViewport` + `Camera3D` + pencahayaan studio + switcher 4 warna tim)** untuk melihat pion `.glb` secara langsung sebelum dipasang/diunduh.
+  - [x] Tampilkan grid kartu karakter (filter `SEMUA` / `BAWAAN` / `DLC GLOBAL`) lengkap dengan badge (`TERPASANG`, `BAWAAN`, `UNDUH DLC`, `TERKUNCI RANK/VP`) dan aksi **PAKAI / UNDUH / BELI**.
+- [ ] **5.6 Pengujian & Rilis:**
+  - [ ] Uji `gdparse` semua script terkait + uji runtime unduh 1 contoh pion DLC global dari `https://thecuptip.nufat.id/api/dlc`.
+  - [ ] Uji performa FPS di Android (4 pemain × 4 pion = 16 pion di papan) serta build APK/AAB via GitHub Actions.

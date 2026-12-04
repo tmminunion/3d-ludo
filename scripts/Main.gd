@@ -14,6 +14,7 @@ const RankingPanelScript = preload("res://scripts/RankingPanel.gd")
 const MissionsPageScript = preload("res://scripts/MissionsPage.gd")
 const SeasonProgressPageScript = preload("res://scripts/SeasonProgressPage.gd")
 const WorkshopPageScript = preload("res://scripts/WorkshopPage.gd")
+const PawnGalleryPageScript = preload("res://scripts/PawnGalleryPage.gd")
 
 var _ui_layer: CanvasLayer = null
 var _main_lobby: Control = null
@@ -157,6 +158,17 @@ func _show_shop_page() -> void:
 	wp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(wp)
 	wp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	if wp.has_signal("pawn_gallery_requested"):
+		wp.connect("pawn_gallery_requested", Callable(self, "_show_pawn_gallery_page"))
+	call_deferred("_translate_ui")
+
+func _show_pawn_gallery_page() -> void:
+	_stop_mode()
+	_clear_ui()
+	var pg: Control = PawnGalleryPageScript.new()
+	pg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(pg)
+	pg.connect("back_requested", Callable(self, "_show_shop_page"))
 	call_deferred("_translate_ui")
 
 func _on_map_selected(board_id: String) -> void:

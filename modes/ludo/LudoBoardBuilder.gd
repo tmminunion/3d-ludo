@@ -4,6 +4,7 @@ extends RefCounted
 
 const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
 const TILE_STEP: float = 1.05
 const BOARD_ORIGIN_OFFSET: float = 7.0 # grid 0..14 berpusat di 7
@@ -1727,7 +1728,7 @@ static func _apply_buddy_team_mats(node: Node, tcol: Color, pcol: Color, gcol: C
 	for ch in node.get_children():
 		_apply_buddy_team_mats(ch, tcol, pcol, gcol)
 
-static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}, pawn_number: int = 1) -> Dictionary:
+static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}, pawn_number: int = 1, pawn_id: String = "") -> Dictionary:
 	var root := Node3D.new()
 
 	# Cincin sorotan (menyala saat Buddy bisa dipilih!)
@@ -1741,8 +1742,26 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 	ring.visible = false
 	root.add_child(ring)
 
-	# Model 3D Buddy resmi (res://assets/models/buddy.glb)
-	if BuddyModel != null:
+	var use_custom: bool = (pawn_id != "" and pawn_id != PawnCatalog.DEFAULT_PAWN_ID)
+	var spawned_custom: bool = false
+	if use_custom:
+		var custom_res: Dictionary = PawnCatalog.instantiate_pawn(pawn_id, team_col)
+		var cnode: Node3D = custom_res.get("node", null) as Node3D
+		if cnode != null and not bool(custom_res.get("is_buddy", false)):
+			root.add_child(cnode)
+			# Cincin identitas warna tim di dasar pion agar warna tim selalu jelas terbaca
+			var team_base := MeshInstance3D.new()
+			var tbm := TorusMesh.new()
+			tbm.inner_radius = 0.34
+			tbm.outer_radius = 0.42
+			team_base.mesh = tbm
+			team_base.position = Vector3(0.0, 0.03, 0.0)
+			team_base.material_override = _mat(team_col.lightened(0.18), 0.25, 0.25, 0.85)
+			root.add_child(team_base)
+			spawned_custom = true
+
+	# Model 3D Buddy resmi (res://assets/models/buddy.glb) sebagai default atau fallback
+	if not spawned_custom and BuddyModel != null:
 		var buddy_inst: Node3D = BuddyModel.instantiate() as Node3D
 		buddy_inst.scale = Vector3(0.66, 0.66, 0.66)
 		buddy_inst.rotation.y = PI
