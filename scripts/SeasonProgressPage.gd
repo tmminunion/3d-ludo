@@ -857,7 +857,6 @@ func refresh_all() -> void:
 
 func _select_major(idx: int) -> void:
 	_selected_major_idx = clampi(idx, 0, MAJOR_TIERS.size() - 1)
-	_refresh_account_card(lv_n)
 	_render_ladder_and_subs()
 
 func _render_state(reset_selection: bool) -> void:
@@ -932,6 +931,7 @@ func _render_state(reset_selection: bool) -> void:
 	if _stat_streak != null:
 		_stat_streak.text = "x%d" % b_streak
 
+	_refresh_account_card(lv_n)
 	_render_ladder_and_subs()
 
 func _render_ladder_and_subs() -> void:
