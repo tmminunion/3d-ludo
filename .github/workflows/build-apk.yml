@@ -67,7 +67,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Compute Version Metadata (1.0.0 tetap untuk dev, naik hanya saat push Play Store)
+      - name: Compute Version Metadata (ikuti project.godot, naik patch saat rilis Play Store)
         id: meta
         run: |
           IS_PLAY="false"
@@ -75,20 +75,29 @@ jobs:
             IS_PLAY="true"
           fi
 
+          CUR_NAME=$(sed -n 's/^config\/version="\([0-9.]*\)"/\1/p' project.godot | head -1)
+          CUR_CODE=$(sed -n 's/^config\/build_code=\([0-9]*\)/\1/p' project.godot | head -1)
+          CUR_NAME="${CUR_NAME:-1.0.0}"
+          CUR_CODE="${CUR_CODE:-1}"
+
           if [ "$IS_PLAY" = "false" ]; then
-            # Development build: versi selalu tetap 1.0.0 (code 1), tidak naik tiap commit
-            VER_NAME="1.0.0"
-            VER_CODE="1"
-            REL_TAG="dev-1.0.0"
+            # Development build: selalu ikuti versi aktif di project.godot
+            VER_NAME="$CUR_NAME"
+            VER_CODE="$CUR_CODE"
+            REL_TAG="dev-v${VER_NAME}"
           else
-            # Play Store release: ambil code tertinggi dari tag play-v* lalu naik +1
+            # Play Store release: naikkan +1 patch & +1 build_code dari nilai tertinggi (project.godot / tag)
             MAX_CODE=$(git tag -l 'play-v*' | sed -n 's/^play-v[0-9.]*+\([0-9]*\)$/\1/p' | sort -n | tail -1)
-            if [ -z "$MAX_CODE" ]; then
-              MAX_CODE=0
+            MAX_CODE="${MAX_CODE:-0}"
+            if [ "$CUR_CODE" -gt "$MAX_CODE" ]; then
+              BASE_CODE="$CUR_CODE"
+            else
+              BASE_CODE="$MAX_CODE"
             fi
-            VER_CODE=$(( MAX_CODE + 1 ))
-            PATCH=$(( VER_CODE - 1 ))
-            VER_NAME="1.0.${PATCH}"
+            VER_CODE=$(( BASE_CODE + 1 ))
+            IFS='.' read -r MAJ MIN PAT <<< "$CUR_NAME"
+            PAT=$(( ${PAT:-0} + 1 ))
+            VER_NAME="${MAJ:-1}.${MIN:-0}.${PAT}"
             REL_TAG="play-v${VER_NAME}+${VER_CODE}"
           fi
 
@@ -313,6 +322,19 @@ jobs:
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
           make_latest: ${{ steps.meta.outputs.is_play == 'true' }}
+
+      - name: Prune Previous GitHub Releases
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          for tag in $(gh release list --limit 50 --json tagName -q '.[].tagName'); do
+            if [ "$tag" != "$KEEP_TAG" ]; then
+              echo "Deleting previous release & tag: $tag"
+              gh release delete "$tag" --yes --cleanup-tag || true
+            fi
+          done
 
       - name: Send Build Notification & Link to Telegram
         if: always()

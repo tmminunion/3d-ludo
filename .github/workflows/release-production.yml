@@ -326,3 +326,15 @@ jobs:
           files: |
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk
             3D-Ludo-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}-release.aab
+
+      - name: Prune Previous GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          for tag in $(gh release list --limit 50 --json tagName -q '.[].tagName'); do
+            if [ "$tag" != "$KEEP_TAG" ]; then
+              echo "Deleting previous release & tag: $tag"
+              gh release delete "$tag" --yes --cleanup-tag || true
+            fi
+          done
