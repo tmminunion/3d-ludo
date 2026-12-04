@@ -1,13 +1,15 @@
 extends VBoxContainer
-# LudoLobby.gd — Lobi utama geser pilih Map Ludo 3D -> Sub-menu pilihan Warna, Tipe Game, & Dadu.
-# Selaras dengan gaya visual & komponen LobbyKit / UiTheme milik The Cup Tip.
+# LudoLobby.gd — Sub-menu persiapan pertandingan 3D Ludo:
+# Kiri: Preview 3D karakter pion (.glb) live + pilihan karakter GLB + warna pion.
+# Kanan: Banner map aktif + 2 tab rapi (Pertandingan & Dadu/Bendera) + tombol START.
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoMabarScript = preload("res://modes/ludo/LudoMabar.gd")
-const LudoNetScript = preload("res://scripts/LudoNet.gd")
 
 const ACCENT: Color = Color(0.24, 0.88, 1.0)
 const GOLD: Color = Color(1.0, 0.84, 0.20)
@@ -16,6 +18,7 @@ const START_TXT: String = "START LUDO 3D »"
 signal back_requested
 signal state_changed(state: Dictionary)
 signal start_mode_requested(mode_id: String, options: Dictionary)
+signal change_map_requested
 
 var _state: Dictionary = {"map": "sky_island", "diff": "normal", "pc": 0, "ec": 1}
 var _player_count: int = 4     # 2 (1v1 Diagonal) | 4 (4 Pemain)
@@ -23,14 +26,19 @@ var _pawns_per_player: int = 4 # 4 (Klasik) | 2 (Cepat)
 var _board_id: String = LudoCatalog.DEFAULT_BOARD_ID
 var _dice_id: String = LudoCatalog.DEFAULT_DICE_ID
 var _flag_id: String = LudoCatalog.DEFAULT_FLAG_ID
+var _pawn_id: String = PawnCatalog.DEFAULT_PAWN_ID
 
 var _swatches: Dictionary = {}
 var _count_btns: Dictionary = {}
 var _format_btns: Dictionary = {}
 var _board_ids: Array = []
-var _dice_row: HBoxContainer = null
+var _pawn_list: Array = []
+var _pawn_row: HBoxContainer = null
+var _pawn_btns: Dictionary = {}
+var _pawn_idx_lbl: Label = null
+var _dice_grid: GridContainer = null
 var _dice_btns: Dictionary = {}
-var _flag_row: HBoxContainer = null
+var _flag_grid: GridContainer = null
 var _flag_btns: Dictionary = {}
 var _diff_btns: Dictionary = {}
 var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
@@ -45,42 +53,41 @@ var _online_room_title: Label = null
 var _online_roster_lbl: Label = null
 var _quick_matching: bool = false
 
-# Sub-menu pengaturan pertandingan (langsung dibuka setelah pilih map di LudoMainLobby)
+# Tab panel kanan: "match" (Pertandingan) | "cosmetic" (Dadu & Bendera)
+var _right_tab: String = "match"
+var _tab_btns: Dictionary = {}
+var _tab_match_box: VBoxContainer = null
+var _tab_cosmetic_box: ScrollContainer = null
+
+# Sub-menu controls
 var _sub_back_btn: Button = null
-signal change_map_requested
 
-# Panggung gambar kiri di sub-menu (berganti sesuai warna pion)
+# Panggung 3D live di kiri (karakter .glb + warna pion)
 var _team_title: Label = null
+var _rarity_pill: Label = null
 var _stage_frame: LobbyKit.HexMediaFrame = null
-var _stage_pic: TextureRect = null
 var _stage_pill: Label = null
-var _stage_pc: int = -1
-var _hero_cache: Dictionary = {}
+var _preview_cam: Camera3D = null
+var _preview_pivot: Node3D = null
+var _preview_pedestal_mat: StandardMaterial3D = null
+var _preview_last_key: String = ""
 
-# Badge map aktif di sub-menu
+# Badge map aktif di kanan
 var _board_title_lbl: Label = null
 var _board_sub_lbl: Label = null
 var _board_idx_lbl: Label = null
 
 var _summary_lbl: Label = null
 var _start_btn: Button = null
-var _mabar_btn: Button = null          # LM2: tombol MABAR di header
-var _mabar_modal: Control = null       # LM2: modal room online (LudoMabar.gd)
-var _mabar_peer_colors: Dictionary = {} # peerId -> indeks warna TeamColors (0..3) live di lobi
+var _mabar_btn: Button = null
+var _mabar_modal: Control = null
+var _mabar_peer_colors: Dictionary = {} # peerId -> indeks warna TeamColors (0..3)
 
-# Ikon bulat kecil di tombol warna (urutan = TeamColors: 0 Biru, 1 Merah, 2 Kuning, 3 Hijau)
 const PAWN_COLOR_ICONS: Dictionary = {
 	0: "res://assets/ludo/pawn_blue.jpg",
 	1: "res://assets/ludo/pawn_red.jpg",
 	2: "res://assets/ludo/pawn_yellow.jpg",
 	3: "res://assets/ludo/pawn_green.jpg",
-}
-# Gambar besar panggung (dari Pictures, 720px) — berganti saat warna dipilih
-const HERO_IMAGES: Dictionary = {
-	0: "res://assets/ludo/hero_0.jpg",
-	1: "res://assets/ludo/hero_1.jpg",
-	2: "res://assets/ludo/hero_2.jpg",
-	3: "res://assets/ludo/hero_3.jpg",
 }
 
 static func _load_pawn_color_icon(team_idx: int) -> Texture2D:
@@ -115,24 +122,15 @@ static func _load_pawn_color_icon(team_idx: int) -> Texture2D:
 		return ImageTexture.create_from_image(img)
 	return tex
 
-func _hero_texture(idx: int) -> Texture2D:
-	if _hero_cache.has(idx):
-		return _hero_cache[idx] as Texture2D
-	var path: String = String(HERO_IMAGES.get(idx, ""))
-	var tex: Texture2D = null
-	if path != "" and ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	if tex == null:
-		tex = _load_pawn_color_icon(idx) # cadangan bila gambar hero belum ada
-	_hero_cache[idx] = tex
-	return tex
-
 func _ready() -> void:
 	LobbyKit.mode_accent = ACCENT
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 12)
+	_pawn_id = PlayerProfile.pawn_id()
 	_build_ui()
+	if _preview_cam != null and _preview_cam.is_inside_tree():
+		_preview_cam.look_at(Vector3(0.0, 0.70, 0.0), Vector3.UP)
 	MabarNet.status_changed.connect(_on_mabar_changed)
 	MabarNet.roster_updated.connect(_on_mabar_roster)
 	MabarNet.match_started.connect(_on_mabar_match_started)
@@ -145,10 +143,16 @@ func _ready() -> void:
 		_play_mode = "online"
 	_connect_dlc()
 	_rebuild_board_list()
+	_rebuild_pawn_buttons()
 	_rebuild_dice_buttons()
 	_rebuild_flag_buttons()
+	_set_right_tab("match")
 	_refresh_option_buttons()
 	sync_state(_state)
+
+func _process(delta: float) -> void:
+	if _preview_pivot != null and is_instance_valid(_preview_pivot):
+		_preview_pivot.rotation.y += delta * 0.75
 
 func _exit_tree() -> void:
 	if MabarNet.status_changed.is_connected(_on_mabar_changed):
@@ -169,158 +173,242 @@ func _connect_dlc() -> void:
 
 func _on_dlc_updated() -> void:
 	_rebuild_board_list()
+	_rebuild_pawn_buttons()
 	_rebuild_dice_buttons()
 	_rebuild_flag_buttons()
+	_refresh_3d_preview(true)
 	_refresh_option_buttons()
 
-# ---------------------------------------------------------------- UI (LOBI UTAMA GESER MAP + SUB-MENU)
+# ---------------------------------------------------------------- HEADER BERSIH (TANPA TABRAKAN)
 func _build_ui() -> void:
-	var hdr_right: Array = [
-		LobbyKit.pill("PAPAN 3D · DLC JSON", UiTheme.COL_CYAN, Color(1, 1, 1)),
-		LobbyKit.pill("DADU & STRATEGI", GOLD, Color(0.10, 0.08, 0.02)),
-	]
-	_mabar_btn = LobbyKit.hex_btn("◈ MABAR", Color(0.10, 0.70, 0.95), 16, Vector2(148, 48))
-	_mabar_btn.pressed.connect(_toggle_mabar)
-	hdr_right.append(_mabar_btn)
-	var head := LobbyKit.sub_header("ludo", "LUDO 3D · STANDALONE", 28, hdr_right, func(): back_requested.emit())
-	add_child(head)
-
-	# Langsung tampilkan Sub-Menu (pilihan warna pion, tipe game, dadu, & bendera)
+	add_child(_build_clean_header())
 	add_child(_build_sub_menu_view())
 
+func _build_clean_header() -> Control:
+	var head := HBoxContainer.new()
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.custom_minimum_size = Vector2(0, 62)
+	head.add_theme_constant_override("separation", 12)
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	var back := LobbyKit.cyber_back("KEMBALI", Color(0.18, 0.88, 1.0), Vector2(142, 46))
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(func(): back_requested.emit())
+	head.add_child(back)
+
+	var ph := LobbyKit.profile_hud()
+	ph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(ph)
+
+	var sp_l := Control.new()
+	sp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(sp_l)
+
+	var title_lbl := UiTheme.label("LUDO 3D", 24, GOLD, 5)
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title_lbl)
+
+	var sp_r := Control.new()
+	sp_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(sp_r)
+
+	_mabar_btn = LobbyKit.hex_btn("◈ MABAR", Color(0.10, 0.70, 0.95), 15, Vector2(142, 46))
+	_mabar_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mabar_btn.pressed.connect(_toggle_mabar)
+	head.add_child(_mabar_btn)
+
+	return head
+
+# ---------------------------------------------------------------- BODY SUB-MENU (2 KOLOM LEGA)
 func _build_sub_menu_view() -> Control:
 	var body := HBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 14)
+	body.add_theme_constant_override("separation", 16)
 
-	# --- KOLOM KIRI: panggung gambar pion + pilih warna ---
-	var left := LobbyKit.hud_panel("PILIHAN WARNA PION", ACCENT, [LobbyKit.pill("SUB-MENU", Color(0.92, 0.36, 0.14), Color(1, 1, 1))])
+	# --- KOLOM KIRI: Preview 3D Karakter GLB + Pilih GLB + Pilih Warna ---
+	_rarity_pill = LobbyKit.pill("COMMON", ACCENT, Color(1, 1, 1))
+	var left := LobbyKit.hud_panel("KARAKTER & PION 3D", ACCENT, [_rarity_pill])
 	left.size_flags_stretch_ratio = 1.0
 	body.add_child(left)
 	_team_title = left.title_label
 	var lcol: VBoxContainer = left.body
+	lcol.add_theme_constant_override("separation", 10)
 
+	# Baris panggung 3D live dengan tombol geser karakter GLB
 	var stage_row := HBoxContainer.new()
 	stage_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stage_row.add_theme_constant_override("separation", 6)
+	stage_row.add_theme_constant_override("separation", 8)
 	lcol.add_child(stage_row)
 
-	var prev_c := LobbyKit.nav_btn("◀", Vector2(40, 60))
-	prev_c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	prev_c.pressed.connect(func(): _pick_color_step(-1))
-	stage_row.add_child(prev_c)
+	var prev_p := LobbyKit.nav_btn("◀", Vector2(38, 56))
+	prev_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prev_p.pressed.connect(func(): _pick_pawn_step(-1))
+	stage_row.add_child(prev_p)
 
-	_stage_frame = LobbyKit.HexMediaFrame.new(Color(0.14, 0.84, 1.0, 0.95), 24.0, 2.8, 0.50)
-	_stage_frame.custom_minimum_size = Vector2(0, 165)
+	_stage_frame = LobbyKit.HexMediaFrame.new(Color(0.14, 0.84, 1.0, 0.95), 22.0, 2.5, 0.45)
+	_stage_frame.custom_minimum_size = Vector2(0, 175)
 	stage_row.add_child(_stage_frame)
 
-	_stage_pic = TextureRect.new()
-	_stage_pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_stage_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_stage_frame.content.add_child(_stage_pic)
+	_build_3d_stage_inside(_stage_frame.content)
 
-	var next_c := LobbyKit.nav_btn("▶", Vector2(40, 60))
-	next_c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	next_c.pressed.connect(func(): _pick_color_step(1))
-	stage_row.add_child(next_c)
+	var next_p := LobbyKit.nav_btn("▶", Vector2(38, 56))
+	next_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	next_p.pressed.connect(func(): _pick_pawn_step(1))
+	stage_row.add_child(next_p)
 
+	# Pill nama karakter + warna aktif
 	var pill_mc := MarginContainer.new()
 	pill_mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pill_mc.add_theme_constant_override("margin_left", 48)
-	pill_mc.add_theme_constant_override("margin_right", 48)
+	pill_mc.add_theme_constant_override("margin_left", 44)
+	pill_mc.add_theme_constant_override("margin_right", 44)
 	lcol.add_child(pill_mc)
-	_stage_pill = LobbyKit.pill("★ KAMU", UiTheme.COL_GOLD, Color(1.0, 0.90, 0.34))
+	_stage_pill = LobbyKit.pill("★ BUDDY KLASIK · BIRU", UiTheme.COL_GOLD, Color(1, 1, 1))
 	_stage_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage_pill.clip_text = true
 	pill_mc.add_child(_stage_pill)
 
+	# Pilihan Karakter 3D (.glb)
+	var pawn_box := PanelContainer.new()
+	pawn_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pawn_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.09, 0.22, 0.90), 14, Color(0.20, 0.80, 1.0, 0.50), 2, 0.18, 8))
+	lcol.add_child(pawn_box)
+
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 6)
+	pawn_box.add_child(pv)
+
+	var phdr := HBoxContainer.new()
+	phdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pv.add_child(phdr)
+	var plbl := UiTheme.label("MODEL KARAKTER 3D", 13, Color(0.72, 0.94, 1.0), 3)
+	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	phdr.add_child(plbl)
+	_pawn_idx_lbl = UiTheme.label("1 / 6", 12, GOLD, 2)
+	_pawn_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	phdr.add_child(_pawn_idx_lbl)
+
+	var psc := ScrollContainer.new()
+	psc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	psc.custom_minimum_size = Vector2(0, 56)
+	psc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pv.add_child(psc)
+
+	_pawn_row = HBoxContainer.new()
+	_pawn_row.add_theme_constant_override("separation", 8)
+	psc.add_child(_pawn_row)
+
+	# Pilihan Warna Pion (ringkas & lega)
 	var color_box := PanelContainer.new()
 	color_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.10, 0.24, 0.92), 16, Color(0.14, 0.78, 1.0, 0.65), 2, 0.25, 10))
+	color_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.09, 0.22, 0.90), 14, Color(0.14, 0.78, 1.0, 0.50), 2, 0.18, 8))
 	lcol.add_child(color_box)
 
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 6)
 	color_box.add_child(cv)
-	var clbl := UiTheme.label("WARNA PION KAMU", 14, Color(0.68, 0.92, 1.0), 4)
+	var clbl := UiTheme.label("WARNA PION KAMU", 13, Color(0.72, 0.94, 1.0), 3)
 	clbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	cv.add_child(clbl)
 
 	var bar := HBoxContainer.new()
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_theme_constant_override("separation", 10)
+	bar.add_theme_constant_override("separation", 8)
 	cv.add_child(bar)
 	for i in range(TeamColors.NAMES.size()):
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 68)
+		b.custom_minimum_size = Vector2(0, 48)
 		var p_tex: Texture2D = _load_pawn_color_icon(i)
 		if p_tex != null:
 			b.icon = p_tex
 			b.expand_icon = true
 			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_constant_override("icon_max_width", 48)
+			b.add_theme_constant_override("icon_max_width", 32)
 		var cap_i: int = i
 		b.pressed.connect(func(): _pick_color(cap_i))
 		bar.add_child(b)
 		_swatches[i] = b
 
-	# --- KOLOM KANAN: map terpilih + tipe game + dadu + START ---
-	var right := LobbyKit.hud_panel("TIPE GAME & DADU", GOLD)
-	right.size_flags_stretch_ratio = 1.15
+	# --- KOLOM KANAN: Map Aktif + 2 Tab (Pertandingan | Dadu & Bendera) + START ---
+	var right := LobbyKit.hud_panel("PENGATURAN MAIN", GOLD)
+	right.size_flags_stretch_ratio = 1.12
 	body.add_child(right)
 	var rcol: VBoxContainer = right.body
+	rcol.add_theme_constant_override("separation", 12)
 
-	var rscroll := ScrollContainer.new()
-	rscroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	rscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	rcol.add_child(rscroll)
-	var rin := VBoxContainer.new()
-	rin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rin.add_theme_constant_override("separation", 10)
-	rscroll.add_child(rin)
-
-	# Banner map aktif + tombol kembali ganti map
+	# 1. Banner Map Aktif (tetap di atas, bersih)
 	var map_bar := HBoxContainer.new()
 	map_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_bar.add_theme_constant_override("separation", 8)
-	rin.add_child(map_bar)
+	map_bar.add_theme_constant_override("separation", 10)
+	rcol.add_child(map_bar)
 
 	var map_info_box := PanelContainer.new()
 	map_info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_info_box.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.11, 0.24), 14, GOLD, 2, 3, 8))
+	map_info_box.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.11, 0.24), 14, GOLD, 2, 12, 8))
 	map_bar.add_child(map_info_box)
 
 	var miv := VBoxContainer.new()
-	miv.add_theme_constant_override("separation", 2)
+	miv.add_theme_constant_override("separation", 3)
 	map_info_box.add_child(miv)
 
-	_board_title_lbl = UiTheme.label("CYBER SKY ISLAND", 16, Color(1, 1, 1), 5)
-	_board_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	miv.add_child(_board_title_lbl)
+	var mt_row := HBoxContainer.new()
+	mt_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mt_row.add_theme_constant_override("separation", 8)
+	miv.add_child(mt_row)
 
-	_board_sub_lbl = UiTheme.label("Panggung langit futuristik 3D Ludo", 11, Color(0.84, 0.95, 1.0), 2)
+	_board_title_lbl = UiTheme.label("CANDY LOLLIPOP", 16, Color(1, 1, 1), 4)
+	_board_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_board_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mt_row.add_child(_board_title_lbl)
+
+	_board_idx_lbl = UiTheme.label("1 / 7", 12, GOLD, 2)
+	_board_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mt_row.add_child(_board_idx_lbl)
+
+	_board_sub_lbl = UiTheme.label("Panggung 3D Ludo", 12, Color(0.80, 0.92, 1.0), 2)
 	_board_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_board_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	miv.add_child(_board_sub_lbl)
 
-	_board_idx_lbl = UiTheme.label("MAP 1/3", 11, GOLD, 2)
-	_board_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	miv.add_child(_board_idx_lbl)
-
-	_sub_back_btn = LobbyKit.hex_btn("◀ GANTI MAP", GOLD, 13, Vector2(138, 48))
+	_sub_back_btn = LobbyKit.hex_btn("◀ GANTI MAP", GOLD, 13, Vector2(134, 48))
 	_sub_back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_sub_back_btn.pressed.connect(func(): change_map_requested.emit())
 	map_bar.add_child(_sub_back_btn)
 
-	# Mode Bermain: OFFLINE (VS AI) vs ONLINE (MABAR / QUICK MATCH) — inline tanpa pindah layar
-	var mdr := _seg_row("MODE :", ACCENT, false)
-	rin.add_child(mdr[0])
+	# 2. Navigasi 2 Tab agar panel kanan lega & tidak padat
+	var tab_wrap := PanelContainer.new()
+	tab_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_wrap.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.04, 0.09, 0.20), 16, Color(0.20, 0.65, 0.90, 0.55), 2, 4, 4))
+	rcol.add_child(tab_wrap)
+
+	var tab_row := HBoxContainer.new()
+	tab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tab_row.add_theme_constant_override("separation", 6)
+	tab_wrap.add_child(tab_row)
+
+	for tspec in [["match", "⚙ PERTANDINGAN"], ["cosmetic", "🎲 DADU & BENDERA"]]:
+		var tid: String = String(tspec[0])
+		var tb := _seg_btn(String(tspec[1]))
+		tb.custom_minimum_size = Vector2(0, 38)
+		tb.pressed.connect(func(): _set_right_tab(tid))
+		tab_row.add_child(tb)
+		_tab_btns[tid] = tb
+
+	# 3A. Tab PERTANDINGAN (lega, 4 baris rapi tanpa scrollbar)
+	_tab_match_box = VBoxContainer.new()
+	_tab_match_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_match_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tab_match_box.add_theme_constant_override("separation", 14)
+	rcol.add_child(_tab_match_box)
+
+	var mdr := _seg_row("MODE", ACCENT)
+	_tab_match_box.add_child(mdr[0])
 	for entry in [["offline", "OFFLINE · VS AI"], ["online", "ONLINE · MABAR"]]:
 		var mid: String = String(entry[0])
 		var mb := _seg_btn(String(entry[1]))
@@ -328,9 +416,8 @@ func _build_sub_menu_view() -> Control:
 		(mdr[1] as HBoxContainer).add_child(mb)
 		_mode_btns[mid] = mb
 
-	# Tipe Game: PEMAIN · FORMAT · AI LEVEL
-	var cnt := _seg_row("PEMAIN :", UiTheme.COL_GOLD, false)
-	rin.add_child(cnt[0])
+	var cnt := _seg_row("PEMAIN", UiTheme.COL_GOLD)
+	_tab_match_box.add_child(cnt[0])
 	for entry in [[2, "2P · 1v1"], [4, "4P · vs 3 AI"]]:
 		var n_p: int = int(entry[0])
 		var b := _seg_btn(String(entry[1]))
@@ -341,8 +428,8 @@ func _build_sub_menu_view() -> Control:
 		(cnt[1] as HBoxContainer).add_child(b)
 		_count_btns[n_p] = b
 
-	var fmt := _seg_row("FORMAT :", UiTheme.COL_GOLD, false)
-	rin.add_child(fmt[0])
+	var fmt := _seg_row("FORMAT", UiTheme.COL_GOLD)
+	_tab_match_box.add_child(fmt[0])
 	for entry in [[4, "KLASIK (4 PION)"], [2, "CEPAT (2 PION)"]]:
 		var n_pw: int = int(entry[0])
 		var b := _seg_btn(String(entry[1]))
@@ -353,17 +440,9 @@ func _build_sub_menu_view() -> Control:
 		(fmt[1] as HBoxContainer).add_child(b)
 		_format_btns[n_pw] = b
 
-	var dsr := _seg_row("DADU :", Color(0.80, 0.56, 1.0), true)
-	rin.add_child(dsr[0])
-	_dice_row = dsr[1] as HBoxContainer
-
-	var fsr := _seg_row("BENDERA :", Color(1.0, 0.56, 0.30), true)
-	rin.add_child(fsr[0])
-	_flag_row = fsr[1] as HBoxContainer
-
-	var dfr := _seg_row("AI LEVEL :", UiTheme.COL_GOLD, false)
+	var dfr := _seg_row("AI LEVEL", UiTheme.COL_GOLD)
 	_ai_row = dfr[0] as Control
-	rin.add_child(_ai_row)
+	_tab_match_box.add_child(_ai_row)
 	for entry in [["easy", "EASY"], ["normal", "NORMAL"], ["hard", "HARD"]]:
 		var did: String = String(entry[0])
 		var b := _seg_btn(String(entry[1]))
@@ -375,48 +454,148 @@ func _build_sub_menu_view() -> Control:
 		(dfr[1] as HBoxContainer).add_child(b)
 		_diff_btns[did] = b
 
-	# Panel Online Inline (tampil saat MODE = ONLINE, tanpa pop-up modal berlapis)
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
-	rin.add_child(_online_box)
+	_tab_match_box.add_child(_online_box)
 
-	_summary_lbl = UiTheme.label("4 Pemain · Klasik 4 Pion · AI Normal", 12, Color(0.74, 0.94, 1.0), 3)
+	# 3B. Tab DADU & BENDERA (grid 2 kolom bersih — tidak ada teks terpotong atau scrollbar tumpang tindih)
+	_tab_cosmetic_box = ScrollContainer.new()
+	_tab_cosmetic_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_cosmetic_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tab_cosmetic_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tab_cosmetic_box.visible = false
+	rcol.add_child(_tab_cosmetic_box)
+
+	var cos_mc := MarginContainer.new()
+	cos_mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cos_mc.add_theme_constant_override("margin_right", 8)
+	cos_mc.add_theme_constant_override("margin_top", 2)
+	cos_mc.add_theme_constant_override("margin_bottom", 6)
+	_tab_cosmetic_box.add_child(cos_mc)
+
+	var cos_v := VBoxContainer.new()
+	cos_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cos_v.add_theme_constant_override("separation", 12)
+	cos_mc.add_child(cos_v)
+
+	var dlbl := UiTheme.label("SKIN DADU 3D", 13, Color(0.84, 0.66, 1.0), 3)
+	dlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cos_v.add_child(dlbl)
+
+	_dice_grid = GridContainer.new()
+	_dice_grid.columns = 2
+	_dice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dice_grid.add_theme_constant_override("h_separation", 8)
+	_dice_grid.add_theme_constant_override("v_separation", 8)
+	cos_v.add_child(_dice_grid)
+
+	var flbl := UiTheme.label("BENDERA MARKAS", 13, Color(1.0, 0.64, 0.42), 3)
+	flbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cos_v.add_child(flbl)
+
+	_flag_grid = GridContainer.new()
+	_flag_grid.columns = 2
+	_flag_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flag_grid.add_theme_constant_override("h_separation", 8)
+	_flag_grid.add_theme_constant_override("v_separation", 8)
+	cos_v.add_child(_flag_grid)
+
+	# 4. Ringkasan singkat + tombol START di bawah
+	_summary_lbl = UiTheme.label("4P · 4 Pion · Buddy Klasik · Candy Lollipop", 12, Color(0.76, 0.94, 1.0), 3)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rcol.add_child(_summary_lbl)
 
-	_start_btn = LobbyKit.cta(START_TXT, ACCENT, 74.0, 26)
+	_start_btn = LobbyKit.cta(START_TXT, ACCENT, 64.0, 24)
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_btn.pressed.connect(_on_start_pressed)
 	rcol.add_child(_start_btn)
 
 	return body
 
-# Baris "LABEL : [segmen]" ala lobi Bomb. scroll=true -> segmen bisa digeser horizontal (daftar DLC panjang).
-func _seg_row(label_txt: String, label_col: Color, scroll: bool) -> Array:
+func _build_3d_stage_inside(parent_ctrl: Control) -> void:
+	var bg_grad := ColorRect.new()
+	bg_grad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_grad.color = Color(0.03, 0.08, 0.20, 0.92)
+	bg_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent_ctrl.add_child(bg_grad)
+
+	var svc := SubViewportContainer.new()
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent_ctrl.add_child(svc)
+
+	var svp := SubViewport.new()
+	svp.transparent_bg = true
+	svp.own_world_3d = true
+	svp.msaa_3d = Viewport.MSAA_2X
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(svp)
+
+	var stage := Node3D.new()
+	svp.add_child(stage)
+
+	_preview_cam = Camera3D.new()
+	_preview_cam.position = Vector3(0.0, 1.12, 2.65)
+	_preview_cam.fov = 38.0
+	stage.add_child(_preview_cam)
+
+	var key_l := DirectionalLight3D.new()
+	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+	key_l.light_energy = 1.65
+	stage.add_child(key_l)
+
+	var rim_l := DirectionalLight3D.new()
+	rim_l.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
+	rim_l.light_color = Color(0.45, 0.88, 1.0)
+	rim_l.light_energy = 0.95
+	stage.add_child(rim_l)
+
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.58, 0.68, 0.88)
+	env.ambient_light_energy = 0.95
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage.add_child(we)
+
+	var ped := MeshInstance3D.new()
+	var pcm := CylinderMesh.new()
+	pcm.top_radius = 0.62
+	pcm.bottom_radius = 0.70
+	pcm.height = 0.10
+	ped.mesh = pcm
+	ped.position = Vector3(0.0, -0.05, 0.0)
+	_preview_pedestal_mat = StandardMaterial3D.new()
+	_preview_pedestal_mat.albedo_color = Color(0.08, 0.18, 0.36)
+	_preview_pedestal_mat.metallic = 0.55
+	_preview_pedestal_mat.roughness = 0.25
+	_preview_pedestal_mat.emission_enabled = true
+	_preview_pedestal_mat.emission = Color(0.18, 0.75, 1.0)
+	_preview_pedestal_mat.emission_energy_multiplier = 0.55
+	ped.material_override = _preview_pedestal_mat
+	stage.add_child(ped)
+
+	_preview_pivot = Node3D.new()
+	stage.add_child(_preview_pivot)
+
+func _seg_row(label_txt: String, label_col: Color) -> Array:
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 10)
-	var l := UiTheme.label(label_txt, 14, label_col, 5)
-	l.custom_minimum_size = Vector2(92, 0)
+	row.add_theme_constant_override("separation", 12)
+	var l := UiTheme.label(label_txt, 13, label_col, 4)
+	l.custom_minimum_size = Vector2(88, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	row.add_child(l)
 	var seg := PanelContainer.new()
 	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seg.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.10, 0.22), 18, UiTheme.COL_OUTLINE, 2, 4, 4))
+	seg.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.10, 0.22), 16, UiTheme.COL_OUTLINE, 2, 4, 4))
 	row.add_child(seg)
 	var hb := HBoxContainer.new()
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_theme_constant_override("separation", 6)
-	if scroll:
-		var sc := ScrollContainer.new()
-		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sc.custom_minimum_size = Vector2(0, 42)
-		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		seg.add_child(sc)
-		sc.add_child(hb)
-	else:
-		hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		seg.add_child(hb)
+	seg.add_child(hb)
 	return [row, hb]
 
 func _seg_btn(txt: String) -> Button:
@@ -424,20 +603,67 @@ func _seg_btn(txt: String) -> Button:
 	b.text = txt
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(84, 38)
+	b.custom_minimum_size = Vector2(84, 42)
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
-# ---------------------------------------------------------------- DAFTAR PAPAN / DADU / BENDERA
+func _set_right_tab(tab_id: String) -> void:
+	_right_tab = "cosmetic" if tab_id == "cosmetic" else "match"
+	if _tab_match_box != null:
+		_tab_match_box.visible = (_right_tab == "match")
+	if _tab_cosmetic_box != null:
+		_tab_cosmetic_box.visible = (_right_tab == "cosmetic")
+	for k in _tab_btns.keys():
+		var col: Color = ACCENT if String(k) == "match" else GOLD
+		_style_opt(_tab_btns[k] as Button, String(k) == _right_tab, col)
+
+# ---------------------------------------------------------------- DAFTAR PAPAN / PION GLB / DADU / BENDERA
 func _rebuild_board_list() -> void:
 	_board_ids = LudoCatalog.list_board_ids()
 	if not _board_ids.has(_board_id) and not _board_ids.is_empty():
 		_board_id = String(_board_ids[0])
 
-func _rebuild_dice_buttons() -> void:
-	if _dice_row == null:
+func _rebuild_pawn_buttons() -> void:
+	if _pawn_row == null:
 		return
-	for ch in _dice_row.get_children():
+	for ch in _pawn_row.get_children():
+		ch.queue_free()
+	_pawn_btns.clear()
+	_pawn_list = PawnCatalog.all_pawns()
+
+	var found_cur: bool = false
+	for p in _pawn_list:
+		if String((p as Dictionary).get("id", "")) == _pawn_id:
+			found_cur = true
+			break
+	if not found_cur and not _pawn_list.is_empty():
+		_pawn_id = String((_pawn_list[0] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
+
+	for p_item in _pawn_list:
+		var info: Dictionary = p_item as Dictionary
+		var pid: String = String(info.get("id", ""))
+		var pname: String = String(info.get("name", pid))
+		var is_inst: bool = bool(info.get("installed", false))
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(126, 46)
+		b.add_theme_font_size_override("font_size", 12)
+		b.text = pname if is_inst else ("⬇ " + pname)
+		var th: Texture2D = PawnCatalog.load_thumb(info)
+		if th != null:
+			b.icon = th
+			b.expand_icon = true
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.add_theme_constant_override("icon_max_width", 30)
+		var cap_pid: String = pid
+		b.pressed.connect(func(): _pick_pawn(cap_pid))
+		_pawn_row.add_child(b)
+		_pawn_btns[pid] = b
+
+func _rebuild_dice_buttons() -> void:
+	if _dice_grid == null:
+		return
+	for ch in _dice_grid.get_children():
 		ch.queue_free()
 	_dice_btns.clear()
 
@@ -456,20 +682,21 @@ func _rebuild_dice_buttons() -> void:
 		elif LudoCatalog.is_dlc_dice(did):
 			ttl = "★ " + ttl
 		var b := _seg_btn(ttl)
-		b.size_flags_horizontal = Control.SIZE_FILL
-		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = Vector2(0, 42)
+		b.add_theme_font_size_override("font_size", 12)
+		b.clip_text = true
 		var cap_id: String = did
 		b.pressed.connect(func():
 			_dice_id = cap_id
 			_refresh_option_buttons()
 		)
-		_dice_row.add_child(b)
+		_dice_grid.add_child(b)
 		_dice_btns[did] = b
 
 func _rebuild_flag_buttons() -> void:
-	if _flag_row == null:
+	if _flag_grid == null:
 		return
-	for ch in _flag_row.get_children():
+	for ch in _flag_grid.get_children():
 		ch.queue_free()
 	_flag_btns.clear()
 
@@ -488,25 +715,94 @@ func _rebuild_flag_buttons() -> void:
 		elif LudoCatalog.is_dlc_flag(fid):
 			ttl = "★ " + ttl
 		var b := _seg_btn(ttl)
-		b.size_flags_horizontal = Control.SIZE_FILL
-		b.add_theme_font_size_override("font_size", 13)
+		b.custom_minimum_size = Vector2(0, 42)
+		b.add_theme_font_size_override("font_size", 12)
+		b.clip_text = true
 		var cap_id: String = fid
 		b.pressed.connect(func():
 			_flag_id = cap_id
 			_refresh_option_buttons()
 		)
-		_flag_row.add_child(b)
+		_flag_grid.add_child(b)
 		_flag_btns[fid] = b
 
-# ---------------------------------------------------------------- AKSI
-func _pick_color_step(dir: int) -> void:
-	var n: int = TeamColors.NAMES.size()
-	var cur: int = int(_state.get("pc", 0))
-	for step in range(1, n + 1):
-		var cand: int = (cur + dir * step + n * 4) % n
-		if not _net_active() or _mabar_color_owner(cand).is_empty():
-			_pick_color(cand)
-			return
+# ---------------------------------------------------------------- AKSI KARAKTER GLB & WARNA
+func _pick_pawn_step(dir: int) -> void:
+	if _pawn_list.is_empty():
+		return
+	var cur_idx: int = 0
+	for i in range(_pawn_list.size()):
+		if String((_pawn_list[i] as Dictionary).get("id", "")) == _pawn_id:
+			cur_idx = i
+			break
+	var next_idx: int = (cur_idx + dir + _pawn_list.size()) % _pawn_list.size()
+	var next_id: String = String((_pawn_list[next_idx] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
+	_pick_pawn(next_id)
+
+func _pick_pawn(pid: String) -> void:
+	var info: Dictionary = PawnCatalog.find_pawn(pid)
+	var clean_id: String = String(info.get("id", PawnCatalog.DEFAULT_PAWN_ID))
+	_pawn_id = clean_id
+	if bool(info.get("installed", false)):
+		PlayerProfile.set_pawn_id(clean_id)
+	else:
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("download_package"):
+			dlc.download_package(clean_id)
+			if _summary_lbl != null:
+				_summary_lbl.text = "Mengunduh karakter 3D '%s'..." % String(info.get("name", clean_id))
+	_refresh_3d_preview(false)
+	_refresh_option_buttons()
+
+func _refresh_3d_preview(force: bool = false) -> void:
+	if _preview_pivot == null:
+		return
+	var pc: int = clampi(int(_state.get("pc", 0)), 0, TeamColors.NAMES.size() - 1)
+	var key: String = "%s|%d" % [_pawn_id, pc]
+	if not force and key == _preview_last_key:
+		return
+	_preview_last_key = key
+
+	for ch in _preview_pivot.get_children():
+		ch.queue_free()
+
+	var pal: Dictionary = TeamColors.palette(pc)
+	var tcol: Color = pal["main"] as Color
+	if _preview_pedestal_mat != null:
+		_preview_pedestal_mat.emission = tcol
+
+	var res: Dictionary = PawnCatalog.instantiate_pawn(_pawn_id, tcol)
+	var node: Node3D = res.get("node", null) as Node3D
+	if node != null:
+		_preview_pivot.add_child(node)
+
+	var info: Dictionary = PawnCatalog.find_pawn(_pawn_id)
+	var pname: String = String(info.get("name", "Buddy Klasik")).to_upper()
+	var rar: String = String(info.get("rarity", "COMMON")).to_upper()
+	if _rarity_pill != null:
+		_rarity_pill.text = rar
+		if _rarity_pill is LobbyKit.HexPill:
+			var rhp := _rarity_pill as LobbyKit.HexPill
+			if rar == "LEGEND":
+				rhp.hex_col = GOLD
+				rhp.fg_col = Color(0.10, 0.08, 0.02)
+			elif rar == "EPIC":
+				rhp.hex_col = Color(0.74, 0.30, 0.96)
+				rhp.fg_col = Color(1, 1, 1)
+			elif rar == "RARE":
+				rhp.hex_col = ACCENT
+				rhp.fg_col = Color(0.04, 0.10, 0.18)
+			else:
+				rhp.hex_col = Color(0.24, 0.56, 0.78)
+				rhp.fg_col = Color(1, 1, 1)
+			rhp.queue_redraw()
+	if _stage_pill != null:
+		_stage_pill.text = "★ %s · %s" % [pname, TeamColors.color_name(pc).to_upper()]
+		if _stage_pill is LobbyKit.HexPill:
+			var hp := _stage_pill as LobbyKit.HexPill
+			hp.hex_col = pal["main"]
+			hp.fg_col = Color(1, 1, 1)
+			hp.queue_redraw()
 
 func _pick_color(idx: int) -> void:
 	if _net_active():
@@ -564,16 +860,26 @@ func _on_start_pressed() -> void:
 			if _summary_lbl != null:
 				_summary_lbl.text = String(fli.get("hint", "Bendera markas ini masih terkunci."))
 		return
+
+	# Bila tab mode = online tetapi belum masuk room, langsung jalankan Quick Match
+	if _play_mode == "online" and not _net_active():
+		_start_quick_match()
+		return
+
+	var pinfo: Dictionary = PawnCatalog.find_pawn(_pawn_id)
+	if bool(pinfo.get("installed", false)):
+		PlayerProfile.set_pawn_id(_pawn_id)
+
 	var opts: Dictionary = {
 		"player_count": _player_count,
 		"pawns_per_player": _pawns_per_player,
 		"board_id": _board_id,
 		"dice_id": _dice_id,
 		"flag_id": _flag_id,
+		"pawn_id": _pawn_id,
 	}
 	opts["dice_seed"] = absi(randi()) | 1
 	if _net_active():
-		# LM2: online — hanya host yang memulai; semua peserta menerima `start` lewat MabarNet.match_started
 		if not MabarNet.is_host:
 			if _summary_lbl != null:
 				_summary_lbl.text = "Menunggu host memulai pertandingan..."
@@ -611,29 +917,12 @@ func sync_state(st: Dictionary) -> void:
 	var pc: int = clampi(int(_state.get("pc", 0)), 0, TeamColors.NAMES.size() - 1)
 	var pal: Dictionary = TeamColors.palette(pc)
 
-	# Gambar panggung berganti sesuai warna (dengan transisi singkat saat benar-benar berubah)
-	if _stage_pic != null:
-		var changed: bool = (pc != _stage_pc)
-		_stage_pic.texture = _hero_texture(pc)
-		if changed and _stage_pc >= 0 and is_inside_tree():
-			_stage_pic.modulate = Color(1, 1, 1, 0.25)
-			var tw: Tween = create_tween()
-			tw.tween_property(_stage_pic, "modulate", Color(1, 1, 1, 1), 0.22)
-		else:
-			_stage_pic.modulate = Color(1, 1, 1, 1)
-	_stage_pc = pc
 	if _stage_frame != null:
-		_stage_frame.set_frame_color(pal["glow"], 0.55)
+		_stage_frame.set_frame_color(pal["glow"], 0.50)
 	if _team_title != null:
 		_team_title.add_theme_color_override("font_color", Color(pal["glow"]).lightened(0.6))
-	if _stage_pill != null:
-		_stage_pill.text = "★ KAMU · %s" % TeamColors.color_name(pc).to_upper()
-		if _stage_pill is LobbyKit.HexPill:
-			var hp := _stage_pill as LobbyKit.HexPill
-			hp.hex_col = pal["main"]
-			hp.fg_col = Color(1, 1, 1)
-			hp.queue_redraw()
 
+	_refresh_3d_preview(false)
 	_refresh_color_swatches()
 	_refresh_option_buttons()
 
@@ -653,10 +942,13 @@ func _refresh_option_buttons() -> void:
 	if _online_box != null:
 		_online_box.visible = (_play_mode == "online")
 	_refresh_online_inline_panel()
+
 	for k in _count_btns.keys():
 		_style_opt(_count_btns[k] as Button, int(k) == _player_count, Color(0.12, 0.56, 0.88))
 	for k in _format_btns.keys():
 		_style_opt(_format_btns[k] as Button, int(k) == _pawns_per_player, Color(0.14, 0.68, 0.42))
+	for k in _pawn_btns.keys():
+		_style_opt(_pawn_btns[k] as Button, String(k) == _pawn_id, ACCENT)
 	for k in _dice_btns.keys():
 		_style_opt(_dice_btns[k] as Button, String(k) == _dice_id, Color(0.56, 0.24, 0.84))
 	for k in _flag_btns.keys():
@@ -664,6 +956,14 @@ func _refresh_option_buttons() -> void:
 	var d_cur: String = String(_state.get("diff", "normal"))
 	for k in _diff_btns.keys():
 		_style_opt(_diff_btns[k] as Button, String(k) == d_cur, UiTheme.COL_GOLD)
+
+	if _pawn_idx_lbl != null:
+		var p_idx: int = 0
+		for i in range(_pawn_list.size()):
+			if String((_pawn_list[i] as Dictionary).get("id", "")) == _pawn_id:
+				p_idx = i
+				break
+		_pawn_idx_lbl.text = "%d / %d" % [p_idx + 1, maxi(1, _pawn_list.size())]
 
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	var unlocked: bool = bool(li.get("unlocked", true))
@@ -704,8 +1004,14 @@ func _refresh_option_buttons() -> void:
 		elif not f_unlocked:
 			_summary_lbl.text = String(fli.get("hint", "Bendera markas terkunci (DLC / Battle Pass)"))
 		else:
-			_summary_lbl.text = "%dP · %d Pion · %s · %s" % [_player_count, _pawns_per_player, LudoCatalog.get_board_title(_board_id), _board_blurb(_board_id)]
-
+			var p_nm: String = String(PawnCatalog.find_pawn(_pawn_id).get("name", "Buddy Klasik"))
+			_summary_lbl.text = "%dP · %d Pion · %s · %s · %s" % [
+				_player_count,
+				_pawns_per_player,
+				p_nm,
+				LudoCatalog.get_dice_title(_dice_id),
+				LudoCatalog.get_board_title(_board_id),
+			]
 
 # ---------------------------------------------------------------- ONLINE INLINE PANEL
 func _build_online_inline_panel() -> PanelContainer:
@@ -714,12 +1020,11 @@ func _build_online_inline_panel() -> PanelContainer:
 	box.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.04, 0.11, 0.24, 0.92), 14, ACCENT, 2, 10, 8))
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 8)
 	box.add_child(vb)
 
-	# State A: belum terhubung ke room -> Buat Room / Cari Lawan / Gabung Kode
 	_online_idle_box = VBoxContainer.new()
-	_online_idle_box.add_theme_constant_override("separation", 6)
+	_online_idle_box.add_theme_constant_override("separation", 8)
 	vb.add_child(_online_idle_box)
 
 	var top_acts := HBoxContainer.new()
@@ -768,7 +1073,6 @@ func _build_online_inline_panel() -> PanelContainer:
 	_online_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_online_idle_box.add_child(_online_status_lbl)
 
-	# State B: sudah berada di dalam room online -> kode room + salin + keluar + daftar pemain live
 	_online_room_box = VBoxContainer.new()
 	_online_room_box.visible = false
 	_online_room_box.add_theme_constant_override("separation", 6)
@@ -899,7 +1203,7 @@ func _refresh_online_inline_panel() -> void:
 			parts.append("%s%s (%s)" % [me, nm, col_nm])
 		_online_roster_lbl.text = ", ".join(parts) if not parts.is_empty() else "Terhubung ke room %s" % MabarNet.room_code
 
-# ---------------------------------------------------------------- LM2: MABAR (online)
+# ---------------------------------------------------------------- MABAR (ONLINE)
 func _net_active() -> bool:
 	return MabarNet.is_online() and MabarNet.room_mode == "ludo" and not MabarNet.is_spectator
 
@@ -912,7 +1216,6 @@ func _toggle_mabar() -> void:
 		return
 	_mabar_modal.open(int(_state.get("pc", 0)), _board_id, _player_count)
 
-# tombol START mengikuti peran di room (host: START MABAR n/4, tamu: menunggu host)
 func _refresh_mabar_start(all_unlocked: bool) -> void:
 	if _mabar_btn != null:
 		if _net_active():
@@ -1012,7 +1315,6 @@ func _on_mabar_roster(peers: Array, _specs: int) -> void:
 		if not alive.has(int(old_pid)):
 			_mabar_peer_colors.erase(old_pid)
 
-	# Pastikan warna lokal tidak bentrok dengan pemain yang sudah di room
 	var my_pc: int = clampi(int(_state.get("pc", 0)), 0, 3)
 	var conflict: Dictionary = _mabar_color_owner(my_pc)
 	if not conflict.is_empty():
@@ -1039,7 +1341,6 @@ func _on_mabar_packet(pkt: Dictionary) -> void:
 		return
 	_mabar_peer_colors[from_pid] = col
 	_sync_peer_color_in_roster(from_pid, col)
-	# Bila terjadi race dua pemain memilih warna sama, peerId lebih besar otomatis bergeser ke warna tersedia
 	if from_pid != MabarNet.peer_id and col == int(_state.get("pc", 0)) and MabarNet.peer_id > from_pid:
 		var avail: int = _first_available_mabar_color()
 		if avail != col:
@@ -1047,7 +1348,6 @@ func _on_mabar_packet(pkt: Dictionary) -> void:
 			return
 	_refresh_color_swatches()
 
-# `start` dari host (diterima semua peserta termasuk host): tambahkan info peran lokal lalu mulai
 func _on_mabar_match_started(opts: Dictionary) -> void:
 	if MabarNet.room_mode != "ludo" or MabarNet.is_spectator:
 		return
@@ -1061,7 +1361,6 @@ func _on_mabar_match_started(opts: Dictionary) -> void:
 	if _mabar_modal != null:
 		_mabar_modal.visible = false
 	start_mode_requested.emit("ludo", o)
-
 
 func _board_blurb(board_id: String) -> String:
 	var d: Dictionary = LudoCatalog.load_board(board_id)
