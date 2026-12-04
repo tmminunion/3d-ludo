@@ -192,10 +192,11 @@ func _json_headers() -> PackedStringArray:
 	return h
 
 func _auth_headers() -> PackedStringArray:
+	var out := PackedStringArray(["X-Game-Id: " + GAME_ID])
 	var ga: Node = get_node_or_null("/root/GoogleAuth")
 	if ga != null and ga.has_method("auth_headers"):
-		return ga.auth_headers()
-	return PackedStringArray()
+		out.append_array(ga.auth_headers())
+	return out
 
 # Dipanggil GoogleAuth setelah login berhasil: pakai player_id akun (pulihkan data di HP baru) lalu muat ulang data server.
 func on_account_linked(new_player_id: String, _restored: bool) -> void:
@@ -1393,7 +1394,7 @@ func fetch_shop() -> void:
 		shop_loaded.emit(false, {"vp_total": vp_total, "owned": owned_cosmetics, "loadout": equipped_cosmetics, "catalog": shop_catalog})
 		return
 	_http_shop.cancel_request()
-	var s_url: String = "%s/api/shop?player_id=%s" % [base_url, player_id.uri_encode()]
+	var s_url: String = "%s/api/shop?player_id=%s&game=%s" % [base_url, player_id.uri_encode(), GAME_ID]
 	var err: int = _http_shop.request(s_url, _auth_headers())
 	if err != OK:
 		_sync_shop_done = true
@@ -1509,6 +1510,7 @@ func buy_cosmetic(item_id: String) -> void:
 	var headers := _json_headers()
 	var body_str: String = JSON.stringify({
 		"action": "buy",
+		"game_id": GAME_ID,
 		"player_id": player_id,
 		"item_id": clean_id,
 		"auto_equip": true,
