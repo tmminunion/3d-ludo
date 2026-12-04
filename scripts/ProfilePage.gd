@@ -11,6 +11,7 @@ const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
 const NEON: Color = Color(0.16, 0.88, 1.0)
 const AQUA: Color = Color(0.14, 0.98, 0.92)
@@ -55,6 +56,23 @@ var _google_pill: StatusBadgePill = null
 var _online_pill: StatusBadgePill = null
 var _filter_opt: OptionButton = null
 var _filter_mode: int = 0   # 0 semua, 1 terbuka, 2 terkunci
+var _sel_pawn: String = PawnCatalog.DEFAULT_PAWN_ID
+var _right_section: String = "avatar" # "avatar" | "pawn"
+var _sec_btns: Dictionary = {}
+var _avatar_section_box: VBoxContainer = null
+var _pawn_section_box: VBoxContainer = null
+var _pawn_grid: GridContainer = null
+var _pawn_tiles: Dictionary = {}
+var _pawn_preview_cam: Camera3D = null
+var _pawn_preview_pivot: Node3D = null
+var _pawn_pedestal_mat: StandardMaterial3D = null
+var _pawn_preview_key: String = ""
+var _pawn_name_lbl: Label = null
+var _pawn_desc_lbl: Label = null
+var _pawn_rar_pill: StatusBadgePill = null
+var _pawn_state_lbl: Label = null
+var _pawn_hdr_lbl: Label = null
+var _pawn_badge_pill: StatusBadgePill = null
 
 
 # =========================================================================
@@ -1364,6 +1382,110 @@ class AvatarCardTile extends Button:
 
 
 # =========================================================================
+# KARTU KARAKTER PION 3D (.GLB)
+# =========================================================================
+class PawnCardTile extends Button:
+	signal tapped
+
+	var _overlay: AvatarCardOverlay = null
+
+	func _init(info: Dictionary) -> void:
+		var pname: String = String(info.get("name", "Pion 3D"))
+		var rar: String = String(info.get("rarity", "COMMON")).to_upper()
+		var installed: bool = bool(info.get("installed", false))
+		var rcol: Color = AvatarCatalog.rarity_color(rar)
+
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		custom_minimum_size = Vector2(0, 122)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		text = ""
+
+		var emp := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", emp)
+		add_theme_stylebox_override("hover", emp)
+		add_theme_stylebox_override("pressed", emp)
+		add_theme_stylebox_override("disabled", emp)
+		add_theme_stylebox_override("focus", emp)
+
+		var clip := PanelContainer.new()
+		clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		clip.offset_left = 3
+		clip.offset_top = 3
+		clip.offset_right = -3
+		clip.offset_bottom = -3
+		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var clip_sb := StyleBoxFlat.new()
+		clip_sb.bg_color = Color(0.05, 0.10, 0.22, 0.96) if installed else Color(0.03, 0.06, 0.13, 0.94)
+		clip_sb.set_corner_radius_all(8)
+		clip.add_theme_stylebox_override("panel", clip_sb)
+		add_child(clip)
+
+		var layer := Control.new()
+		layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(layer)
+
+		var tex := TextureRect.new()
+		tex.texture = PawnCatalog.load_thumb(info)
+		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tex.offset_bottom = -34
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not installed:
+			tex.modulate = Color(0.45, 0.52, 0.65, 0.85)
+		layer.add_child(tex)
+
+		var scrim := ColorRect.new()
+		scrim.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		scrim.offset_top = -34
+		scrim.offset_bottom = 0
+		scrim.color = Color(0.03, 0.07, 0.16, 0.94)
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(scrim)
+
+		if not installed:
+			var dl_cc := CenterContainer.new()
+			dl_cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			dl_cc.offset_bottom = -34
+			dl_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			layer.add_child(dl_cc)
+			var dl_lbl := UiTheme.label("⬇ UNDUH DLC", 10, GOLD, 3)
+			dl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dl_cc.add_child(dl_lbl)
+
+		var nl := UiTheme.label(pname.to_upper(), 10, Color(0.98, 0.99, 1.0), 3)
+		nl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		nl.offset_left = 4
+		nl.offset_right = -4
+		nl.offset_top = -33
+		nl.offset_bottom = -15
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(nl)
+
+		var stars: int = 1
+		if rar == "RARE":
+			stars = 2
+		elif rar == "EPIC":
+			stars = 3
+		elif rar == "LEGEND":
+			stars = 5
+
+		_overlay = AvatarCardOverlay.new(rcol, stars, installed)
+		add_child(_overlay)
+		pressed.connect(func(): tapped.emit())
+
+	func set_selected(sel: bool) -> void:
+		if _overlay != null:
+			_overlay.set_selected(sel)
+
+
+# =========================================================================
 # LIFECYCLE & SINKRONISASI SERVER
 # =========================================================================
 func _ready() -> void:
@@ -1387,7 +1509,22 @@ func _ready() -> void:
 					_google_lbl.text = msg
 					_google_lbl.add_theme_color_override("font_color", EMERALD if ok else GOLD)
 			)
+	if _pawn_preview_cam != null and _pawn_preview_cam.is_inside_tree():
+		_pawn_preview_cam.look_at(Vector3(0.0, 0.70, 0.0), Vector3.UP)
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(_on_dlc_updated):
+		dlc.dlc_updated.connect(_on_dlc_updated)
 	refresh(_color_idx)
+
+
+func _process(delta: float) -> void:
+	if _right_section == "pawn" and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
+		_pawn_preview_pivot.rotation.y += delta * 0.80
+
+
+func _on_dlc_updated() -> void:
+	_rebuild_pawn_grid()
+	_refresh_pawn_preview(true)
 
 
 func _sync_profile_online() -> void:
@@ -1541,6 +1678,8 @@ func _build_ui() -> void:
 	badge_row.add_child(_google_pill)
 	_online_pill = StatusBadgePill.new("dot", "OFFLINE", Color(0.62, 0.66, 0.76))
 	badge_row.add_child(_online_pill)
+	_pawn_badge_pill = StatusBadgePill.new("crown", "BUDDY KLASIK", GOLD)
+	badge_row.add_child(_pawn_badge_pill)
 
 	# Bagian Ubah Nama Pemain
 	lv.add_child(_make_section_divider("UBAH NAMA PEMAIN (MAKS %d KARAKTER)" % PlayerProfile.MAX_NAME))
@@ -1603,6 +1742,7 @@ func _build_ui() -> void:
 		tile.selected.connect(func(ci: int):
 			_color_idx = ci
 			_refresh_colors()
+			_refresh_pawn_preview(false)
 			color_selected.emit(ci)
 			_sync_profile_online()
 		)
@@ -1650,10 +1790,29 @@ func _build_ui() -> void:
 	rv.add_theme_constant_override("separation", 8)
 	right.add_child(rv)
 
+	# Switcher Utama Kolom Kanan: FOTO AVATAR vs KARAKTER PION 3D (.GLB)
+	var sec_row := HBoxContainer.new()
+	sec_row.add_theme_constant_override("separation", 8)
+	rv.add_child(sec_row)
+	for s_spec in [["avatar", "FOTO AVATAR", NEON], ["pawn", "KARAKTER PION 3D", GOLD]]:
+		var sid: String = String(s_spec[0])
+		var sb := HexTabBtn.new(String(s_spec[1]), s_spec[2] as Color)
+		sb.custom_minimum_size = Vector2(0, 40)
+		sb.pressed.connect(func(): _set_right_section(sid))
+		sec_row.add_child(sb)
+		_sec_btns[sid] = sb
+
+	# --- BAGIAN A: GALERI FOTO AVATAR ---
+	_avatar_section_box = VBoxContainer.new()
+	_avatar_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_avatar_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_avatar_section_box.add_theme_constant_override("separation", 8)
+	rv.add_child(_avatar_section_box)
+
 	# 5 Tab Kategori Heksagonal
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 6)
-	rv.add_child(tab_row)
+	_avatar_section_box.add_child(tab_row)
 	for ti in range(AvatarCatalog.TABS.size()):
 		var tinfo: Dictionary = AvatarCatalog.TABS[ti]
 		var tb := HexTabBtn.new(String(tinfo["label"]), tinfo["col"])
@@ -1672,7 +1831,7 @@ func _build_ui() -> void:
 	var gal_hdr := HBoxContainer.new()
 	gal_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	gal_hdr.add_theme_constant_override("separation", 7)
-	rv.add_child(gal_hdr)
+	_avatar_section_box.add_child(gal_hdr)
 	gal_hdr.add_child(VectorIcon.new("crown", GOLD, Vector2(18, 16)))
 	_gallery_hdr_lbl = UiTheme.label("GALERI AVATAR (26 / 50)", 13, GOLD, 3)
 	LobbyKit.slant(_gallery_hdr_lbl)
@@ -1704,7 +1863,7 @@ func _build_ui() -> void:
 	var frame_hdr := HBoxContainer.new()
 	frame_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	frame_hdr.add_theme_constant_override("separation", 5)
-	rv.add_child(frame_hdr)
+	_avatar_section_box.add_child(frame_hdr)
 	var f_lbl := UiTheme.label("BINGKAI:", 11, Color(0.76, 0.88, 1.0), 2)
 	LobbyKit.slant(f_lbl)
 	frame_hdr.add_child(f_lbl)
@@ -1731,9 +1890,154 @@ func _build_ui() -> void:
 	_avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_avatar_grid.add_theme_constant_override("h_separation", 8)
 	_avatar_grid.add_theme_constant_override("v_separation", 8)
-	rv.add_child(_avatar_grid)
+	_avatar_section_box.add_child(_avatar_grid)
+
+	# --- BAGIAN B: PILIH KARAKTER PION 3D (.GLB) + LIVE PREVIEW 3D ---
+	_pawn_section_box = VBoxContainer.new()
+	_pawn_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pawn_section_box.add_theme_constant_override("separation", 10)
+	_pawn_section_box.visible = false
+	rv.add_child(_pawn_section_box)
+
+	var p_top := PanelContainer.new()
+	p_top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_top.custom_minimum_size = Vector2(0, 178)
+	p_top.add_theme_stylebox_override("panel", _input_box_style(GOLD, 2))
+	_pawn_section_box.add_child(p_top)
+
+	var p_top_h := HBoxContainer.new()
+	p_top_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_top_h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p_top_h.add_theme_constant_override("separation", 14)
+	p_top.add_child(p_top_h)
+
+	# Panggung 3D Live
+	var vp_box := PanelContainer.new()
+	vp_box.custom_minimum_size = Vector2(186, 162)
+	vp_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var vpsb := StyleBoxFlat.new()
+	vpsb.bg_color = Color(0.03, 0.07, 0.18, 0.96)
+	vpsb.border_color = Color(NEON.r, NEON.g, NEON.b, 0.65)
+	vpsb.set_border_width_all(2)
+	vpsb.set_corner_radius_all(12)
+	vp_box.add_theme_stylebox_override("panel", vpsb)
+	p_top_h.add_child(vp_box)
+
+	var svc := SubViewportContainer.new()
+	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	svc.stretch = true
+	vp_box.add_child(svc)
+
+	var svp := SubViewport.new()
+	svp.transparent_bg = true
+	svp.own_world_3d = true
+	svp.msaa_3d = Viewport.MSAA_2X
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(svp)
+
+	var stage := Node3D.new()
+	svp.add_child(stage)
+
+	_pawn_preview_cam = Camera3D.new()
+	_pawn_preview_cam.position = Vector3(0.0, 1.12, 2.65)
+	_pawn_preview_cam.fov = 38.0
+	stage.add_child(_pawn_preview_cam)
+
+	var key_l := DirectionalLight3D.new()
+	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+	key_l.light_energy = 1.65
+	stage.add_child(key_l)
+
+	var rim_l := DirectionalLight3D.new()
+	rim_l.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
+	rim_l.light_color = Color(0.45, 0.88, 1.0)
+	rim_l.light_energy = 0.95
+	stage.add_child(rim_l)
+
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.58, 0.68, 0.88)
+	env.ambient_light_energy = 0.95
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage.add_child(we)
+
+	var ped := MeshInstance3D.new()
+	var pcm := CylinderMesh.new()
+	pcm.top_radius = 0.62
+	pcm.bottom_radius = 0.70
+	pcm.height = 0.10
+	ped.mesh = pcm
+	ped.position = Vector3(0.0, -0.05, 0.0)
+	_pawn_pedestal_mat = StandardMaterial3D.new()
+	_pawn_pedestal_mat.albedo_color = Color(0.08, 0.18, 0.36)
+	_pawn_pedestal_mat.metallic = 0.55
+	_pawn_pedestal_mat.roughness = 0.25
+	_pawn_pedestal_mat.emission_enabled = true
+	_pawn_pedestal_mat.emission = NEON
+	_pawn_pedestal_mat.emission_energy_multiplier = 0.55
+	ped.material_override = _pawn_pedestal_mat
+	stage.add_child(ped)
+
+	_pawn_preview_pivot = Node3D.new()
+	stage.add_child(_pawn_preview_pivot)
+
+	# Detail Karakter Pion Aktif
+	var p_info_v := VBoxContainer.new()
+	p_info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_info_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p_info_v.add_theme_constant_override("separation", 6)
+	p_top_h.add_child(p_info_v)
+
+	var p_hdr_row := HBoxContainer.new()
+	p_hdr_row.add_theme_constant_override("separation", 8)
+	p_info_v.add_child(p_hdr_row)
+
+	_pawn_name_lbl = UiTheme.label("BUDDY KLASIK", 20, GOLD, 4)
+	_pawn_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_pawn_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_hdr_row.add_child(_pawn_name_lbl)
+
+	_pawn_rar_pill = StatusBadgePill.new("star", "COMMON", NEON)
+	p_hdr_row.add_child(_pawn_rar_pill)
+
+	_pawn_desc_lbl = UiTheme.label("Pion 3D klasik bawaan dengan gaya ikonik 3D Ludo.", 12, Color(0.84, 0.94, 1.0), 2)
+	_pawn_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_pawn_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p_info_v.add_child(_pawn_desc_lbl)
+
+	_pawn_state_lbl = UiTheme.label("✓ Aktif digunakan pada pertandingan 3D Ludo", 12, EMERALD, 2)
+	_pawn_state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_pawn_state_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p_info_v.add_child(_pawn_state_lbl)
+
+	var p_gal_hdr := HBoxContainer.new()
+	p_gal_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_gal_hdr.add_theme_constant_override("separation", 7)
+	_pawn_section_box.add_child(p_gal_hdr)
+	p_gal_hdr.add_child(VectorIcon.new("crown", GOLD, Vector2(18, 16)))
+	_pawn_hdr_lbl = UiTheme.label("KOLEKSI KARAKTER PION 3D (.GLB)", 13, GOLD, 3)
+	LobbyKit.slant(_pawn_hdr_lbl)
+	p_gal_hdr.add_child(_pawn_hdr_lbl)
+
+	var p_sc := ScrollContainer.new()
+	p_sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pawn_section_box.add_child(p_sc)
+
+	_pawn_grid = GridContainer.new()
+	_pawn_grid.columns = 3
+	_pawn_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_grid.add_theme_constant_override("h_separation", 10)
+	_pawn_grid.add_theme_constant_override("v_separation", 10)
+	p_sc.add_child(_pawn_grid)
 
 	_rebuild_avatar_grid()
+	_rebuild_pawn_grid()
+	_set_right_section("avatar")
 
 
 # =========================================================================
@@ -1846,6 +2150,7 @@ func _on_reroll_profile() -> void:
 	PlayerProfile.apply_bootstrapped_profile(loc_name, loc_av, loc_fr, false)
 	_sel_avatar = PlayerProfile.avatar_id()
 	_sel_frame = PlayerProfile.frame_id()
+	_sel_pawn = PlayerProfile.pawn_id()
 	_active_tab = AvatarCatalog.find_tab_index(_sel_avatar)
 	var pn: String = PlayerProfile.player_name()
 	if _name_input != null:
@@ -1915,6 +2220,117 @@ func _refresh_colors() -> void:
 			tile.set_active(int(i) == _color_idx)
 
 
+func _set_right_section(sec: String) -> void:
+	_right_section = "pawn" if sec == "pawn" else "avatar"
+	if _avatar_section_box != null:
+		_avatar_section_box.visible = (_right_section == "avatar")
+	if _pawn_section_box != null:
+		_pawn_section_box.visible = (_right_section == "pawn")
+	for k in _sec_btns.keys():
+		var b: HexTabBtn = _sec_btns[k]
+		if b != null:
+			b.set_active(String(k) == _right_section)
+	if _right_section == "pawn":
+		_refresh_pawn_preview(false)
+
+
+func _rebuild_pawn_grid() -> void:
+	if _pawn_grid == null:
+		return
+	for ch in _pawn_grid.get_children():
+		ch.queue_free()
+	_pawn_tiles.clear()
+
+	var all_p: Array = PawnCatalog.all_pawns()
+	if _pawn_hdr_lbl != null:
+		_pawn_hdr_lbl.text = "KOLEKSI KARAKTER PION 3D (%d MODEL)" % all_p.size()
+
+	for p_item in all_p:
+		var info: Dictionary = p_item as Dictionary
+		var pid: String = String(info.get("id", ""))
+		var tile := PawnCardTile.new(info)
+		var cap_pid: String = pid
+		tile.tapped.connect(func(): _on_pawn_tapped(cap_pid))
+		_pawn_grid.add_child(tile)
+		_pawn_tiles[pid] = tile
+
+	_refresh_pawn_tiles()
+
+
+func _refresh_pawn_tiles() -> void:
+	for pid in _pawn_tiles.keys():
+		var tile: PawnCardTile = _pawn_tiles[pid]
+		if tile != null:
+			tile.set_selected(String(pid) == _sel_pawn)
+
+
+func _on_pawn_tapped(pid: String) -> void:
+	var info: Dictionary = PawnCatalog.find_pawn(pid)
+	var clean_id: String = String(info.get("id", PawnCatalog.DEFAULT_PAWN_ID))
+	var pname: String = String(info.get("name", clean_id))
+	_sel_pawn = clean_id
+	if bool(info.get("installed", false)):
+		PlayerProfile.set_pawn_id(clean_id)
+		if _save_status != null:
+			_save_status.text = "Karakter Pion 3D aktif: %s" % pname
+			_save_status.add_theme_color_override("font_color", EMERALD)
+		profile_updated.emit()
+	else:
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("download_package"):
+			dlc.download_package(clean_id)
+		if _save_status != null:
+			_save_status.text = "Mengunduh karakter pion 3D '%s'..." % pname
+			_save_status.add_theme_color_override("font_color", GOLD)
+	_refresh_pawn_tiles()
+	_refresh_pawn_preview(true)
+
+
+func _refresh_pawn_preview(force: bool = false) -> void:
+	var info: Dictionary = PawnCatalog.find_pawn(_sel_pawn)
+	var pname: String = String(info.get("name", "Buddy Klasik"))
+	var rar: String = String(info.get("rarity", "COMMON")).to_upper()
+	var rcol: Color = AvatarCatalog.rarity_color(rar)
+	var is_inst: bool = bool(info.get("installed", false))
+
+	if _pawn_badge_pill != null:
+		_pawn_badge_pill.set_badge(pname.to_upper(), GOLD)
+	if _pawn_name_lbl != null:
+		_pawn_name_lbl.text = pname.to_upper()
+	if _pawn_desc_lbl != null:
+		_pawn_desc_lbl.text = String(info.get("desc", "Karakter pion 3D Ludo."))
+	if _pawn_rar_pill != null:
+		_pawn_rar_pill.set_badge(rar, rcol)
+	if _pawn_state_lbl != null:
+		if is_inst:
+			_pawn_state_lbl.text = "✓ Aktif digunakan pada pertandingan 3D Ludo"
+			_pawn_state_lbl.add_theme_color_override("font_color", EMERALD)
+		else:
+			_pawn_state_lbl.text = "⬇ Ketuk kartu untuk mengunduh model 3D DLC"
+			_pawn_state_lbl.add_theme_color_override("font_color", GOLD)
+
+	if _pawn_preview_pivot == null:
+		return
+	var pc: int = clampi(_color_idx, 0, TeamColors.NAMES.size() - 1)
+	var key: String = "%s|%d" % [_sel_pawn, pc]
+	if not force and key == _pawn_preview_key:
+		return
+	_pawn_preview_key = key
+
+	for ch in _pawn_preview_pivot.get_children():
+		ch.queue_free()
+
+	var pal: Dictionary = TeamColors.palette(pc)
+	var tcol: Color = pal["main"] as Color
+	if _pawn_pedestal_mat != null:
+		_pawn_pedestal_mat.emission = tcol
+
+	var res: Dictionary = PawnCatalog.instantiate_pawn(_sel_pawn, tcol)
+	var node: Node3D = res.get("node", null) as Node3D
+	if node != null:
+		_pawn_preview_pivot.add_child(node)
+
+
 func refresh(color_idx: int) -> void:
 	_color_idx = color_idx
 	_sel_avatar = PlayerProfile.avatar_id()
@@ -1955,6 +2371,8 @@ func refresh(color_idx: int) -> void:
 	_refresh_frame_btns()
 	_refresh_tab_btns()
 	_rebuild_avatar_grid()
+	_rebuild_pawn_grid()
+	_refresh_pawn_preview(false)
 	_refresh_colors()
 	_refresh_google_account()
 
