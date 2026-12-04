@@ -244,3 +244,36 @@ static func set_dice_id(did: String) -> void:
 	var c := _cfg()
 	c.set_value("profile", "dice_id", clean)
 	c.save(PATH)
+
+const DAILY_REWARDS: Array = [50, 75, 100, 125, 150, 200, 350]
+
+static func today_key() -> String:
+	var dt: Dictionary = Time.get_date_dict_from_system()
+	return "%04d-%02d-%02d" % [int(dt.get("year", 2026)), int(dt.get("month", 1)), int(dt.get("day", 1))]
+
+static func daily_status() -> Dictionary:
+	var c := _cfg()
+	var last_d: String = String(c.get_value("daily", "last_day", ""))
+	var claimed_cnt: int = clampi(int(c.get_value("daily", "claimed_count", 0)), 0, 7)
+	var today: String = today_key()
+	var can_claim: bool = (last_d != today)
+	var next_idx: int = (claimed_cnt % 7) if can_claim else maxi(0, (claimed_cnt - 1) % 7)
+	return {
+		"can_claim": can_claim,
+		"day_index": next_idx,
+		"claimed_count": claimed_cnt,
+		"today_vp": int(DAILY_REWARDS[next_idx]),
+	}
+
+static func claim_daily_reward() -> Dictionary:
+	var st: Dictionary = daily_status()
+	if not bool(st.get("can_claim", false)):
+		return {"ok": false, "day": int(st["day_index"]) + 1, "vp": 0, "bonus_dice": false}
+	var idx: int = int(st["day_index"])
+	var vp: int = int(DAILY_REWARDS[idx])
+	var new_cnt: int = idx + 1
+	var c := _cfg()
+	c.set_value("daily", "last_day", today_key())
+	c.set_value("daily", "claimed_count", new_cnt)
+	c.save(PATH)
+	return {"ok": true, "day": new_cnt, "vp": vp, "bonus_dice": (new_cnt == 7)}

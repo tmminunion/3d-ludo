@@ -54,6 +54,8 @@ var _prof_xp_fill: ColorRect = null
 var _coin_lbl: Label = null
 var _rp_lbl: Label = null
 var _lobby_mission_btn: Control = null
+var _daily_btn: CyberNavBtn = null
+var _daily_modal: Control = null
 var _settings_layer: Control = null
 var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
@@ -1075,6 +1077,12 @@ func _build_ui() -> void:
 	shop_btn.pressed.connect(func(): shop_requested.emit())
 	left_nav.add_child(shop_btn)
 
+	var daily_btn := CyberNavBtn.new("misi", "HADIAH", Color(1.0, 0.42, 0.78))
+	daily_btn.badge_count = 1 if bool(PlayerProfile.daily_status().get("can_claim", false)) else 0
+	daily_btn.pressed.connect(_open_daily_reward_modal)
+	left_nav.add_child(daily_btn)
+	_daily_btn = daily_btn
+
 	# Tengah: Logo 3D LUDO Bersayap Emas + Mahkota + Pita HexBanner "PILIH MAP LUDO"
 	var logo_stack := VBoxContainer.new()
 	logo_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1615,3 +1623,135 @@ func _update_lobby_bg(bid: String, animate: bool) -> void:
 			_bg_tex.texture = target_tex
 			_bg_next_tex.modulate.a = 0.0
 	)
+
+func _open_daily_reward_modal() -> void:
+	if _daily_modal != null and is_instance_valid(_daily_modal):
+		_daily_modal.queue_free()
+		_daily_modal = null
+
+	var st: Dictionary = PlayerProfile.daily_status()
+	var can_claim: bool = bool(st.get("can_claim", false))
+	var day_idx: int = int(st.get("day_index", 0))
+	var claimed_cnt: int = int(st.get("claimed_count", 0))
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.03, 0.10, 0.78)
+	dim.z_index = 60
+	add_child(dim)
+	_daily_modal = dim
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(680, 440)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.04, 0.09, 0.22, 0.97)
+	csb.border_color = Color(1.0, 0.80, 0.20, 0.95)
+	csb.set_border_width_all(3)
+	csb.set_corner_radius_all(22)
+	csb.content_margin_left = 24; csb.content_margin_right = 24
+	csb.content_margin_top = 18; csb.content_margin_bottom = 18
+	card.add_theme_stylebox_override("panel", csb)
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	var ttl := UiTheme.label("🎁 LOGIN BONUS 7 HARI", 24, Color(1.0, 0.84, 0.22), 5)
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(ttl)
+
+	var sub := UiTheme.label("Masuk tiap hari untuk klaim VP gratis & bonus Dadu Cyber Neon di Hari ke-7!", 13, Color(0.84, 0.94, 1.0), 2)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(sub)
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	vb.add_child(grid)
+
+	for i in range(7):
+		var vp_val: int = int(PlayerProfile.DAILY_REWARDS[i])
+		var is_done: bool = (i < claimed_cnt) if not can_claim else (i < (claimed_cnt % 7))
+		var is_today: bool = (can_claim and i == day_idx)
+		var is_d7: bool = (i == 6)
+
+		var cell := PanelContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size = Vector2(0, 102)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.14, 0.11, 0.04, 0.96) if is_d7 else (Color(0.06, 0.18, 0.34, 0.96) if is_today else Color(0.03, 0.07, 0.18, 0.90))
+		sb.border_color = Color(0.16, 0.96, 0.60) if is_done else (Color(1.0, 0.82, 0.20) if (is_today or is_d7) else Color(0.24, 0.44, 0.68, 0.65))
+		sb.set_border_width_all(3 if (is_today or is_done) else 1)
+		sb.set_corner_radius_all(14)
+		sb.content_margin_left = 8; sb.content_margin_right = 8
+		sb.content_margin_top = 8; sb.content_margin_bottom = 8
+		cell.add_theme_stylebox_override("panel", sb)
+		grid.add_child(cell)
+
+		var cv := VBoxContainer.new()
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER
+		cv.add_theme_constant_override("separation", 4)
+		cell.add_child(cv)
+		cv.add_child(UiTheme.label("HARI %d" % (i + 1), 12, Color(0.76, 0.90, 1.0), 2))
+		cv.add_child(UiTheme.label("+%d VP" % vp_val, 18, Color(1.0, 0.84, 0.22), 4))
+		if is_d7:
+			cv.add_child(UiTheme.label("+ Dadu Neon", 10, Color(0.32, 0.96, 1.0), 2))
+		var st_txt: String = "✓ DIKLAIM" if is_done else ("★ HARI INI" if is_today else "TERKUNCI")
+		var st_col: Color = Color(0.16, 0.96, 0.60) if is_done else (Color(1.0, 0.84, 0.22) if is_today else Color(0.55, 0.66, 0.82))
+		cv.add_child(UiTheme.label(st_txt, 11, st_col, 2))
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 14)
+	vb.add_child(btn_row)
+
+	var claim_b := Button.new()
+	claim_b.focus_mode = Control.FOCUS_NONE
+	claim_b.custom_minimum_size = Vector2(280, 54)
+	claim_b.add_theme_font_size_override("font_size", 17)
+	claim_b.text = ("KLAIM +%d VP" % int(st["today_vp"])) if can_claim else "SUDAH DIKLAIM HARI INI"
+	claim_b.disabled = not can_claim
+	LobbyKit.style_segment(claim_b, true, Color(0.16, 0.96, 0.60) if can_claim else Color(0.35, 0.45, 0.60))
+	claim_b.pressed.connect(func():
+		var res: Dictionary = PlayerProfile.claim_daily_reward()
+		if bool(res.get("ok", false)):
+			var add_vp: int = int(res.get("vp", 0))
+			var rc: Node = get_node_or_null("/root/RankingClient")
+			if rc != null:
+				if "vp_total" in rc:
+					rc.vp_total = int(rc.vp_total) + add_vp
+				if bool(res.get("bonus_dice", false)) and "owned_cosmetics" in rc and rc.owned_cosmetics is Array:
+					if not rc.owned_cosmetics.has("dice_cyber_neon"):
+						rc.owned_cosmetics.append("dice_cyber_neon")
+				if rc.has_method("_save_local"):
+					rc.call("_save_local")
+			if _daily_btn != null:
+				_daily_btn.badge_count = 0
+				_daily_btn.queue_redraw()
+			if has_method("_refresh_profile_header"):
+				call("_refresh_profile_header")
+			_open_daily_reward_modal()
+	)
+	btn_row.add_child(claim_b)
+
+	var close_b := Button.new()
+	close_b.text = "TUTUP"
+	close_b.focus_mode = Control.FOCUS_NONE
+	close_b.custom_minimum_size = Vector2(150, 54)
+	close_b.add_theme_font_size_override("font_size", 16)
+	LobbyKit.style_segment(close_b, true, Color(0.24, 0.62, 0.96))
+	close_b.pressed.connect(func():
+		if _daily_modal != null and is_instance_valid(_daily_modal):
+			_daily_modal.queue_free()
+			_daily_modal = null
+	)
+	btn_row.add_child(close_b)

@@ -1969,7 +1969,7 @@ func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
 			_after_move_landed(team_idx, pawn_idx, final_st, roll)
 	)
 
-func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int) -> void:
+func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) -> void:
 	var pd: Dictionary = _players[team_idx] as Dictionary
 	var bonus_turn: bool = (_bonus_on_six and roll == 6 and (_max_six_chain <= 0 or _consec_six < _max_six_chain))
 
