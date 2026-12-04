@@ -8,6 +8,8 @@ extends VBoxContainer
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const NEON: Color = Color(0.18, 0.88, 1.0)
 const GOLD: Color = Color(1.0, 0.80, 0.20)
 const AMBER: Color = Color(1.0, 0.68, 0.14)
@@ -24,6 +26,10 @@ var _hero_tier_lbl: Label = null
 var _hero_rp_lbl: Label = null
 var _hero_bar: ProgressBar = null
 var _next_lbl: Label = null
+var _acct_avatar_ring: PanelContainer = null
+var _acct_avatar_tex: TextureRect = null
+var _acct_name_lbl: Label = null
+var _acct_status_lbl: Label = null
 var _stat_wins: Label = null
 var _stat_matches: Label = null
 var _stat_wr: Label = null
@@ -715,9 +721,53 @@ func _build_ui() -> void:
 	_next_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hero_vb.add_child(_next_lbl)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero_vb.add_child(spacer)
+	var spacer_top := Control.new()
+	spacer_top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_vb.add_child(spacer_top)
+
+	# Kartu Identitas / Profil Akun Pemain
+	var acct_card := PanelContainer.new()
+	acct_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acct_card.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.19, 0.90), 12, Color(NEON.r, NEON.g, NEON.b, 0.55), 1, 0.20, 8))
+	hero_vb.add_child(acct_card)
+
+	var acct_hb := HBoxContainer.new()
+	acct_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acct_hb.add_theme_constant_override("separation", 10)
+	acct_card.add_child(acct_hb)
+
+	_acct_avatar_ring = PanelContainer.new()
+	_acct_avatar_ring.custom_minimum_size = Vector2(46, 46)
+	_acct_avatar_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_acct_avatar_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	_acct_avatar_ring.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.05, 0.12, 0.28, 0.96), 23, NEON, 2, 0.35, 0))
+	acct_hb.add_child(_acct_avatar_ring)
+
+	_acct_avatar_tex = TextureRect.new()
+	_acct_avatar_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_acct_avatar_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_acct_avatar_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_acct_avatar_ring.add_child(_acct_avatar_tex)
+
+	var acct_info := VBoxContainer.new()
+	acct_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	acct_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	acct_info.add_theme_constant_override("separation", 2)
+	acct_hb.add_child(acct_info)
+
+	_acct_name_lbl = UiTheme.label("Pemain", 14, Color(1.0, 1.0, 1.0), 3)
+	_acct_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_acct_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	acct_info.add_child(_acct_name_lbl)
+
+	_acct_status_lbl = UiTheme.label("Mode Tamu · Lv. 1", 10, Color(0.76, 0.90, 1.0), 2)
+	_acct_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_acct_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	acct_info.add_child(_acct_status_lbl)
+
+	var spacer_bot := Control.new()
+	spacer_bot.custom_minimum_size = Vector2(0, 4)
+	hero_vb.add_child(spacer_bot)
 
 	var stat_grid := GridContainer.new()
 	stat_grid.columns = 2
@@ -807,6 +857,7 @@ func refresh_all() -> void:
 
 func _select_major(idx: int) -> void:
 	_selected_major_idx = clampi(idx, 0, MAJOR_TIERS.size() - 1)
+	_refresh_account_card(lv_n)
 	_render_ladder_and_subs()
 
 func _render_state(reset_selection: bool) -> void:
@@ -977,3 +1028,22 @@ func _render_ladder_and_subs() -> void:
 			var rib_txt: String = "POSISI SAAT INI" if is_exact else ("TERCAPAI" if done_sub else "Kurang : ~%d PTS" % maxi(0, req_rp - rp))
 			var rib_col: Color = GOLD if is_exact else (Color(0.24, 0.94, 0.66) if done_sub else NEON)
 			cvb.add_child(HexStatusRibbon.new(rib_txt, rib_col))
+
+func _refresh_account_card(lv_n: int) -> void:
+	if _acct_avatar_tex != null:
+		_acct_avatar_tex.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	if _acct_avatar_ring != null:
+		var fcol: Color = AvatarCatalog.frame_color(PlayerProfile.frame_id())
+		_acct_avatar_ring.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.05, 0.12, 0.28, 0.96), 23, fcol, 2, 0.40, 0))
+	if _acct_name_lbl != null:
+		_acct_name_lbl.text = PlayerProfile.player_name()
+	if _acct_status_lbl != null:
+		var ga: Node = get_node_or_null("/root/GoogleAuth")
+		var linked: bool = ga != null and ga.has_method("is_linked") and bool(ga.call("is_linked"))
+		if linked:
+			var em: String = String(ga.email_masked) if "email_masked" in ga else "Google"
+			_acct_status_lbl.text = "✓ Google · %s" % em
+			_acct_status_lbl.add_theme_color_override("font_color", Color(0.24, 0.94, 0.62))
+		else:
+			_acct_status_lbl.text = "Mode Tamu · Lv. %d" % lv_n
+			_acct_status_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
