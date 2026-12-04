@@ -75,3 +75,13 @@
 - [x] **6.3 Lepas Instan Lease Bot AI (`api/_ludo_ai.js`):** Hapus entri `ludo_ai_leases` milik 3 bot segera saat `POST /api/match` (solo selesai) agar bot langsung kembali tersedia di pool tanpa menunggu 6 menit penuh.
 - [x] **6.4 Pemisahan Season/Battle Pass & Form Shop Admin (`ranking-vercel`):** Pisahkan Season/Battle Pass `ludo3d` vs `cuptip` (`api/bootstrap.js`, `api/_tier.js`) dan lengkapi form kelola item Shop di Admin Panel.
 - [ ] **6.5 Uji Perangkat Android (APK terbaru):** Verifikasi 50 avatar Ludo, 12 dadu 3D (VP & Rank unlock + tombol `PAKAI`), 6 pion `.glb` Core + Preview 3D di Shop 5 tab besar, kartu login besar, dan geser/posisi sendiri di Rank.
+---
+
+## Phase 7: Emote Mabar + Reaksi AI, VFX 3D & Perayaan Juara Menang/Kalah (Done)
+- [x] **7.1 Emote Mabar Online (`LudoNet.gd`, `LudoSync.gd`, `LudoMode.gd`):** Tambah paket `ludo_emote` agar emote (`cheer`/`spin`/`dance`/`taunt`/`dizzy`) terkirim dan tampil realtime di layar pemain lain saat Mabar.
+- [x] **7.2 Reaksi Emote AI Natural (`LudoMode.gd`):** Lawan AI bereaksi otomatis dengan emote (`taunt`/`spin` saat makan pion, `cheer` saat dapat dadu 6, `dizzy` saat 3× angka 6 hangus).
+- [x] **7.3 Efek VFX 3D Instan (`LudoMode.gd`):** Tambah *shockwave* neon + ledakan partikel 3D saat dadu keluar **6**, saat **capture/makan pion**, dan ledakan **konfeti emas 3D** saat pion masuk Mahkota Tengah.
+- [x] **7.4 Perayaan Akhir Pertandingan Menang vs Kalah (`LudoMode.gd`):**
+  - Menang: 3 gelombang konfeti emas 3D di papan, seluruh pionmu joget/salto, plus **Panggung Perayaan 3D Live** pionmu menari di dalam modal juara.
+  - Kalah: Pionmu bergaya `dizzy` lucu di papan & di Panggung 3D modal kalah, sementara pion tim pemenang joget merayakan kemenangan.
+- [ ] **7.5 Backlog Lanjutan (Opsional):** Login Bonus 7 Hari / Daily Spin, Mode Ludo Turbo (Petak Power-Up), dan Halaman Statistik & Gelar Profil.

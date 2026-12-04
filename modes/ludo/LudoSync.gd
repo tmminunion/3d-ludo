@@ -14,6 +14,7 @@ const LudoNetScript = preload("res://scripts/LudoNet.gd")
 signal peer_left_team(team_idx: int, peer_name: String)
 signal connection_lost
 signal peer_skin_received(team_idx: int, pawn_id: String, dice_id: String)
+signal peer_emote_received(team_idx: int, kind: String)
 
 var _net = null                          # LudoNet (RefCounted)
 var _mabar: Node = null                  # autoload /root/MabarNet
@@ -107,6 +108,8 @@ func setup(mabar_cfg: Dictionary, team_color_to_ludo: Array, mabar_net: Node) ->
 	_net.attach(_mabar)
 	if not _net.skin_received.is_connected(_on_net_skin_received):
 		_net.skin_received.connect(_on_net_skin_received)
+	if not _net.emote_received.is_connected(_on_net_emote_received):
+		_net.emote_received.connect(_on_net_emote_received)
 	_net.set_assignment(_peer_to_team)
 
 	if _mabar.has_signal("roster_updated") and not _mabar.roster_updated.is_connected(_on_roster_updated):
@@ -339,3 +342,11 @@ func broadcast_my_skin(pawn_id: String, dice_id: String) -> bool:
 	if not is_online() or _my_team < 0:
 		return false
 	return bool(_net.send_skin(_my_team, pawn_id, dice_id))
+
+func _on_net_emote_received(team_idx: int, kind: String) -> void:
+	peer_emote_received.emit(team_idx, kind)
+
+func broadcast_my_emote(kind: String) -> bool:
+	if not is_online() or _my_team < 0:
+		return false
+	return bool(_net.send_emote(_my_team, kind))

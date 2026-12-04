@@ -585,6 +585,8 @@ func start_mode(cfg: Dictionary) -> void:
 			_sync.connection_lost.connect(_on_sync_connection_lost)
 		if not _sync.peer_skin_received.is_connected(_on_sync_peer_skin):
 			_sync.peer_skin_received.connect(_on_sync_peer_skin)
+		if not _sync.peer_emote_received.is_connected(_on_sync_peer_emote):
+			_sync.peer_emote_received.connect(_on_sync_peer_emote)
 		_human_team = _sync.my_team()
 		_active_teams = _sync.canonical_active_teams(_player_count)
 	else:
@@ -1182,6 +1184,8 @@ func _build_hud() -> void:
 		LobbyKit.style_segment(eb, true, NEON)
 		eb.pressed.connect(func():
 			_trigger_team_emote(_human_team, ek)
+			if _is_online_mabar():
+				_sync.broadcast_my_emote(ek)
 			var my_n: String = String((_players.get(_human_team, {}) as Dictionary).get("name", PlayerProfile.player_name()))
 			_set_chat("✨ %s: %s" % [my_n, emsg])
 			if _emote_panel != null:
@@ -1505,9 +1509,17 @@ func _on_roll_finished() -> void:
 		_consec_six += 1
 		if _bonus_on_six and _max_six_chain >= 3 and _consec_six >= _max_six_chain:
 			_consec_six = 0
+			_trigger_team_emote(cur_t, "dizzy")
+			if _dice_node != null:
+				_spawn_shockwave(_dice_node.position, Color(0.98, 0.28, 0.36), 2.2)
 			_set_chat("%s dapat angka 6 %dx berturut-turut — giliran hangus!" % [String(pd["name"]), _max_six_chain])
 			_advance_turn()
 			return
+		if _dice_node != null:
+			_spawn_shockwave(_dice_node.position, GOLD, 2.4)
+			_spawn_vfx_burst(_dice_node.position + Vector3(0.0, 0.35, 0.0), GOLD, 10, 1.3, 1.4)
+		if not bool(pd.get("is_ai", false)) or randf() < 0.45:
+			_trigger_team_emote(cur_t, "cheer")
 	else:
 		_consec_six = 0
 
@@ -1989,8 +2001,11 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 							pd["stars"] = int(pd["stars"]) + 10
 							pd["captures"] = int(pd["captures"]) + 1
 							_play_sfx("ludo_kill", 2.0)
-							_trigger_pawn_emote(team_idx, pawn_idx, "spin")
+							var cap_em: String = "taunt" if (bool(pd.get("is_ai", false)) and randf() < 0.45) else "spin"
+							_trigger_pawn_emote(team_idx, pawn_idx, cap_em)
 							_trigger_pawn_emote(other_t, opi, "dizzy")
+							_spawn_shockwave(onode.position, Color(1.0, 0.32, 0.24), 2.2)
+							_spawn_vfx_burst(onode.position + Vector3(0.0, 0.6, 0.0), GOLD, 14, 1.5, 1.8)
 							if _bonus_on_capture:
 								bonus_turn = true
 							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
@@ -2001,6 +2016,8 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 		pd["finished"] = int(pd["finished"]) + 1
 		_play_sfx("victory", 1.5)
 		_trigger_team_emote(team_idx, "dance")
+		_spawn_shockwave(Vector3(0.0, _tile_h + 0.65, 0.0), GOLD, 3.2)
+		_spawn_vfx_burst(Vector3(0.0, _tile_h + 1.0, 0.0), GOLD, 18, 2.2, 2.4)
 		pd["stars"] = int(pd["stars"]) + 25
 		bonus_turn = true
 		_set_chat("👑 Pion %s mencapai Mahkota Emas! (+25 ★)" % String(pd["name"]))
@@ -2391,7 +2408,13 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	vb.add_theme_constant_override("separation", 10)
 	card.add_child(vb)
 
-	vb.add_child(UiTheme.label("👑 KEMENANGAN LUDO 3D!" if human_won else "PERTANDINGAN SELESAI", 26, GOLD if human_won else NEON, 6))
+	_play_endgame_celebration(human_won)
+	card.custom_minimum_size = Vector2(560, 420)
+	var title_s: String = "👑 JUARA LUDO 3D!" if human_won else "KALAH · COBA LAGI!"
+	var title_col: Color = GOLD if human_won else Color(0.98, 0.44, 0.54)
+	vb.add_child(UiTheme.label(title_s, 26, title_col, 6))
+	var stage_3d: Control = _make_endgame_3d_stage(human_won)
+	vb.add_child(stage_3d)
 	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  ★ %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
 
 	var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
@@ -2897,3 +2920,168 @@ func _trigger_team_emote(team_idx: int, kind: String) -> void:
 	var plist: Array = _pawns[team_idx] as Array
 	for i in range(plist.size()):
 		_trigger_pawn_emote(team_idx, i, kind)
+
+func _on_sync_peer_emote(team_idx: int, kind: String) -> void:
+	if team_idx == _human_team or kind == "":
+		return
+	_trigger_team_emote(team_idx, kind)
+	var p_nm: String = String((_players.get(team_idx, {}) as Dictionary).get("name", "Pemain"))
+	var react_map: Dictionary = {
+		"cheer": "Ayo gaspol!",
+		"spin":  "Keren kan!",
+		"dance": "Joget dulu bos!",
+		"taunt": "Kejar kalau bisa!",
+		"dizzy": "Waduh ampun!",
+	}
+	_set_chat("✨ %s: %s" % [p_nm, String(react_map.get(kind, kind))])
+
+func _spawn_shockwave(pos: Vector3, col: Color, max_scale: float = 2.4) -> void:
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.36
+	tm.outer_radius = 0.48
+	ring.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 2.4
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.position = Vector3(pos.x, pos.y + 0.08, pos.z)
+	ring.scale = Vector3(0.3, 0.3, 0.3)
+	add_child(ring)
+	var tw := create_tween()
+	tw.tween_property(ring, "scale", Vector3(max_scale, 0.35, max_scale), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.finished.connect(func():
+		if is_instance_valid(ring):
+			ring.queue_free()
+	)
+
+func _spawn_vfx_burst(pos: Vector3, col: Color, count: int = 12, spread: float = 1.4, height: float = 1.6) -> void:
+	var palette: Array = [col, GOLD, NEON, Color(1.0, 0.34, 0.72), Color(0.20, 0.96, 0.62)]
+	for i in range(count):
+		var shard := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.14, 0.14)
+		shard.mesh = bm
+		var c_use: Color = palette[i % palette.size()] as Color
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = c_use
+		mat.emission_enabled = true
+		mat.emission = c_use
+		mat.emission_energy_multiplier = 1.8
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shard.material_override = mat
+		shard.position = pos
+		add_child(shard)
+		var ang: float = (float(i) / float(maxi(1, count))) * TAU + randf_range(-0.25, 0.25)
+		var rad: float = randf_range(spread * 0.45, spread)
+		var peak := pos + Vector3(cos(ang) * rad * 0.65, randf_range(height * 0.55, height), sin(ang) * rad * 0.65)
+		var land := pos + Vector3(cos(ang) * rad, -0.15, sin(ang) * rad)
+		var tw := create_tween()
+		tw.tween_property(shard, "position", peak, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(shard, "rotation", Vector3(randf() * TAU, randf() * TAU, randf() * TAU), 0.72)
+		tw.tween_property(shard, "position", land, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.42)
+		tw.finished.connect(func():
+			if is_instance_valid(shard):
+				shard.queue_free()
+		)
+
+func _play_endgame_celebration(human_won: bool) -> void:
+	for ti in _active_teams:
+		if human_won:
+			if int(ti) == _human_team:
+				_trigger_team_emote(int(ti), "dance")
+			else:
+				_trigger_team_emote(int(ti), "dizzy")
+		else:
+			if int(ti) == _human_team:
+				_trigger_team_emote(int(ti), "dizzy")
+			else:
+				_trigger_team_emote(int(ti), "dance")
+	if human_won:
+		_spawn_shockwave(Vector3(0.0, _tile_h + 0.6, 0.0), GOLD, 4.2)
+		_spawn_vfx_burst(Vector3(0.0, _tile_h + 1.2, 0.0), GOLD, 22, 3.0, 3.0)
+		get_tree().create_timer(0.55).timeout.connect(func():
+			if is_inside_tree():
+				_spawn_vfx_burst(Vector3(-2.4, _tile_h + 1.2, -1.6), NEON, 16, 2.4, 2.6)
+				_spawn_vfx_burst(Vector3(2.4, _tile_h + 1.2, 1.6), Color(1.0, 0.38, 0.76), 16, 2.4, 2.6)
+		)
+
+func _make_endgame_3d_stage(human_won: bool) -> Control:
+	var wrap := PanelContainer.new()
+	wrap.custom_minimum_size = Vector2(260, 148)
+	wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var wsb := _panel_sb(Color(0.03, 0.07, 0.18, 0.94), GOLD if human_won else Color(0.98, 0.40, 0.52, 0.80), 14, 4)
+	wrap.add_theme_stylebox_override("panel", wsb)
+
+	var svc := SubViewportContainer.new()
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	svc.stretch = true
+	wrap.add_child(svc)
+
+	var svp := SubViewport.new()
+	svp.transparent_bg = true
+	svp.own_world_3d = true
+	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	svc.add_child(svp)
+
+	var stg := Node3D.new()
+	svp.add_child(stg)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 1.05, 2.65)
+	cam.fov = 38.0
+	stg.add_child(cam)
+	cam.look_at(Vector3(0.0, 0.68, 0.0), Vector3.UP)
+
+	var dl := DirectionalLight3D.new()
+	dl.rotation_degrees = Vector3(-36.0, 28.0, 0.0)
+	dl.light_color = Color(1.0, 0.95, 0.80) if human_won else Color(0.70, 0.84, 1.0)
+	dl.light_energy = 1.65
+	stg.add_child(dl)
+
+	var env := Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.65, 0.72, 0.88)
+	env.ambient_light_energy = 0.95
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stg.add_child(we)
+
+	# Podium juara / panggung kalah
+	var ped := MeshInstance3D.new()
+	var pcm := CylinderMesh.new()
+	pcm.top_radius = 0.66; pcm.bottom_radius = 0.74; pcm.height = 0.12
+	ped.mesh = pcm
+	ped.position = Vector3(0.0, -0.06, 0.0)
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.32, 0.24, 0.06) if human_won else Color(0.16, 0.10, 0.20)
+	pmat.metallic = 0.75; pmat.roughness = 0.22
+	pmat.emission_enabled = true
+	pmat.emission = GOLD if human_won else Color(0.95, 0.30, 0.45)
+	pmat.emission_energy_multiplier = 0.65
+	ped.material_override = pmat
+	stg.add_child(ped)
+
+	var tc: Color = _team_colors[_human_team] as Color
+	var built := LudoBoardBuilder.create_pawn_mesh(tc, {}, 1, PlayerProfile.pawn_id())
+	var pnode: Node3D = built["root"] as Node3D
+	stg.add_child(pnode)
+	var piv: Node = built.get("idle", null) as Node
+	if piv != null and piv.has_method("play_emote"):
+		piv.call("play_emote", "dance" if human_won else "dizzy")
+		# Ulangi perayaan di panggung akhir selama modal terbuka
+		var loop_t := Timer.new()
+		loop_t.wait_time = 2.1 if human_won else 1.5
+		loop_t.autostart = true
+		loop_t.timeout.connect(func():
+			if is_instance_valid(piv) and piv.has_method("play_emote"):
+				piv.call("play_emote", ("spin" if randf() < 0.35 else "dance") if human_won else "dizzy")
+		)
+		stg.add_child(loop_t)
+
+	return wrap
