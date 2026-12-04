@@ -285,6 +285,23 @@ class GlassCircleBtn extends Control:
 			draw_rect(Rect2(fc - Vector2(bw * 0.5, bh * 0.5 - 2.0), Vector2(bw, bh)), fg, false, 2.8)
 			draw_rect(Rect2(fc + Vector2(-bw * 0.22, -bh * 0.5 - 3.5), Vector2(bw * 0.44, 5.5)), fg, true)
 			draw_arc(fc + Vector2(0.0, 2.0), r * 0.20, 0.0, TAU, 18, fg, 2.6, true)
+		elif icon_kind == "audio" or icon_kind == "audio_muted":
+			var spk := PackedVector2Array([
+				fc + Vector2(-11.0, -5.0),
+				fc + Vector2(-5.0, -5.0),
+				fc + Vector2(2.0, -11.0),
+				fc + Vector2(2.0, 11.0),
+				fc + Vector2(-5.0, 5.0),
+				fc + Vector2(-11.0, 5.0),
+			])
+			draw_colored_polygon(spk, fg)
+			if icon_kind == "audio":
+				draw_arc(fc + Vector2(2.0, 0.0), 6.5, deg_to_rad(-48.0), deg_to_rad(48.0), 12, fg, 2.4, true)
+				draw_arc(fc + Vector2(2.0, 0.0), 11.5, deg_to_rad(-52.0), deg_to_rad(52.0), 14, fg, 2.4, true)
+			else:
+				var xc := Color(1.0, 0.36, 0.36, 0.96)
+				draw_line(fc + Vector2(5.0, -6.0), fc + Vector2(13.0, 6.0), xc, 2.8, true)
+				draw_line(fc + Vector2(13.0, -6.0), fc + Vector2(5.0, 6.0), xc, 2.8, true)
 		elif icon_kind == "dice":
 			var ds: float = r * 0.66
 			var dc: Vector2 = fc + Vector2(0.0, -r * 0.14)
@@ -914,14 +931,15 @@ func _build_hud() -> void:
 	exit_b.pressed.connect(func(): _confirm_exit())
 	root.add_child(exit_b)
 
-	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik & SFX) di samping Kamera ---
+	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik & SFX) di samping Kamera, panel di kiri minimap ---
 	var audio_panel := PanelContainer.new()
 	audio_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	audio_panel.offset_left = -246; audio_panel.offset_right = -14
-	audio_panel.offset_top = 74; audio_panel.offset_bottom = 176
+	audio_panel.offset_left = -364; audio_panel.offset_right = -156
+	audio_panel.offset_top = 76; audio_panel.offset_bottom = 178
+	audio_panel.z_index = 50
 	audio_panel.visible = false
 	var ap_sb := StyleBoxFlat.new()
-	ap_sb.bg_color = Color(0.03, 0.08, 0.20, 0.94)
+	ap_sb.bg_color = Color(0.03, 0.08, 0.20, 0.96)
 	ap_sb.border_color = NEON
 	ap_sb.set_border_width_all(2)
 	ap_sb.set_corner_radius_all(14)
@@ -946,29 +964,32 @@ func _build_hud() -> void:
 	sfx_b.add_theme_font_size_override("font_size", 14)
 	ap_vb.add_child(sfx_b)
 
-	var audio_b := Button.new()
+	var audio_b := GlassCircleBtn.new(54.0, GOLD, "audio")
 	audio_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	audio_b.offset_left = -196; audio_b.offset_right = -142
 	audio_b.offset_top = 14; audio_b.offset_bottom = 68
-	audio_b.focus_mode = Control.FOCUS_NONE
-	audio_b.text = "🔊"
-	audio_b.add_theme_font_size_override("font_size", 22)
-	var ab_sb := StyleBoxFlat.new()
-	ab_sb.bg_color = Color(0.04, 0.12, 0.28, 0.78)
-	ab_sb.border_color = GOLD
-	ab_sb.set_border_width_all(2)
-	ab_sb.set_corner_radius_all(27)
-	for st in ["normal", "hover", "pressed"]:
-		audio_b.add_theme_stylebox_override(st, ab_sb)
 	root.add_child(audio_b)
+
+	var style_audio_btn := func(b: Button, is_off: bool):
+		var sb_a := StyleBoxFlat.new()
+		sb_a.bg_color = Color(0.46, 0.14, 0.18, 0.95) if is_off else Color(0.08, 0.44, 0.34, 0.95)
+		sb_a.border_color = Color(1.0, 0.46, 0.46, 0.90) if is_off else Color(0.24, 0.96, 0.68, 0.90)
+		sb_a.set_border_width_all(2)
+		sb_a.set_corner_radius_all(10)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, sb_a)
+		b.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 
 	var refresh_audio_hud := func():
 		var sfx_n: Node = get_node_or_null("/root/Sfx")
 		var bo: bool = bool(sfx_n.get("bgm_muted")) if (sfx_n != null and "bgm_muted" in sfx_n) else false
 		var so: bool = bool(sfx_n.get("muted")) if (sfx_n != null and "muted" in sfx_n) else false
-		bgm_b.text = "🔇 MUSIK : OFF" if bo else "🎵 MUSIK : ON"
-		sfx_b.text = "🔇 SFX : OFF" if so else "🔊 SFX : ON"
-		audio_b.text = "🔇" if (bo and so) else "🔊"
+		bgm_b.text = "MUSIK : OFF" if bo else "MUSIK : ON"
+		sfx_b.text = "SFX : OFF" if so else "SFX : ON"
+		style_audio_btn.call(bgm_b, bo)
+		style_audio_btn.call(sfx_b, so)
+		audio_b.icon_kind = "audio_muted" if (bo and so) else "audio"
+		audio_b.queue_redraw()
 
 	bgm_b.pressed.connect(func():
 		var sfx_n: Node = get_node_or_null("/root/Sfx")
