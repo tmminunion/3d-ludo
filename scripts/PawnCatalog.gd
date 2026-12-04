@@ -623,6 +623,36 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					found_team_slot = true
 	return found_team_slot
 
+# Pion DLC ukurannya beragam (dibuat generator berbeda), jadi diskalakan otomatis agar seukuran pion core:
+# tinggi tampil ~1.40 (median core 1.38, maks 1.44) dan jejak maks 0.95 (tile 1.05, collider tap 1.0).
+const FIT_TARGET_H: float = 1.40
+const FIT_MAX_FOOTPRINT: float = 0.95
+
+static func _mesh_bounds(root: Node3D) -> AABB:
+	var box := AABB()
+	var has: bool = false
+	var stack: Array = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var entry: Array = stack.pop_back()
+		var n: Node = entry[0] as Node
+		var xf: Transform3D = entry[1] as Transform3D
+		for ch in n.get_children():
+			if ch is Node3D:
+				stack.append([ch, xf * (ch as Node3D).transform])
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var b: AABB = xf * (n as MeshInstance3D).mesh.get_aabb()
+			box = b if not has else box.merge(b)
+			has = true
+	return box if has else AABB(Vector3.ZERO, Vector3.ONE)
+
+static func _fit_scale(root: Node3D, fallback: float) -> float:
+	var b: AABB = _mesh_bounds(root)
+	var h: float = b.size.y
+	var fp: float = maxf(b.size.x, b.size.z)
+	if h < 0.05 or fp < 0.05:
+		return fallback
+	return clampf(minf(FIT_TARGET_H / h, FIT_MAX_FOOTPRINT / fp), 0.5, 1.3)
+
 static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
 	var info: Dictionary = find_pawn(pawn_id)
 	var glb_path: String = String(info.get("glb_path", ""))
@@ -634,6 +664,8 @@ static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
 		node = _load_glb_scene_node(String(info["glb_path"]))
 	if node != null:
 		var sc: float = float(info.get("scale", 0.96))
+		if String(info.get("source", "core")) == "dlc":
+			sc = _fit_scale(node, sc)
 		node.scale = Vector3(sc, sc, sc)
 		node.rotation.y = float(info.get("rot_y", 0.0))
 		if not is_buddy:
