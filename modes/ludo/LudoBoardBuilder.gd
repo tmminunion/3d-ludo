@@ -54,6 +54,29 @@ const YARD_ORIGINS: Array = [
 	Vector2i(0, 9),
 ]
 
+# 4 posisi home post di sudut luar markas (±1.82 unit dari pusat markas) agar tengah markas lega untuk arena dadu
+const YARD_SLOT_OFFSETS: Array = [
+	Vector2(-1.82, -1.82),
+	Vector2(1.82, -1.82),
+	Vector2(-1.82, 1.82),
+	Vector2(1.82, 1.82),
+]
+
+static func yard_center_world(team_idx: int, tile_h: float = 0.24, yard_elev: float = 0.42) -> Vector3:
+	var ti: int = clampi(team_idx, 0, 3)
+	var orig: Vector2i = YARD_ORIGINS[ti]
+	var center_cell := Vector2(float(orig.x) + 2.5, float(orig.y) + 2.5)
+	return Vector3(
+		(center_cell.x - BOARD_ORIGIN_OFFSET) * TILE_STEP,
+		tile_h + yard_elev + 0.135,
+		(center_cell.y - BOARD_ORIGIN_OFFSET) * TILE_STEP
+	)
+
+static func yard_slot_world(team_idx: int, pawn_idx: int, tile_h: float = 0.24, yard_elev: float = 0.42) -> Vector3:
+	var yc: Vector3 = yard_center_world(team_idx, tile_h, yard_elev)
+	var off: Vector2 = YARD_SLOT_OFFSETS[clampi(pawn_idx, 0, 3)] as Vector2
+	return Vector3(yc.x + off.x, tile_h + yard_elev + 0.08, yc.z + off.y)
+
 static func _col(raw: Variant, fallback: Color) -> Color:
 	if raw is Color:
 		return raw as Color
@@ -106,8 +129,7 @@ static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: flo
 	var ti: int = clampi(team_idx, 0, 3)
 	var pi: int = clampi(pawn_idx, 0, 3)
 	if steps < 0:
-		var cell: Vector2i = (YARD_SLOTS[ti] as Array)[pi]
-		return grid_to_world(cell, tile_h + yard_elev + 0.08)
+		return yard_slot_world(ti, pi, tile_h, yard_elev)
 	if steps <= 50:
 		var g_idx: int = (int(START_TRACK_INDEX[ti]) + steps) % 52
 		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02)
@@ -1299,18 +1321,42 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		root.add_child(imi)
 		yard_neons[ti] = {"rim_mat": rim_mat, "floor_mat": floor_mat, "color": tc}
 
-		# 4 soket pion cekung di puncak podium
-		for scell in (YARD_SLOTS[ti] as Array):
+		# 4 soket pion di 4 sudut luar podium agar tengah markas bersih & lega untuk arena jatuh dadu
+		for spi in range(4):
 			var smi := MeshInstance3D.new()
 			var scm := CylinderMesh.new()
-			scm.top_radius = 0.44
-			scm.bottom_radius = 0.48
+			scm.top_radius = 0.42
+			scm.bottom_radius = 0.46
 			scm.height = 0.07
 			scm.radial_segments = 18
 			smi.mesh = scm
-			smi.position = grid_to_world(scell, yard_h + 0.04)
+			var spos: Vector3 = yard_slot_world(ti, spi, tile_h, yard_elev)
+			smi.position = Vector3(spos.x, yard_h + 0.04, spos.z)
 			smi.material_override = _mat(tc.darkened(0.42), 0.50, 0.14, 0.0)
 			root.add_child(smi)
+
+		# Arena jatuh dadu di tengah markas (pad melingkar halus + cincin neon tipis)
+		var dpad := MeshInstance3D.new()
+		var dpcm := CylinderMesh.new()
+		dpcm.top_radius = 1.04
+		dpcm.bottom_radius = 1.08
+		dpcm.height = 0.02
+		dpcm.radial_segments = 28
+		dpad.mesh = dpcm
+		dpad.position = Vector3(y_pos.x, yard_h + 0.056, y_pos.z)
+		dpad.material_override = _mat(tc.darkened(0.24), 0.34, 0.10, 0.06)
+		root.add_child(dpad)
+
+		var dring := MeshInstance3D.new()
+		var drtm := TorusMesh.new()
+		drtm.inner_radius = 1.02
+		drtm.outer_radius = 1.10
+		drtm.rings = 28
+		drtm.ring_segments = 8
+		dring.mesh = drtm
+		dring.position = Vector3(y_pos.x, yard_h + 0.062, y_pos.z)
+		dring.material_override = _mat(tc.lightened(0.45), 0.22, 0.18, 0.35)
+		root.add_child(dring)
 
 		# Tangga 3 anak tangga turun dari podium markas menuju petak START
 		if yard_elev > 0.08:

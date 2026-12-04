@@ -121,8 +121,11 @@ var _dice_bounces: int = 0
 var _dice_settle_t: float = 0.0
 var _dice_start_rot: Quaternion = Quaternion.IDENTITY
 var _dice_target_rot: Quaternion = Quaternion.IDENTITY
-var _dice_hover_pos: Vector3 = Vector3(0.0, 5.2, -2.6)
-var _dice_floor_y: float = 1.04
+var _dice_hover_pos: Vector3 = Vector3(0.0, 4.0, 0.0)
+var _dice_floor_y: float = 1.44
+var _dice_yard_surface_y: float = 0.80
+var _dice_target_center: Vector3 = Vector3.ZERO
+var _dice_settle_start_pos: Vector3 = Vector3.ZERO
 var _dice_ready_ring: MeshInstance3D = null
 var _dice_impact_ring: MeshInstance3D = null
 var _dice_impact_t: float = 0.0
@@ -747,10 +750,21 @@ func _apply_camera_pose() -> void:
 		_cam_fill_light.rotation = Vector3(deg_to_rad(-32.0), _cam_orbit_yaw + deg_to_rad(18.0), 0.0)
 	_fit_backdrop()
 
+func _yard_dice_center(team_idx: int) -> Vector3:
+	return LudoBoardBuilder.yard_center_world(team_idx, _tile_h, _yard_elev)
+
+func _yard_hover_pos(team_idx: int) -> Vector3:
+	var yc: Vector3 = _yard_dice_center(team_idx)
+	return Vector3(yc.x, _dice_floor_y + 2.35, yc.z)
+
 func _setup_dice() -> void:
 	var d_def: Dictionary = LudoCatalog.load_dice_def(_dice_id)
-	_dice_floor_y = _tile_h + 0.80
+	_dice_yard_surface_y = _tile_h + _yard_elev + 0.135
+	_dice_floor_y = _dice_yard_surface_y + 0.645
+	_dice_target_center = _yard_dice_center(0)
+	_dice_hover_pos = _yard_hover_pos(0)
 	_dice_node = LudoBoardBuilder.create_dice_mesh(d_def)
+	_dice_node.scale = Vector3(0.86, 0.86, 0.86)
 	_dice_node.position = _dice_hover_pos
 	add_child(_dice_node)
 
@@ -1283,20 +1297,55 @@ func _set_dice_collider_enabled(enabled: bool) -> void:
 func _lift_dice_to_ready() -> void:
 	if _dice_node == null:
 		return
+	var cur_t: int = _current_team()
+	_dice_target_center = _yard_dice_center(cur_t)
+	_dice_hover_pos = _yard_hover_pos(cur_t)
 	if _dice_lift_tween != null and _dice_lift_tween.is_valid():
 		_dice_lift_tween.kill()
 	_dice_state = "lifting"
 	_dice_lift_tween = create_tween()
-	_dice_lift_tween.tween_property(_dice_node, "position", _dice_hover_pos, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_dice_lift_tween.tween_property(_dice_node, "position", _dice_hover_pos, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_dice_lift_tween.tween_callback(func():
 		if _dice_state == "lifting":
 			_dice_state = "hover"
 	)
 
+func _resolve_dice_pawn_collision(team_idx: int) -> void:
+	if _dice_node == null:
+		return
+	if _dice_node.position.y > _dice_yard_surface_y + 1.85:
+		return
+	var plist: Array = _pawns.get(team_idx, []) as Array
+	var min_sep: float = 1.18
+	for pw_v in plist:
+		var pw: Dictionary = pw_v as Dictionary
+		if int(pw.get("steps", -1)) >= 0:
+			continue
+		var pnode: Node3D = pw.get("node", null) as Node3D
+		if pnode == null:
+			continue
+		var dx: float = _dice_node.position.x - pnode.position.x
+		var dz: float = _dice_node.position.z - pnode.position.z
+		var d2: float = dx * dx + dz * dz
+		if d2 < min_sep * min_sep:
+			var dist: float = sqrt(maxf(d2, 0.0001))
+			var nx: float = dx / dist
+			var nz: float = dz / dist
+			if dist < 0.02:
+				var to_c := Vector2(_dice_target_center.x - pnode.position.x, _dice_target_center.z - pnode.position.z).normalized()
+				nx = to_c.x
+				nz = to_c.y
+			_dice_node.position.x = pnode.position.x + nx * min_sep
+			_dice_node.position.z = pnode.position.z + nz * min_sep
+			var vn: float = _dice_vel.x * nx + _dice_vel.z * nz
+			if vn < 0.0:
+				_dice_vel.x -= 1.45 * vn * nx
+				_dice_vel.z -= 1.45 * vn * nz
+
 func _trigger_dice_impact(pos: Vector3) -> void:
 	if _dice_impact_ring == null:
 		return
-	_dice_impact_ring.position = Vector3(pos.x, _tile_h + 0.10, pos.z)
+	_dice_impact_ring.position = Vector3(pos.x, _dice_yard_surface_y + 0.03, pos.z)
 	_dice_impact_ring.scale = Vector3(0.55, 1.0, 0.55)
 	_dice_impact_ring.visible = true
 	_dice_impact_t = 0.32
@@ -1365,13 +1414,16 @@ func _do_roll(forced_val: int = -1) -> void:
 	if _dice_ready_ring != null:
 		_dice_ready_ring.visible = false
 	if _dice_node != null:
-		# Dadu dilempar dari ketinggian atas, meluncur jatuh & memantul di area depan papan
-		var start_x: float = randf_range(-2.2, 2.2)
-		var start_z: float = randf_range(-3.6, -1.6)
-		var target_x: float = randf_range(-1.6, 1.6)
-		var target_z: float = randf_range(1.7, 3.3)
-		_dice_node.position = Vector3(start_x, 9.4, start_z)
-		_dice_vel = Vector3((target_x - start_x) * 1.15, -2.5, (target_z - start_z) * 1.15)
+		# Dadu dilempar tepat ke tengah basecamp (markas) tim yang sedang mendapat giliran
+		var yc: Vector3 = _yard_dice_center(cur_t)
+		_dice_target_center = yc
+		_dice_hover_pos = _yard_hover_pos(cur_t)
+		var start_x: float = yc.x + randf_range(-0.68, 0.68)
+		var start_z: float = yc.z + randf_range(-0.68, 0.68)
+		var target_x: float = yc.x + randf_range(-0.22, 0.22)
+		var target_z: float = yc.z + randf_range(-0.22, 0.22)
+		_dice_node.position = Vector3(start_x, _dice_floor_y + 5.2, start_z)
+		_dice_vel = Vector3((target_x - start_x) * 1.15, -2.8, (target_z - start_z) * 1.15)
 		_dice_ang_vel = Vector3(
 			randf_range(11.0, 17.0) * (1.0 if randf() > 0.5 else -1.0),
 			randf_range(9.0, 15.0) * (1.0 if randf() > 0.5 else -1.0),
@@ -2685,11 +2737,20 @@ func _process(delta: float) -> void:
 
 	if _phase == "rolling":
 		if _dice_state == "falling":
-			# Gravitasi jatuh dari atas ke permukaan papan + pantulan
+			# Gravitasi jatuh ke tengah basecamp tim aktif + anti-tembus pion di sudut markas
 			_dice_vel.y -= 36.0 * delta
 			_dice_node.position += _dice_vel * delta
-			_dice_node.position.x = clampf(_dice_node.position.x, -4.8, 4.8)
-			_dice_node.position.z = clampf(_dice_node.position.z, -4.8, 4.8)
+			# Jaga dadu tetap di dalam arena tengah basecamp (±1.12 dari pusat markas)
+			var dx_lim: float = 1.12
+			var clamped_x: float = clampf(_dice_node.position.x, _dice_target_center.x - dx_lim, _dice_target_center.x + dx_lim)
+			if clamped_x != _dice_node.position.x:
+				_dice_node.position.x = clamped_x
+				_dice_vel.x *= -0.45
+			var clamped_z: float = clampf(_dice_node.position.z, _dice_target_center.z - dx_lim, _dice_target_center.z + dx_lim)
+			if clamped_z != _dice_node.position.z:
+				_dice_node.position.z = clamped_z
+				_dice_vel.z *= -0.45
+			_resolve_dice_pawn_collision(_current_team())
 			_dice_node.rotate_x(_dice_ang_vel.x * delta)
 			_dice_node.rotate_y(_dice_ang_vel.y * delta)
 			_dice_node.rotate_z(_dice_ang_vel.z * delta)
@@ -2702,22 +2763,27 @@ func _process(delta: float) -> void:
 				if _dice_bounces >= 3 or absf(_dice_vel.y) < 3.2:
 					_dice_state = "settling"
 					_dice_settle_t = 0.0
+					_dice_settle_start_pos = _dice_node.position
 					_dice_start_rot = _dice_node.basis.get_rotation_quaternion()
 					var target_deg: Vector3 = LudoBoardBuilder.dice_rotation_for_value(_dice_val)
 					_dice_target_rot = Basis.from_euler(Vector3(deg_to_rad(target_deg.x), deg_to_rad(target_deg.y), deg_to_rad(target_deg.z))).get_rotation_quaternion()
 				else:
-					_dice_vel.y = absf(_dice_vel.y) * 0.48
-					_dice_vel.x *= 0.56
-					_dice_vel.z *= 0.56
-					_dice_ang_vel *= 0.58
+					_dice_vel.y = absf(_dice_vel.y) * 0.46
+					# Arahkan pantulan perlahan kembali menuju pusat basecamp
+					_dice_vel.x = _dice_vel.x * 0.35 + (_dice_target_center.x - _dice_node.position.x) * 2.2
+					_dice_vel.z = _dice_vel.z * 0.35 + (_dice_target_center.z - _dice_node.position.z) * 2.2
+					_dice_ang_vel *= 0.56
 		elif _dice_state == "settling":
-			_dice_settle_t += delta / 0.16
+			_dice_settle_t += delta / 0.20
 			var t_clamped: float = clampf(_dice_settle_t, 0.0, 1.0)
-			_dice_node.basis = Basis(_dice_start_rot.slerp(_dice_target_rot, t_clamped))
-			_dice_node.position.y = _dice_floor_y + sin(t_clamped * PI) * 0.18
+			var ease_out: float = 1.0 - pow(1.0 - t_clamped, 2.0)
+			_dice_node.basis = Basis(_dice_start_rot.slerp(_dice_target_rot, ease_out))
+			_dice_node.position.x = lerpf(_dice_settle_start_pos.x, _dice_target_center.x, ease_out)
+			_dice_node.position.z = lerpf(_dice_settle_start_pos.z, _dice_target_center.z, ease_out)
+			_dice_node.position.y = _dice_floor_y + sin(t_clamped * PI) * 0.16
 			if t_clamped >= 1.0:
 				_dice_node.basis = Basis(_dice_target_rot)
-				_dice_node.position.y = _dice_floor_y
+				_dice_node.position = Vector3(_dice_target_center.x, _dice_floor_y, _dice_target_center.z)
 				_dice_state = "landed"
 				_on_roll_finished()
 	elif _dice_state == "hover":
