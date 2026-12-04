@@ -173,6 +173,7 @@ func _show_pawn_gallery_page() -> void:
 
 func _on_map_selected(board_id: String) -> void:
 	_lobby_state["ludo_board"] = board_id
+	_lobby_state["ludo_dice"] = PlayerProfile.dice_id()
 	_show_sub_lobby(board_id)
 
 func _show_sub_lobby(board_id: String) -> void:

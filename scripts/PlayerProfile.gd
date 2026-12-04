@@ -11,6 +11,7 @@ const DEFAULT_LEVEL: int = 1
 const DEFAULT_AVATAR: String = "av_01"
 const DEFAULT_FRAME: String = "cyan"
 const DEFAULT_PAWN: String = "classic_buddy"
+const DEFAULT_DICE: String = "classic"
 const MAX_NAME: int = 14
 
 const LOCAL_PREFIXES: Array = [
@@ -230,4 +231,16 @@ static func set_pawn_id(pid: String) -> void:
 		clean = DEFAULT_PAWN
 	var c := _cfg()
 	c.set_value("profile", "pawn_id", clean)
+	c.save(PATH)
+
+static func dice_id() -> String:
+	var v: String = String(_cfg().get_value("profile", "dice_id", DEFAULT_DICE)).strip_edges().to_lower()
+	return v if v != "" else DEFAULT_DICE
+
+static func set_dice_id(did: String) -> void:
+	var clean: String = did.strip_edges().to_lower()
+	if clean == "":
+		clean = DEFAULT_DICE
+	var c := _cfg()
+	c.set_value("profile", "dice_id", clean)
 	c.save(PATH)

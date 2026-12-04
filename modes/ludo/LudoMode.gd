@@ -560,7 +560,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_player_count = clampi(int(opts.get("player_count", 4)), 2, 4)
 	_pawns_per_player = clampi(int(opts.get("pawns_per_player", 4)), 2, 4)
 	_board_id = String(opts.get("board_id", String(opts.get("board_theme", LudoCatalog.DEFAULT_BOARD_ID))))
-	_dice_id = String(opts.get("dice_id", LudoCatalog.DEFAULT_DICE_ID))
+	_dice_id = String(opts.get("dice_id", PlayerProfile.dice_id()))
 	_flag_id = String(opts.get("flag_id", LudoCatalog.DEFAULT_FLAG_ID))
 	if _board_id == "sky":
 		_board_id = "sky_island"

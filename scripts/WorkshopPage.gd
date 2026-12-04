@@ -7,6 +7,7 @@ const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 
 const ACCENT: Color = Color(0.20, 0.92, 0.72)
 const GOLD: Color = Color(1.0, 0.82, 0.20)
@@ -218,9 +219,10 @@ func _collect_items() -> Array:
 				"title": "Dadu: " + LudoCatalog.get_dice_title(did),
 				"sub": "Skin & tekstur dadu 3D",
 				"badge": "DADU DLC" if LudoCatalog.is_dlc_dice(did) else "DADU",
+				"slot": "dice",
 				"unlocked": dunl,
-				"equipped": false,
-				"can_equip": false,
+				"equipped": dunl and (did == PlayerProfile.dice_id()),
+				"can_equip": dunl and (did != PlayerProfile.dice_id()),
 				"can_buy": (not dunl) and bool(dli.get("can_buy", false)),
 				"cost_vp": int(dli.get("cost_vp", 0)),
 				"min_rp": int(dli.get("min_rp", 0)),
@@ -448,10 +450,17 @@ func _make_card(it: Dictionary) -> Control:
 		act_btn = LobbyKit.hex_btn("PAKAI", ACCENT, 13, Vector2(0, 38))
 		var sl: String = String(it.get("slot", "hat"))
 		var iid: String = String(it.get("id", ""))
+		var raw_eq: String = String(it.get("raw_id", iid))
+		var ttl_eq: String = String(it.get("title", raw_eq))
 		act_btn.pressed.connect(func():
-			var rc: Node = get_node_or_null("/root/RankingClient")
-			if rc != null and rc.has_method("equip_cosmetic"):
-				rc.call("equip_cosmetic", sl, iid)
+			if sl == "dice":
+				PlayerProfile.set_dice_id(raw_eq)
+				if _status_lbl != null:
+					_status_lbl.text = "%s dipasang! Dadu 3D ini langsung dipakai saat main." % ttl_eq
+			else:
+				var rc: Node = get_node_or_null("/root/RankingClient")
+				if rc != null and rc.has_method("equip_cosmetic"):
+					rc.call("equip_cosmetic", sl, iid)
 			_rebuild_grid()
 		)
 	elif is_unl:
