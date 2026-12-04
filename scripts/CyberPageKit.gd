@@ -23,7 +23,7 @@ const RANK_EMBLEMS: Array = [
 	preload("res://assets/ranks/rank_6.png"),
 ]
 
-const MAJOR_THRESHOLDS: Array = [0, 300, 700, 1000, 1400, 1900]
+const MAJOR_THRESHOLDS: Array = [0, 700, 1000, 1400, 1900, 2400]
 const MAJOR_COLORS: Array = [
 	Color(0.86, 0.56, 0.30), # Rookie
 	Color(0.68, 0.82, 0.96), # Veteran
