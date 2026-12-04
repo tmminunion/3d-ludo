@@ -5,8 +5,8 @@ config_version=5
 [application]
 
 config/name="3D Ludo"
-config/version="1.0.11"
-config/build_code=11
+config/version="1.0.12"
+config/build_code=12
 config/description="Standalone 3D Ludo game dengan papan tematik Nusantara & dunia unik, pilih pion, dadu 3D, bendera markas, dan Mabar online."
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
