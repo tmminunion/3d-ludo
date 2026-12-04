@@ -36,13 +36,14 @@
     ],
     "tile_style": "metallic",
     "yard_elevation": 0.44,
-    "center_style": "blackhole",
-    "lounge_enabled": true
+    "center_style": "tesla_coil",
+    "lounge_enabled": true,
+    "yard_deco": "tesla_coil"
   },
   "rules": {
     "bonus_on_six": true,
     "bonus_on_capture": true,
-    "max_six_chain": 3,
+    "max_six_chain": 2,
     "blockade": false,
     "safe_stars": [
       0,

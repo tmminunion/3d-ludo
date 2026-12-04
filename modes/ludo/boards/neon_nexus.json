@@ -15,7 +15,7 @@
     "fog_density": 0.003,
     "saturation": 1.04,
     "contrast": 1.04,
-    "lut_preset": "royal_velvet",
+    "lut_preset": "neon_cyber",
     "fill_color": "#9ad8ff"
   },
   "board": {
@@ -37,13 +37,14 @@
     "tile_style": "futuristic",
     "yard_elevation": 0.44,
     "center_style": "blackhole",
-    "lounge_enabled": true
+    "lounge_enabled": true,
+    "yard_deco": "neon_pylon"
   },
   "rules": {
     "bonus_on_six": true,
     "bonus_on_capture": true,
     "max_six_chain": 3,
-    "blockade": false,
+    "blockade": true,
     "safe_stars": [
       0,
       8,

@@ -36,8 +36,9 @@
     ],
     "tile_style": "marble",
     "yard_elevation": 0.46,
-    "center_style": "blackhole",
-    "lounge_enabled": true
+    "center_style": "crown",
+    "lounge_enabled": true,
+    "yard_deco": "royal_pillar"
   },
   "rules": {
     "bonus_on_six": true,

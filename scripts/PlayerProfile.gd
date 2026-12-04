@@ -134,6 +134,28 @@ static func unlock_avatar(aid: String) -> void:
 		c.set_value("unlocks", "avatars", arr)
 		c.save(PATH)
 
+static func unlocked_boards() -> Array:
+	var raw = _cfg().get_value("unlocks", "boards", [])
+	return Array(raw) if raw is Array or raw is PackedStringArray else []
+
+static func is_board_unlocked(bid: String) -> bool:
+	var clean: String = bid.strip_edges().to_lower()
+	if clean == "":
+		return true
+	return unlocked_boards().has(clean)
+
+static func unlock_board(bid: String) -> void:
+	var clean: String = bid.strip_edges().to_lower()
+	if clean == "":
+		return
+	var c := _cfg()
+	var raw = c.get_value("unlocks", "boards", [])
+	var arr: Array = Array(raw) if raw is Array or raw is PackedStringArray else []
+	if not arr.has(clean):
+		arr.append(clean)
+		c.set_value("unlocks", "boards", arr)
+		c.save(PATH)
+
 static func unlocked_avatar_count() -> int:
 	var cnt: int = 0
 	for av in AvatarCatalog.AVATARS:

@@ -38,6 +38,10 @@ var _btn_prev: Control = null
 var _btn_next: Control = null
 var _scroll_tween: Tween = null
 var _hint_lbl: Label = null
+var _bg_tex: TextureRect = null
+var _bg_next_tex: TextureRect = null
+var _bg_tween: Tween = null
+var _bg_current_id: String = ""
 
 # Header refs
 var _avatar_ring: PanelContainer = null
@@ -763,6 +767,9 @@ func _on_dlc_updated() -> void:
 
 func _on_rc_profile_updated(_ok: bool, _pl: Dictionary) -> void:
 	refresh_profile_badge()
+	_boards = _load_all_boards()
+	_rebuild_cards()
+	_select_board_by_index(_find_board_idx(_selected_board), false)
 	_refresh_lobby_badges()
 
 func _on_rc_data_synced(_ok: bool, _data: Dictionary) -> void:
@@ -818,7 +825,9 @@ func _board_category(bid: String, li: Dictionary) -> String:
 	match bid:
 		"sky_island":
 			return "KLASIK · PAPAN 3D"
-		"candi_nusantara", "rumah_adat":
+		"candi_nusantara":
+			return "CANDI · PAPAN 3D"
+		"rumah_adat":
 			return "NUSANTARA · PAPAN 3D"
 		"candy_lollipop":
 			return "CANDY · PAPAN 3D"
@@ -835,17 +844,17 @@ func _board_accent(bid: String) -> Color:
 		"sky_island":
 			return Color(0.18, 0.88, 1.0)
 		"candi_nusantara":
-			return Color(1.0, 0.78, 0.22)
+			return Color(0.22, 0.88, 0.56)
 		"rumah_adat":
-			return Color(1.0, 0.56, 0.16)
+			return Color(0.92, 0.34, 0.26)
 		"candy_lollipop":
 			return Color(1.0, 0.36, 0.74)
 		"copper_lab":
-			return Color(0.96, 0.52, 0.22)
+			return Color(0.98, 0.60, 0.16)
 		"royal_gold":
 			return Color(1.0, 0.84, 0.20)
 		"neon_nexus":
-			return Color(0.58, 0.42, 1.0)
+			return Color(0.68, 0.36, 1.0)
 	return Color(0.20, 0.90, 0.62)
 
 func refresh_profile_badge() -> void:
@@ -928,17 +937,25 @@ func _currency_pill(kind: String, amount: int) -> Control:
 
 # ---------------------------------------------------------------- BUILD UI (1:1 THE CUP TIP)
 func _build_ui() -> void:
-	# 0. Latar Stadion Cyberpunk Esports (identik The Cup Tip)
-	var bg_tex := TextureRect.new()
-	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
-		bg_tex.texture = load("res://assets/submenu_bg.jpg") as Texture2D
-	elif ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
-		bg_tex.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
-	add_child(bg_tex)
+	# 0. Latar Dinamis Mengikuti Map Terpilih (crossfade halus)
+	_bg_tex = TextureRect.new()
+	_bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+		_bg_tex.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
+	elif ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		_bg_tex.texture = load("res://assets/submenu_bg.jpg") as Texture2D
+	add_child(_bg_tex)
+
+	_bg_next_tex = TextureRect.new()
+	_bg_next_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bg_next_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_bg_next_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_bg_next_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg_next_tex.modulate.a = 0.0
+	add_child(_bg_next_tex)
 
 	var scrim := ColorRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1050,7 +1067,7 @@ func _build_ui() -> void:
 	left_nav.add_child(mission_btn)
 	_lobby_mission_btn = mission_btn
 
-	var season_btn := CyberNavBtn.new("rank", "RANK", Color(1.0, 0.82, 0.20))
+	var season_btn := CyberNavBtn.new("rank", "SEASON", Color(1.0, 0.82, 0.20))
 	season_btn.pressed.connect(func(): season_requested.emit())
 	left_nav.add_child(season_btn)
 
@@ -1475,16 +1492,36 @@ func _activate_board(bd: Dictionary) -> void:
 	var bid: String = String(bd.get("id", ""))
 	var li: Dictionary = LudoCatalog.get_lock_info(bid)
 	if not bool(li.get("unlocked", true)):
+		var utype: String = String(li.get("unlock_type", ""))
 		var can_buy: bool = bool(li.get("can_buy", false))
 		var buy_id: String = String(li.get("buy_id", ""))
 		var rc: Node = get_node_or_null("/root/RankingClient")
+		if utype == "hybrid" and can_buy:
+			var cost_vp: int = int(li.get("cost_vp", 0))
+			if rc != null and rc.has_method("spend_vp_for_board"):
+				var res: Dictionary = rc.call("spend_vp_for_board", bid, cost_vp) as Dictionary
+				if bool(res.get("ok", false)):
+					PlayerProfile.unlock_board(bid)
+					refresh_profile_badge()
+					_boards = _load_all_boards()
+					_rebuild_cards()
+					_select_board_by_index(_find_board_idx(bid), false)
+					if _hint_lbl != null:
+						_hint_lbl.text = "🎉 %s berhasil dibuka! Ketuk MAIN untuk bertanding." % LudoCatalog.get_board_title(bid)
+				else:
+					if _hint_lbl != null:
+						_hint_lbl.text = "Gratis di Lv.%d (sekarang Lv.%d) · %s" % [int(li.get("min_level", 1)), PlayerProfile.level(), String(res.get("msg", ""))]
+			else:
+				if _hint_lbl != null:
+					_hint_lbl.text = String(li.get("hint", "Papan ini masih terkunci."))
+			return
 		if can_buy and buy_id != "" and rc != null and rc.has_method("buy_cosmetic"):
 			rc.call("buy_cosmetic", buy_id)
 			if _hint_lbl != null:
 				_hint_lbl.text = "Membuka papan DLC %s..." % LudoCatalog.get_board_title(bid)
 		else:
 			if _hint_lbl != null:
-				_hint_lbl.text = String(li.get("hint", "Papan DLC ini masih terkunci."))
+				_hint_lbl.text = String(li.get("hint", "Papan ini masih terkunci."))
 		return
 	_selected_board = bid
 	map_selected.emit(bid)
@@ -1494,6 +1531,7 @@ func _select_board_by_index(idx: int, animate: bool) -> void:
 		return
 	_selected_idx = clampi(idx, 0, _cards.size() - 1)
 	_selected_board = String((_cards[_selected_idx] as Dictionary).get("id", LudoCatalog.DEFAULT_BOARD_ID))
+	_update_lobby_bg(_selected_board, animate)
 	_refresh_carousel()
 	if _scroll != null:
 		var vis_w: float = _scroll.size.x if _scroll.size.x > 100.0 else 1080.0
@@ -1539,3 +1577,38 @@ func _refresh_carousel() -> void:
 		dot.add_theme_stylebox_override("normal", dsb)
 		dot.add_theme_stylebox_override("hover", dsb)
 		dot.add_theme_stylebox_override("pressed", dsb)
+
+func _resolve_board_bg_tex(bid: String) -> Texture2D:
+	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % bid
+	if ResourceLoader.exists(bg_path):
+		return load(bg_path) as Texture2D
+	var thumb: Texture2D = LudoCatalog.get_thumb_texture(bid)
+	if thumb != null:
+		return thumb
+	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		return load("res://assets/submenu_bg.jpg") as Texture2D
+	return null
+
+func _update_lobby_bg(bid: String, animate: bool) -> void:
+	if _bg_tex == null or bid == "" or bid == _bg_current_id:
+		return
+	var target_tex: Texture2D = _resolve_board_bg_tex(bid)
+	if target_tex == null:
+		return
+	_bg_current_id = bid
+	if _bg_tween != null and _bg_tween.is_valid():
+		_bg_tween.kill()
+	if not animate or _bg_next_tex == null or _bg_tex.texture == null:
+		_bg_tex.texture = target_tex
+		if _bg_next_tex != null:
+			_bg_next_tex.modulate.a = 0.0
+		return
+	_bg_next_tex.texture = target_tex
+	_bg_next_tex.modulate.a = 0.0
+	_bg_tween = create_tween()
+	_bg_tween.tween_property(_bg_next_tex, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_bg_tween.finished.connect(func():
+		if is_inside_tree() and _bg_tex != null and _bg_next_tex != null:
+			_bg_tex.texture = target_tex
+			_bg_next_tex.modulate.a = 0.0
+	)

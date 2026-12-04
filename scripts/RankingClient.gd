@@ -1475,6 +1475,24 @@ func _buy_item_offline(clean_id: String) -> void:
 	cosmetics_changed.emit(get_equipped_cosmetics())
 	item_purchased.emit(true, clean_id, "Berhasil dibeli (offline)!")
 
+func spend_vp_for_board(board_id: String, cost: int) -> Dictionary:
+	_ensure_default_owned()
+	var clean_bid: String = board_id.strip_edges().to_lower()
+	var key: String = "board_" + clean_bid
+	if clean_bid == "":
+		return {"ok": false, "msg": "Map tidak valid."}
+	if is_cosmetic_owned(key):
+		return {"ok": true, "vp_total": vp_total, "msg": "Map sudah terbuka!"}
+	var req_cost: int = maxi(0, cost)
+	if vp_total < req_cost:
+		return {"ok": false, "vp_total": vp_total, "msg": "Saldo VP belum cukup (punya %d VP, butuh %d VP)." % [vp_total, req_cost]}
+	vp_total -= req_cost
+	owned_cosmetics.append(key)
+	_save_local()
+	cosmetics_changed.emit(get_equipped_cosmetics())
+	item_purchased.emit(true, key, "Map berhasil dibuka!")
+	return {"ok": true, "vp_total": vp_total, "msg": "Map berhasil dibuka!"}
+
 func buy_cosmetic(item_id: String) -> void:
 	_ensure_http_nodes()
 	_ensure_player_id()

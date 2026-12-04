@@ -173,6 +173,18 @@ static func _build_cinematic_lut(env_d: Dictionary) -> Texture2D:
 		md_c = Color(0.530, 0.512, 0.498)
 		hi_c = Color(0.790, 0.765, 0.735)
 		wht_c = Color(0.995, 0.978, 0.948)
+	elif preset == "pastel_candy":
+		blk_c = Color(0.075, 0.058, 0.110)
+		sh_c = Color(0.295, 0.270, 0.335)
+		md_c = Color(0.535, 0.515, 0.548)
+		hi_c = Color(0.795, 0.775, 0.785)
+		wht_c = Color(1.000, 0.985, 0.995)
+	elif preset == "neon_cyber":
+		blk_c = Color(0.045, 0.052, 0.115)
+		sh_c = Color(0.255, 0.265, 0.340)
+		md_c = Color(0.510, 0.520, 0.555)
+		hi_c = Color(0.770, 0.785, 0.805)
+		wht_c = Color(0.985, 0.992, 1.000)
 	if env_d.has("lut_shadow"):
 		sh_c = _col(env_d.get("lut_shadow"), sh_c)
 	if env_d.has("lut_mid"):
@@ -918,6 +930,148 @@ static func _build_lollipop_3d(candy_col: Color, swirl_col: Color, scale_f: floa
 	n.scale = Vector3.ONE * scale_f
 	return n
 
+static func _build_sky_tower_3d(base_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var body_mat := _mat(base_col, 0.22, 0.55, 0.08)
+	var glow_mat := _mat(glow_col, 0.15, 0.30, 1.85)
+	var tiers: Array = [
+		[0.72, 0.56, 0.34, 0.17],
+		[0.50, 0.34, 0.62, 0.65],
+		[0.28, 0.12, 0.78, 1.35],
+	]
+	for t in tiers:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = float(t[0]) * scale_f
+		cm.top_radius = float(t[1]) * scale_f
+		cm.height = float(t[2]) * scale_f
+		cm.radial_segments = 8
+		mi.mesh = cm
+		mi.position.y = float(t[3]) * scale_f
+		mi.material_override = body_mat
+		root.add_child(mi)
+	for ry in [0.42, 0.96, 1.48]:
+		var rg := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		var rr: float = (0.64 - (float(ry) - 0.42) * 0.28) * scale_f
+		tm.inner_radius = maxf(0.12 * scale_f, rr - 0.05 * scale_f)
+		tm.outer_radius = maxf(0.18 * scale_f, rr + 0.05 * scale_f)
+		rg.mesh = tm
+		rg.position.y = float(ry) * scale_f
+		rg.material_override = glow_mat
+		root.add_child(rg)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.22 * scale_f
+	sm.height = 0.44 * scale_f
+	orb.mesh = sm
+	orb.position.y = 1.94 * scale_f
+	orb.material_override = glow_mat
+	root.add_child(orb)
+	return root
+
+static func _build_tesla_coil_3d(copper_col: Color, plasma_col: Color, scale_f: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var cop_mat := _mat(copper_col, 0.26, 0.85, 0.12)
+	var dark_mat := _mat(copper_col.darkened(0.45), 0.38, 0.65, 0.0)
+	var plasma_mat := _mat(plasma_col, 0.10, 0.20, 2.20)
+	var base := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.bottom_radius = 0.66 * scale_f
+	bm.top_radius = 0.52 * scale_f
+	bm.height = 0.36 * scale_f
+	base.mesh = bm
+	base.position.y = 0.18 * scale_f
+	base.material_override = dark_mat
+	root.add_child(base)
+	var core := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = 0.20 * scale_f
+	cm.top_radius = 0.16 * scale_f
+	cm.height = 1.28 * scale_f
+	core.mesh = cm
+	core.position.y = 0.96 * scale_f
+	core.material_override = cop_mat
+	root.add_child(core)
+	for ci in range(4):
+		var coil := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		var r_out: float = (0.48 - float(ci) * 0.05) * scale_f
+		tm.inner_radius = r_out - 0.07 * scale_f
+		tm.outer_radius = r_out
+		coil.mesh = tm
+		coil.position.y = (0.52 + float(ci) * 0.28) * scale_f
+		coil.material_override = cop_mat
+		root.add_child(coil)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.30 * scale_f
+	sm.height = 0.60 * scale_f
+	orb.mesh = sm
+	orb.position.y = 1.76 * scale_f
+	orb.material_override = plasma_mat
+	root.add_child(orb)
+	return root
+
+static func _build_royal_pillar_3d(marble_col: Color, gold_col: Color, scale_f: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var marb_mat := _mat(marble_col, 0.24, 0.18, 0.05)
+	var gold_mat := _mat(gold_col, 0.18, 0.88, 0.45)
+	var ped := MeshInstance3D.new()
+	var pbm := BoxMesh.new()
+	pbm.size = Vector3(0.95, 0.30, 0.95) * scale_f
+	ped.mesh = pbm
+	ped.position.y = 0.15 * scale_f
+	ped.material_override = gold_mat
+	root.add_child(ped)
+	var col := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = 0.34 * scale_f
+	cm.top_radius = 0.30 * scale_f
+	cm.height = 1.15 * scale_f
+	cm.radial_segments = 12
+	col.mesh = cm
+	col.position.y = 0.85 * scale_f
+	col.material_override = marb_mat
+	root.add_child(col)
+	var cap := MeshInstance3D.new()
+	var cbm := BoxMesh.new()
+	cbm.size = Vector3(0.86, 0.22, 0.86) * scale_f
+	cap.mesh = cbm
+	cap.position.y = 1.52 * scale_f
+	cap.material_override = gold_mat
+	root.add_child(cap)
+	var gem := MeshInstance3D.new()
+	var gm := SphereMesh.new()
+	gm.radius = 0.22 * scale_f
+	gm.height = 0.44 * scale_f
+	gem.mesh = gm
+	gem.position.y = 1.82 * scale_f
+	gem.material_override = gold_mat
+	root.add_child(gem)
+	return root
+
+static func _build_neon_pylon_3d(body_col: Color, neon_col: Color, scale_f: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var b_mat := _mat(body_col, 0.28, 0.52, 0.08)
+	var n_mat := _mat(neon_col, 0.12, 0.25, 2.00)
+	var shaft := MeshInstance3D.new()
+	var sbm := BoxMesh.new()
+	sbm.size = Vector3(0.56, 1.55, 0.56) * scale_f
+	shaft.mesh = sbm
+	shaft.position.y = 0.78 * scale_f
+	shaft.material_override = b_mat
+	root.add_child(shaft)
+	for sy in [0.45, 0.95, 1.42]:
+		var strip := MeshInstance3D.new()
+		var st_m := BoxMesh.new()
+		st_m.size = Vector3(0.64, 0.10, 0.64) * scale_f
+		strip.mesh = st_m
+		strip.position.y = float(sy) * scale_f
+		strip.material_override = n_mat
+		root.add_child(strip)
+	return root
+
 static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "LudoBoardRoot"
@@ -1209,6 +1363,14 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				elif yard_deco == "lollipop":
 					deco_node = _build_lollipop_3d(tc, crown_col, 0.42)
 					deco_node.rotation_degrees.y = float(ci_d) * 45.0
+				elif yard_deco == "sky_tower":
+					deco_node = _build_sky_tower_3d(frame_col.lightened(0.18), trim_col, 0.42)
+				elif yard_deco == "tesla_coil":
+					deco_node = _build_tesla_coil_3d(trim_col, star_col, 0.42)
+				elif yard_deco == "royal_pillar":
+					deco_node = _build_royal_pillar_3d(tile_col, crown_col, 0.44)
+				elif yard_deco == "neon_pylon":
+					deco_node = _build_neon_pylon_3d(frame_col.lightened(0.12), trim_col.lerp(tc, 0.45), 0.44)
 				if deco_node != null:
 					deco_node.position = Vector3(y_pos.x + dc_off.x * 0.95, yard_h, y_pos.z + dc_off.y * 0.95)
 					root.add_child(deco_node)
@@ -1250,6 +1412,16 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		crown_node = _build_lollipop_3d(trim_col, crown_col, 1.12)
 		crown_node.name = "CenterLollipop"
 		crown_node.position = Vector3(0.0, center_h + 0.06, 0.0)
+		root.add_child(crown_node)
+	elif center_style == "sky_tower":
+		crown_node = _build_sky_tower_3d(center_col.lightened(0.22), trim_col, 1.10)
+		crown_node.name = "CenterSkyTower"
+		crown_node.position = Vector3(0.0, center_h + 0.04, 0.0)
+		root.add_child(crown_node)
+	elif center_style == "tesla_coil":
+		crown_node = _build_tesla_coil_3d(trim_col, star_col, 1.12)
+		crown_node.name = "CenterTeslaCoil"
+		crown_node.position = Vector3(0.0, center_h + 0.04, 0.0)
 		root.add_child(crown_node)
 	elif center_style == "blackhole":
 		var bh_root := Node3D.new()

@@ -36,11 +36,12 @@
     ],
     "tile_style": "futuristic",
     "yard_elevation": 0.42,
-    "center_style": "blackhole",
-    "lounge_enabled": true
+    "center_style": "sky_tower",
+    "lounge_enabled": true,
+    "yard_deco": "sky_tower"
   },
   "rules": {
-    "bonus_on_six": true,
+    "bonus_on_six": false,
     "bonus_on_capture": true,
     "max_six_chain": 3,
     "blockade": false,

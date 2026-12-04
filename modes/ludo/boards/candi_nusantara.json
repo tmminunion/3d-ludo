@@ -15,7 +15,7 @@
     "fog_density": 0.003,
     "saturation": 1.0,
     "contrast": 1.04,
-    "lut_preset": "royal_velvet",
+    "lut_preset": "warm_sunset",
     "fill_color": "#e8d9be"
   },
   "board": {

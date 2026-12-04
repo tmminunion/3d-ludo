@@ -15,7 +15,7 @@
     "fog_density": 0.003,
     "saturation": 1.06,
     "contrast": 1.03,
-    "lut_preset": "royal_velvet",
+    "lut_preset": "pastel_candy",
     "fill_color": "#ffd9f2"
   },
   "board": {
