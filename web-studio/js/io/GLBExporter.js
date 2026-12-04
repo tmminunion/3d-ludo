@@ -53,6 +53,10 @@ export function exportJSON(dataObj, filename = "export.json") {
  * Returns null if running in static/GitHub Pages mode.
  */
 export async function checkLocalServer() {
+  const host = typeof location !== "undefined" ? location.hostname : "";
+  if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
+    return null;
+  }
   try {
     const res = await fetch("/api/health", { method: "GET" });
     if (!res.ok) return null;

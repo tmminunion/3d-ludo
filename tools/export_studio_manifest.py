@@ -362,7 +362,7 @@ def build_manifest(repo_root: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    repo_root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd().resolve()
+    repo_root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1].resolve()
     manifest = build_manifest(repo_root)
 
     out_path = repo_root / "web-studio" / "data" / "manifest.json"

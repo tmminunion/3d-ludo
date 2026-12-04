@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-04T20:20:56.269602+00:00",
+  "generated_at": "2026-12-04T22:11:55.827667+00:00",
   "project": "3D Ludo",
   "summary": {
     "total_pawns": 36,
     "total_glbs_on_disk": 36,
     "unregistered_glbs": [],
     "total_glb_mb": 4.78,
-    "qa_ok": 35,
-    "qa_warn": 1,
+    "qa_ok": 15,
+    "qa_warn": 21,
     "total_avatars": 50,
     "total_dlc": 7,
     "lightest_pawn": "ondel_mini",
@@ -57,7 +57,7 @@
       "desc": "Pion kerajaan bermahkota emas dengan dadu neon biru.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 0.91,
+      "scale": 0.9,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/raja_dadu.glb",
@@ -76,9 +76,9 @@
         "ymax": 1.478
       },
       "bbox_effective": {
-        "w": 0.85,
-        "h": 1.345,
-        "d": 0.721,
+        "w": 0.841,
+        "h": 1.33,
+        "d": 0.713,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -90,7 +90,7 @@
       "desc": "Pion ksatria berhelm futuristik dengan visor neon cyan.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 0.94,
+      "scale": 0.88,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/ksatria_merah.glb",
@@ -109,13 +109,15 @@
         "ymax": 1.437
       },
       "bbox_effective": {
-        "w": 0.902,
-        "h": 1.351,
-        "d": 0.744,
+        "w": 0.845,
+        "h": 1.265,
+        "d": 0.697,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.265 (target 1.35)"
+      ]
     },
     {
       "id": "ninja_hijau",
@@ -123,7 +125,7 @@
       "desc": "Pion shinobi lincah berikat kepala & lencana bintang emas.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.11,
+      "scale": 0.92,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/ninja_hijau.glb",
@@ -142,13 +144,15 @@
         "ymax": 1.218
       },
       "bbox_effective": {
-        "w": 1.011,
-        "h": 1.352,
-        "d": 0.918,
+        "w": 0.838,
+        "h": 1.121,
+        "d": 0.761,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.121 (target 1.35)"
+      ]
     },
     {
       "id": "penyihir_dadu",
@@ -156,7 +160,7 @@
       "desc": "Pion penyihir bertopi neon dengan dadu melayang.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 0.81,
+      "scale": 0.8,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/penyihir_dadu.glb",
@@ -175,9 +179,9 @@
         "ymax": 1.67
       },
       "bbox_effective": {
-        "w": 0.846,
-        "h": 1.353,
-        "d": 0.81,
+        "w": 0.836,
+        "h": 1.336,
+        "d": 0.8,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -189,7 +193,7 @@
       "desc": "Pion robot futuristik berlapis putih mutiara & antena LED.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 0.94,
+      "scale": 0.98,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/pion_mecha.glb",
@@ -208,9 +212,9 @@
         "ymax": 1.442
       },
       "bbox_effective": {
-        "w": 0.808,
-        "h": 1.355,
-        "d": 0.744,
+        "w": 0.843,
+        "h": 1.413,
+        "d": 0.776,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -222,7 +226,7 @@
       "desc": "Pion kapten berkacamata aviator neon & lencana petir.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 0.88,
+      "scale": 0.94,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/kapten_biru.glb",
@@ -241,13 +245,15 @@
         "ymax": 1.535
       },
       "bbox_effective": {
-        "w": 0.757,
-        "h": 1.351,
-        "d": 0.704,
+        "w": 0.808,
+        "h": 1.443,
+        "d": 0.752,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.443 (target 1.35)"
+      ]
     },
     {
       "id": "bintang_kuning",
@@ -255,7 +261,7 @@
       "desc": "Pion keren berkacamata neon & headphone bintang emas.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.01,
+      "scale": 0.95,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/bintang_kuning.glb",
@@ -274,13 +280,15 @@
         "ymax": 1.336
       },
       "bbox_effective": {
-        "w": 0.889,
-        "h": 1.349,
-        "d": 0.808,
+        "w": 0.836,
+        "h": 1.269,
+        "d": 0.76,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.269 (target 1.35)"
+      ]
     },
     {
       "id": "samurai_api",
@@ -288,7 +296,7 @@
       "desc": "Pion samurai berhelm kabuto tanduk emas & crest dadu.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 0.87,
+      "scale": 0.92,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/samurai_api.glb",
@@ -307,13 +315,15 @@
         "ymax": 1.56
       },
       "bbox_effective": {
-        "w": 0.787,
-        "h": 1.357,
-        "d": 0.734,
+        "w": 0.833,
+        "h": 1.435,
+        "d": 0.776,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.435 (target 1.35)"
+      ]
     },
     {
       "id": "astronot_ludo",
@@ -321,7 +331,7 @@
       "desc": "Pion penjelajah angkasa berhelm antariksa & dadu mengorbit.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.02,
+      "scale": 0.86,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/astronot_ludo.glb",
@@ -340,13 +350,15 @@
         "ymax": 1.321
       },
       "bbox_effective": {
-        "w": 0.992,
-        "h": 1.347,
-        "d": 0.816,
+        "w": 0.837,
+        "h": 1.136,
+        "d": 0.688,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.136 (target 1.35)"
+      ]
     },
     {
       "id": "kitsune_cyber",
@@ -354,7 +366,7 @@
       "desc": "Pion rubah futuristik bertelinga neon magenta berkilau.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 0.9,
+      "scale": 0.96,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/kitsune_cyber.glb",
@@ -373,13 +385,15 @@
         "ymax": 1.505
       },
       "bbox_effective": {
-        "w": 0.774,
-        "h": 1.355,
-        "d": 0.72,
+        "w": 0.826,
+        "h": 1.445,
+        "d": 0.768,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "panda_cyber",
@@ -387,7 +401,7 @@
       "desc": "Pion panda imut bertelinga bulat & headset esports cyan.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.02,
+      "scale": 0.98,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/panda_cyber.glb",
@@ -406,9 +420,9 @@
         "ymax": 1.33
       },
       "bbox_effective": {
-        "w": 0.877,
-        "h": 1.357,
-        "d": 0.816,
+        "w": 0.843,
+        "h": 1.303,
+        "d": 0.784,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -420,7 +434,7 @@
       "desc": "Pion ksatria naga bertanduk emas & zirah kosmik.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 0.92,
+      "scale": 0.86,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/naga_kosmik.glb",
@@ -439,13 +453,15 @@
         "ymax": 1.464
       },
       "bbox_effective": {
-        "w": 0.902,
-        "h": 1.347,
-        "d": 0.736,
+        "w": 0.843,
+        "h": 1.259,
+        "d": 0.688,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.259 (target 1.35)"
+      ]
     },
     {
       "id": "malaikat_langit",
@@ -453,7 +469,7 @@
       "desc": "Pion penjaga langit ber-halo emas & sayap mutiara.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 0.91,
+      "scale": 0.73,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/malaikat_langit.glb",
@@ -472,13 +488,15 @@
         "ymax": 1.414
       },
       "bbox_effective": {
-        "w": 1.048,
-        "h": 1.287,
-        "d": 0.728,
+        "w": 0.841,
+        "h": 1.032,
+        "d": 0.584,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.032 (target 1.35)"
+      ]
     },
     {
       "id": "karakter",
@@ -486,7 +504,7 @@
       "desc": "Pion chibi bermahkota candi emas, selempang, dan lentera dadu.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.08,
+      "scale": 1.12,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/karakter.glb",
@@ -505,9 +523,9 @@
         "ymax": 1.255
       },
       "bbox_effective": {
-        "w": 0.808,
-        "h": 1.355,
-        "d": 0.477,
+        "w": 0.838,
+        "h": 1.406,
+        "d": 0.495,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -519,7 +537,7 @@
       "desc": "Pion kepala besar bertopi bunga, gaya ondel-ondel.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.11,
+      "scale": 1.15,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/ondel_mini.glb",
@@ -538,9 +556,9 @@
         "ymax": 1.22
       },
       "bbox_effective": {
-        "w": 0.699,
-        "h": 1.354,
-        "d": 0.649,
+        "w": 0.724,
+        "h": 1.403,
+        "d": 0.673,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -552,7 +570,7 @@
       "desc": "Ksatria Garuda Nusantara bermahkota emas dengan sayap berlapis dan inti dada bercahaya.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 0.93,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/garuda_emas.glb",
@@ -571,13 +589,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.898,
-        "h": 1.35,
-        "d": 0.712,
+        "w": 0.835,
+        "h": 1.256,
+        "d": 0.662,
         "ymin": -0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.256 (target 1.35)"
+      ]
     },
     {
       "id": "gatotkaca_cyber",
@@ -585,7 +605,7 @@
       "desc": "Gatotkaca futuristik berhelm sayap emas, bintang dada neon, jubah armor, dan bilah energi.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.02,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/gatotkaca_cyber.glb",
@@ -604,9 +624,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.821,
-        "h": 1.35,
-        "d": 0.704,
+        "w": 0.837,
+        "h": 1.377,
+        "d": 0.718,
         "ymin": -0.0
       },
       "qa_status": "OK",
@@ -618,7 +638,7 @@
       "desc": "Penjaga Barong Bali bertanduk emas, surai berlapis, dan permata dahi bercahaya.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/barong_neon.glb",
@@ -637,13 +657,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.743,
-        "h": 1.35,
-        "d": 0.694,
+        "w": 0.795,
+        "h": 1.445,
+        "d": 0.743,
         "ymin": -0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "ratu_mahkota",
@@ -651,7 +673,7 @@
       "desc": "Ratu kerajaan 3D Ludo bergaun elegan, mahkota tiga puncak, dan tongkat kristal bercahaya.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/ratu_mahkota.glb",
@@ -670,13 +692,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.734,
-        "h": 1.35,
-        "d": 0.672,
+        "w": 0.785,
+        "h": 1.445,
+        "d": 0.719,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "buddy_barong",
@@ -684,7 +708,7 @@
       "desc": "Buddy chibi bertopeng Barong Bali gemoy dengan surai berlapis, taring mungil, dan tanduk emas.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.02,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/buddy_barong.glb",
@@ -703,9 +727,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.824,
-        "h": 1.35,
-        "d": 0.721,
+        "w": 0.84,
+        "h": 1.377,
+        "d": 0.735,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -717,7 +741,7 @@
       "desc": "Buddy celengan gemoy berkuping lucu dengan moncong pink dan koin emas menyembul di kepala.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.02,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/buddy_celengan.glb",
@@ -736,9 +760,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.827,
-        "h": 1.35,
-        "d": 0.752,
+        "w": 0.844,
+        "h": 1.377,
+        "d": 0.767,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -750,7 +774,7 @@
       "desc": "Buddy manusia salju imut dengan syal warna tim, hidung wortel, tangan ranting, dan topi sulap.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 0.86,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/buddy_salju.glb",
@@ -769,13 +793,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.981,
-        "h": 1.35,
-        "d": 0.777,
+        "w": 0.844,
+        "h": 1.161,
+        "d": 0.668,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.161 (target 1.35)"
+      ]
     },
     {
       "id": "arjuna_panah",
@@ -783,7 +809,7 @@
       "desc": "Pemanah legendaris Nusantara bergelung emas dengan busur energi bercahaya.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/arjuna_panah.glb",
@@ -802,13 +828,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.731,
-        "h": 1.35,
-        "d": 0.74,
+        "w": 0.782,
+        "h": 1.445,
+        "d": 0.792,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "bima_gada",
@@ -816,7 +844,7 @@
       "desc": "Ksatria gagah bermahkota sabit emas dengan gada raksasa pemecah arena.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 0.96,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/bima_gada.glb",
@@ -835,9 +863,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.876,
-        "h": 1.35,
-        "d": 0.649,
+        "w": 0.841,
+        "h": 1.296,
+        "d": 0.623,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -849,7 +877,7 @@
       "desc": "Panglima Nusantara bermahkota Majapahit, perisai bundar, dan keris emas.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.04,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/patih_gajah.glb",
@@ -868,9 +896,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.806,
-        "h": 1.35,
-        "d": 0.627,
+        "w": 0.838,
+        "h": 1.404,
+        "d": 0.652,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -882,7 +910,7 @@
       "desc": "Sosok mistis bermahkota nyala lava dengan bola api melayang di tangan.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.04,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/rangda_api.glb",
@@ -901,9 +929,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.811,
-        "h": 1.35,
-        "d": 0.655,
+        "w": 0.843,
+        "h": 1.404,
+        "d": 0.681,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -948,7 +976,7 @@
       "desc": "Musisi futuristik ber-headphone neon ganda dan visor cyan bercahaya.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.06,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/cyber_dj.glb",
@@ -967,13 +995,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.794,
-        "h": 1.35,
-        "d": 0.744,
+        "w": 0.842,
+        "h": 1.431,
+        "d": 0.789,
         "ymin": -0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.431 (target 1.35)"
+      ]
     },
     {
       "id": "valkyrie_neon",
@@ -981,7 +1011,7 @@
       "desc": "Ksatria langit bersayap kristal cyan dengan tombak cahaya panjang.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 0.9,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/valkyrie_neon.glb",
@@ -1000,13 +1030,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.937,
-        "h": 1.35,
-        "d": 0.684,
+        "w": 0.843,
+        "h": 1.215,
+        "d": 0.616,
         "ymin": -0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.215 (target 1.35)"
+      ]
     },
     {
       "id": "time_mage",
@@ -1014,7 +1046,7 @@
       "desc": "Penyihir ruang-waktu berhalo jam emas dan tongkat jam pasir bercahaya.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/time_mage.glb",
@@ -1033,13 +1065,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.699,
-        "h": 1.35,
-        "d": 0.62,
+        "w": 0.748,
+        "h": 1.445,
+        "d": 0.663,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "frost_king",
@@ -1047,7 +1081,7 @@
       "desc": "Penguasa salju bermahkota kristal es lima puncak dan tongkat beku.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/frost_king.glb",
@@ -1066,13 +1100,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.765,
-        "h": 1.35,
-        "d": 0.665,
+        "w": 0.819,
+        "h": 1.445,
+        "d": 0.712,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "pirate_gold",
@@ -1080,7 +1116,7 @@
       "desc": "Kapten bajak laut bertopi tricorn emas dan pedang lengkung tajam.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/pirate_gold.glb",
@@ -1099,13 +1135,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.78,
-        "h": 1.35,
-        "d": 0.684,
+        "w": 0.835,
+        "h": 1.445,
+        "d": 0.732,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     },
     {
       "id": "kucing_hoki",
@@ -1113,7 +1151,7 @@
       "desc": "Kucing keberuntungan berlonceng emas pembawa koin hoki bercahaya.",
       "rarity": "RARE",
       "source": "core",
-      "scale": 1.0,
+      "scale": 0.98,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/kucing_hoki.glb",
@@ -1132,9 +1170,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.856,
-        "h": 1.35,
-        "d": 0.721,
+        "w": 0.839,
+        "h": 1.323,
+        "d": 0.707,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -1146,7 +1184,7 @@
       "desc": "Ksatria komodo Nusantara bersisik punggung neon dengan tombak emas.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.03,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/komodo_ksatria.glb",
@@ -1165,9 +1203,9 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.818,
-        "h": 1.35,
-        "d": 0.757,
+        "w": 0.843,
+        "h": 1.391,
+        "d": 0.78,
         "ymin": 0.0
       },
       "qa_status": "OK",
@@ -1179,7 +1217,7 @@
       "desc": "Barongsai meriah berbulu mutiara, tanduk emas, dan permata dahi neon.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 1.0,
+      "scale": 1.07,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/naga_barongsai.glb",
@@ -1198,13 +1236,15 @@
         "ymax": 1.35
       },
       "bbox_effective": {
-        "w": 0.715,
-        "h": 1.35,
-        "d": 0.67,
+        "w": 0.765,
+        "h": 1.445,
+        "d": 0.717,
         "ymin": -0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.445 (target 1.35)"
+      ]
     }
   ],
   "dlc": [

@@ -4,11 +4,11 @@ import { TransformControls } from "three/addons/controls/TransformControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const TEAM_COLORS = {
-  neutral: { pad: 0x263143, rim: 0x475569 },
-  red: { pad: 0x5c262a, rim: 0xdc4c4c },
-  blue: { pad: 0x1e3a5f, rim: 0x3b82d6 },
-  green: { pad: 0x1e4a36, rim: 0x38a169 },
-  yellow: { pad: 0x57441b, rim: 0xd9a426 },
+  neutral: { pad: 0x263143, rim: 0x475569, main: null },
+  red: { pad: 0x5c262a, rim: 0xdc4c4c, main: 0xef4444 },
+  blue: { pad: 0x1e3a5f, rim: 0x3b82d6, main: 0x3b82f6 },
+  green: { pad: 0x1e4a36, rim: 0x38a169, main: 0x22c55e },
+  yellow: { pad: 0x57441b, rim: 0xd9a426, main: 0xfacc15 },
 };
 
 export class SceneEngine {
@@ -24,6 +24,7 @@ export class SceneEngine {
     this.wireframe = false;
     this.autoRotate = true;
     this.showBBox = false;
+    this.activeTeam = "neutral";
     this.bboxHelper = null;
 
     this._initRenderer();
@@ -256,6 +257,7 @@ export class SceneEngine {
         }
       });
       this.scene.add(rootObj);
+      this._applyTeamToModel(rootObj, this.activeTeam);
     }
     this.refreshBBox();
     this.emit("model:loaded", { root: rootObj, meta });
@@ -309,11 +311,65 @@ export class SceneEngine {
     this.gizmo.setMode(mode);
   }
 
-  setTeamTint(teamKey) {
+  _applyTeamToModel(rootObj, teamKey) {
+    if (!rootObj) return;
     const cfg = TEAM_COLORS[teamKey] || TEAM_COLORS.neutral;
+    const base = cfg.main !== null ? new THREE.Color(cfg.main) : null;
+    const accent = base ? base.clone().multiplyScalar(0.68) : null;
+    const glow = base ? base.clone().lerp(new THREE.Color(0xffffff), 0.35) : null;
+    const soft = base ? base.clone().lerp(new THREE.Color(0xf2f9ff), 0.52) : null;
+
+    const accentNames = new Set(["teamaccent", "team_accent", "deepred", "deep_red", "rosemask", "rose_mask", "emerald", "lavaorange", "lava_orange"]);
+    const glowNames = new Set(["teamglow", "team_glow", "neoncyan", "neon_cyan", "neonmagenta", "neon_magenta"]);
+    const softNames = new Set(["iceblue", "ice_blue", "crystal"]);
+
+    rootObj.traverse((node) => {
+      if (!node.isMesh || !node.material) return;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((mat) => {
+        if (!mat || !mat.color) return;
+        const mname = (mat.name || "").trim().toLowerCase();
+        if (!mat.userData.__origColor) {
+          mat.userData.__origColor = mat.color.clone();
+          mat.userData.__origEmissive = mat.emissive ? mat.emissive.clone() : null;
+          mat.userData.__origEmissiveInt = mat.emissiveIntensity ?? 1.0;
+        }
+        if (!base) {
+          mat.color.copy(mat.userData.__origColor);
+          if (mat.emissive && mat.userData.__origEmissive) {
+            mat.emissive.copy(mat.userData.__origEmissive);
+            mat.emissiveIntensity = mat.userData.__origEmissiveInt;
+          }
+          return;
+        }
+        if (mname === "teamprimary" || mname === "team_primary") {
+          mat.color.copy(base);
+        } else if (accentNames.has(mname)) {
+          mat.color.copy(accent);
+        } else if (glowNames.has(mname)) {
+          mat.color.copy(glow);
+          if (mat.emissive) {
+            mat.emissive.copy(glow);
+            mat.emissiveIntensity = 1.1;
+          }
+        } else if (softNames.has(mname)) {
+          mat.color.copy(soft);
+          if (mat.emissive) {
+            mat.emissive.copy(soft);
+            mat.emissiveIntensity = 0.3;
+          }
+        }
+      });
+    });
+  }
+
+  setTeamTint(teamKey) {
+    this.activeTeam = teamKey || "neutral";
+    const cfg = TEAM_COLORS[this.activeTeam] || TEAM_COLORS.neutral;
     this.padMat.color.setHex(cfg.pad);
     this.rimMat.color.setHex(cfg.rim);
     this.rimMat.emissive.setHex(cfg.rim);
+    this._applyTeamToModel(this.activeRoot, this.activeTeam);
   }
 
   setRulerVisible(v) {
