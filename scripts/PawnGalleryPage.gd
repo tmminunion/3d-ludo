@@ -40,6 +40,17 @@ func _ready() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(_on_dlc_updated):
 		dlc.dlc_updated.connect(_on_dlc_updated)
+	var rc_n: Node = get_node_or_null("/root/RankingClient")
+	if rc_n != null and rc_n.has_signal("item_purchased") and not rc_n.is_connected("item_purchased", _on_item_purchased):
+		rc_n.connect("item_purchased", _on_item_purchased)
+
+func _on_item_purchased(ok: bool, item_id: String, msg: String) -> void:
+	if not item_id.begins_with("dlc_"):
+		return
+	if _status_lbl != null:
+		_status_lbl.text = ("🎉 " if ok else "⚠ ") + msg
+	_rebuild_grid()
+	_select_pawn(_selected_id)
 
 func _process(delta: float) -> void:
 	if _preview_pivot != null and is_instance_valid(_preview_pivot):
@@ -386,9 +397,14 @@ func _select_pawn(pid: String) -> void:
 			LobbyKit.style_segment(_action_btn, true, EMERALD)
 		elif bool(info.get("locked", false)):
 			var lk: String = String(info.get("lock_badge", "🔒"))
-			_action_btn.text = "%s TERKUNCI" % lk
-			_action_btn.disabled = true
-			LobbyKit.style_segment(_action_btn, false, MAGENTA)
+			if bool(info.get("can_buy", false)):
+				_action_btn.text = "BELI %d VP" % int(info.get("unlock_cost", 0))
+				_action_btn.disabled = false
+				LobbyKit.style_segment(_action_btn, true, GOLD)
+			else:
+				_action_btn.text = "%s TERKUNCI" % lk
+				_action_btn.disabled = true
+				LobbyKit.style_segment(_action_btn, false, MAGENTA)
 			if _sel_desc_lbl != null:
 				_sel_desc_lbl.text = "%s\n%s" % [String(info.get("desc", "")), String(info.get("unlock_hint", ""))]
 		elif is_inst:
@@ -421,7 +437,12 @@ func _on_action_pressed() -> void:
 	var info: Dictionary = PawnCatalog.find_pawn(_selected_id)
 	var is_inst: bool = bool(info.get("installed", false))
 	if bool(info.get("locked", false)):
-		if _status_lbl != null:
+		var rc: Node = get_node_or_null("/root/RankingClient")
+		if bool(info.get("can_buy", false)) and rc != null and rc.has_method("buy_cosmetic"):
+			if _status_lbl != null:
+				_status_lbl.text = "Membeli pion '%s'..." % String(info.get("name", _selected_id))
+			rc.call("buy_cosmetic", "dlc_" + _selected_id)
+		elif _status_lbl != null:
 			_status_lbl.text = String(info.get("unlock_hint", "Pion ini masih terkunci."))
 		return
 	if is_inst:
