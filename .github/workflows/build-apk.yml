@@ -363,7 +363,7 @@ jobs:
           else
             MSG=$(printf "❌ Build 3D Ludo %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$VERSION_LABEL" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
           fi
-          curl -s --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+          curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${CHAT_ID}" \
             --data-urlencode "text=${MSG}" \
             --data-urlencode "disable_web_page_preview=true" > /dev/null

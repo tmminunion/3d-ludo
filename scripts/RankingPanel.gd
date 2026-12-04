@@ -7,6 +7,7 @@ extends VBoxContainer
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
 
