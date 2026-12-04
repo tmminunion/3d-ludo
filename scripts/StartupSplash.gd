@@ -129,6 +129,9 @@ func _hook_startup_signals() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_signal("manifest_loaded"):
 		dlc.connect("manifest_loaded", Callable(self, "_on_dlc_ready"), CONNECT_ONE_SHOT)
+		# Mulai sinkron manifest + unduh paket required (sebelumnya tidak pernah dipanggil saat startup)
+		if dlc.has_method("begin_startup_sync"):
+			dlc.call("begin_startup_sync")
 	else:
 		_dlc_done = true
 

@@ -384,6 +384,13 @@ func _select_pawn(pid: String) -> void:
 			_action_btn.text = "✓ SEDANG DIPAKAI"
 			_action_btn.disabled = true
 			LobbyKit.style_segment(_action_btn, true, EMERALD)
+		elif bool(info.get("locked", false)):
+			var lk: String = String(info.get("lock_badge", "🔒"))
+			_action_btn.text = "%s TERKUNCI" % lk
+			_action_btn.disabled = true
+			LobbyKit.style_segment(_action_btn, false, MAGENTA)
+			if _sel_desc_lbl != null:
+				_sel_desc_lbl.text = "%s\n%s" % [String(info.get("desc", "")), String(info.get("unlock_hint", ""))]
 		elif is_inst:
 			_action_btn.text = "PAKAI PION INI"
 			_action_btn.disabled = false
@@ -413,6 +420,10 @@ func _refresh_3d_preview() -> void:
 func _on_action_pressed() -> void:
 	var info: Dictionary = PawnCatalog.find_pawn(_selected_id)
 	var is_inst: bool = bool(info.get("installed", false))
+	if bool(info.get("locked", false)):
+		if _status_lbl != null:
+			_status_lbl.text = String(info.get("unlock_hint", "Pion ini masih terkunci."))
+		return
 	if is_inst:
 		PlayerProfile.set_pawn_id(_selected_id)
 		if _status_lbl != null:

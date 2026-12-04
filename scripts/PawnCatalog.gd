@@ -476,7 +476,8 @@ static func all_pawns() -> Array:
 			var is_inst: bool = (inst_path != "" and FileAccess.file_exists(inst_path))
 			var th_path: String = dlc.get_thumb_path(pid) if dlc.has_method("get_thumb_path") else ""
 			var utype: String = String(pk.get("unlock_type", "free")).strip_edges().to_lower()
-			var ucost: int = int(pk.get("unlock_cost", 0))
+			var ucost: int = maxi(int(pk.get("cost_vp", 0)), int(pk.get("unlock_cost", 0)))
+			var lock_info: Dictionary = dlc.get_lock_info(pid) if dlc.has_method("get_lock_info") else {}
 			var rar: String = "LEGEND" if utype == "rank" else ("EPIC" if ucost > 0 else "RARE")
 			out.append({
 				"id": pid,
@@ -492,7 +493,10 @@ static func all_pawns() -> Array:
 				"installed": is_inst,
 				"unlock_type": utype,
 				"unlock_cost": ucost,
-				"unlock_hint": String(pk.get("unlock_hint", "")),
+				"unlock_hint": String(lock_info.get("hint", pk.get("unlock_hint", ""))),
+				"locked": not bool(lock_info.get("unlocked", true)),
+				"lock_badge": String(lock_info.get("badge", "")),
+				"can_buy": bool(lock_info.get("can_buy", false)),
 				"dlc_pkg": pk,
 			})
 			seen[pid] = true
