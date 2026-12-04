@@ -1823,7 +1823,7 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 	# Model 3D Buddy resmi (res://assets/models/buddy.glb) sebagai default atau fallback
 	if not spawned_custom and BuddyModel != null:
 		var buddy_inst: Node3D = BuddyModel.instantiate() as Node3D
-		buddy_inst.scale = Vector3(0.66, 0.66, 0.66)
+		buddy_inst.scale = Vector3(0.50, 0.50, 0.50)
 		buddy_inst.rotation.y = PI
 		# Angkat warna pion ber-luminance rendah (terutama biru) jadi Royal/Sky Blue cerah, bukan biru dongker gelap
 		var pawn_tcol: Color = team_col.lightened(0.28) if team_col.get_luminance() < 0.30 else team_col.lightened(0.10)

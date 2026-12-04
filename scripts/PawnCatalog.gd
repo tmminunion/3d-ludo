@@ -13,7 +13,7 @@ const CORE_PAWNS: Array = [
 		"source": "core",
 		"glb_path": "res://assets/models/buddy.glb",
 		"thumb_path": "res://assets/avatars/av_04.png",
-		"scale": 0.66,
+		"scale": 0.50,
 		"rot_y": PI,
 		"is_buddy": true,
 	},
