@@ -582,6 +582,8 @@ func start_mode(cfg: Dictionary) -> void:
 			_sync.peer_left_team.connect(_on_sync_peer_left)
 		if not _sync.connection_lost.is_connected(_on_sync_connection_lost):
 			_sync.connection_lost.connect(_on_sync_connection_lost)
+		if not _sync.peer_skin_received.is_connected(_on_sync_peer_skin):
+			_sync.peer_skin_received.connect(_on_sync_peer_skin)
 		_human_team = _sync.my_team()
 		_active_teams = _sync.canonical_active_teams(_player_count)
 	else:
@@ -871,6 +873,8 @@ func _setup_players_and_pawns() -> void:
 				"body": sb,
 			})
 		_pawns[ti] = plist
+	if online_mabar:
+		_sync.broadcast_my_skin(PlayerProfile.pawn_id(), _dice_id)
 
 func _panel_sb(bg: Color, border: Color, rad: int = 12, pad: int = 8) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -2790,3 +2794,31 @@ func _process(delta: float) -> void:
 		_dice_node.position.y = _dice_hover_pos.y + sin(_anim_t * 2.8) * 0.18
 		_dice_node.rotate_y(delta * 0.65)
 
+
+func _on_sync_peer_skin(team_idx: int, pawn_id: String, _dice_id_remote: String) -> void:
+	var clean_pid: String = pawn_id.strip_edges()
+	if clean_pid == "" or team_idx == _human_team or not _pawns.has(team_idx):
+		return
+	var plist: Array = _pawns[team_idx] as Array
+	var tc: Color = _team_colors[team_idx] as Color
+	for pi in range(plist.size()):
+		var pinfo: Dictionary = plist[pi] as Dictionary
+		var old_node: Node3D = pinfo.get("node", null) as Node3D
+		if old_node == null or not is_instance_valid(old_node):
+			continue
+		var old_pos: Vector3 = old_node.position
+		var old_rot: Vector3 = old_node.rotation
+		var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, {}, pi + 1, clean_pid)
+		var new_node: Node3D = built_p["root"] as Node3D
+		new_node.position = old_pos
+		new_node.rotation = old_rot
+		add_child(new_node)
+		var sb: StaticBody3D = built_p["body"] as StaticBody3D
+		sb.set_meta("team", team_idx)
+		sb.set_meta("pawn", pi)
+		old_node.queue_free()
+		pinfo["node"] = new_node
+		pinfo["ring"] = built_p["ring"]
+		pinfo["callout"] = built_p["callout"]
+		plist[pi] = pinfo
+	_pawns[team_idx] = plist

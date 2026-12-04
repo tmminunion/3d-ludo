@@ -22,6 +22,7 @@ extends RefCounted
 #   ludo_end       host -> semua  {placements: [team,...]}
 
 signal ludo_packet(pkt: Dictionary)
+signal skin_received(team_idx: int, pawn_id: String, dice_id: String)
 
 const ROOM_CODE_LEN: int = 6   # kode room = 6 angka (sama dengan TDM); room Ludo dibedakan server lewat `mode=ludo`
 const T_ROLL_REQ: String = "ludo_roll_req"
@@ -30,6 +31,7 @@ const T_PICK_REQ: String = "ludo_pick_req"
 const T_PICK: String = "ludo_pick"
 const T_AI: String = "ludo_ai"
 const T_END: String = "ludo_end"
+const T_SKIN: String = "ludo_skin"
 
 const HOST_ONLY: Array = ["ludo_roll", "ludo_pick", "ludo_ai", "ludo_end"]   # hanya sah bila dikirim host
 const GUEST_REQ: Array = ["ludo_roll_req", "ludo_pick_req"]                  # permintaan pemain; host yang memutuskan
@@ -124,6 +126,9 @@ func send_ai(team: int) -> bool:
 func send_end(placements: Array) -> bool:
 	return _send({"t": T_END, "placements": placements})
 
+func send_skin(team: int, pawn_id: String, dice_id: String) -> bool:
+	return _send({"t": T_SKIN, "team": team, "pawn_id": pawn_id.strip_edges().substr(0, 48), "dice_id": dice_id.strip_edges().substr(0, 48)})
+
 func _send(pkt: Dictionary) -> bool:
 	if not is_online():
 		return false
@@ -162,6 +167,9 @@ static func validate_shape(pkt: Dictionary) -> String:
 			for x in (pl as Array):
 				if not _int_in(x, 0, 3):
 					return "placements"
+		T_SKIN:
+			if not _int_in(pkt.get("team"), 0, 3):
+				return "team"
 		_:
 			return "t"
 	return ""
@@ -179,6 +187,8 @@ func is_authorized(pkt: Dictionary) -> bool:
 	if HOST_ONLY.has(t):
 		var hp: int = host_peer()
 		return hp > 0 and from_peer == hp
+	if t == T_SKIN:
+		return team_of_peer(from_peer) == int(pkt.get("team", -2))
 	if GUEST_REQ.has(t):
 		# permintaan hanya diproses host, dan pengirim harus pemilik tim yang disebut
 		if not is_host():
@@ -193,6 +203,9 @@ func _on_packet(pkt: Dictionary) -> void:
 		return
 	if validate_shape(pkt) != "" or not is_authorized(pkt):
 		dropped_invalid += 1
+		return
+	if t == T_SKIN:
+		skin_received.emit(int(pkt.get("team", -1)), String(pkt.get("pawn_id", "")), String(pkt.get("dice_id", "")))
 		return
 	if _queue.size() >= MAX_QUEUE:
 		_queue.pop_front()

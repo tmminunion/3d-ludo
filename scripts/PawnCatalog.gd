@@ -120,7 +120,7 @@ static func all_pawns() -> Array:
 			var rar: String = "LEGEND" if utype == "rank" else ("EPIC" if ucost > 0 else "RARE")
 			out.append({
 				"id": pid,
-				"name": String(pk.get("name", pid)),
+				"name": String(pk.get("title", pk.get("name", pid))),
 				"desc": String(pk.get("description", "Skin Pion 3D Global DLC.")),
 				"rarity": rar,
 				"source": "dlc",

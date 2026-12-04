@@ -70,8 +70,8 @@
 ---
 
 ## Phase 6: Polishing Lanjutan, Mabar Skin Sync & Global DLC Live (Next)
-- [ ] **6.1 Sinkronisasi Pion `.glb` & Dadu di Mabar Online (`MabarNet.gd`, `LudoMode.gd`):** Kirim `pawn_id` dan `dice_id` tiap pemain di payload room Mabar agar skin 3D masing-masing pemain tampil di semua perangkat.
-- [ ] **6.2 Publikasi Contoh Pion 3D Global DLC (`kind = "pawn"`):** Unggah `bajak_dadu.glb` & `ratu_permata.glb` + thumbnail ke server `/api/dlc` (`target_games = "ludo3d"`) dan uji unduh live dari tab **DLC GLOBAL** di Android.
-- [ ] **6.3 Lepas Instan Lease Bot AI (`api/_ludo_ai.js`):** Hapus entri `ludo_ai_leases` milik 3 bot segera saat `POST /api/match` (solo selesai) agar bot langsung kembali tersedia di pool tanpa menunggu 6 menit penuh.
+- [x] **6.1 Sinkronisasi Pion `.glb` & Dadu di Mabar Online (`MabarNet.gd`, `LudoMode.gd`):** Kirim `pawn_id` dan `dice_id` tiap pemain di payload room Mabar agar skin 3D masing-masing pemain tampil di semua perangkat.
+- [x] **6.2 Publikasi Contoh Pion 3D Global DLC (`kind = "pawn"`):** Unggah `bajak_dadu.glb` & `ratu_permata.glb` + thumbnail ke server `/api/dlc` (`target_games = "ludo3d"`) dan uji unduh live dari tab **DLC GLOBAL** di Android.
+- [x] **6.3 Lepas Instan Lease Bot AI (`api/_ludo_ai.js`):** Hapus entri `ludo_ai_leases` milik 3 bot segera saat `POST /api/match` (solo selesai) agar bot langsung kembali tersedia di pool tanpa menunggu 6 menit penuh.
 - [ ] **6.4 Pemisahan Season/Battle Pass & Form Shop Admin (`ranking-vercel`):** Pisahkan Season/Battle Pass `ludo3d` vs `cuptip` (`api/bootstrap.js`, `api/_tier.js`) dan lengkapi form kelola item Shop di Admin Panel.
 - [ ] **6.5 Uji Perangkat Android (APK terbaru):** Verifikasi 50 avatar Ludo, 12 dadu 3D (VP & Rank unlock + tombol `PAKAI`), 6 pion `.glb` Core + Preview 3D di Shop 5 tab besar, kartu login besar, dan geser/posisi sendiri di Rank.
