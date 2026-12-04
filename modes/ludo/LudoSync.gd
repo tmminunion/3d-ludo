@@ -25,6 +25,7 @@ var _my_team: int = 0                    # indeks tim Ludo (0..3) milik pemain l
 var _match_token: String = ""
 var _shared_token: bool = false          # token dikirim Host (sama di semua klien)
 var _team_uid: Dictionary = {}           # Ludo team (0..3) -> player_id akun (manusia)
+var _host_left: bool = false              # Host keluar dari room saat match berjalan
 var _quit_teams: Dictionary = {}         # Ludo team (0..3) -> true bila keluar sebelum finis
 
 var _peer_to_team: Dictionary = {}       # peerId (int) -> Ludo team (0..3)
@@ -131,6 +132,7 @@ func teardown() -> void:
 	_shared_token = false
 	_team_uid.clear()
 	_quit_teams.clear()
+	_host_left = false
 	_peer_to_team.clear()
 	_team_to_peer.clear()
 	_peer_names.clear()
@@ -210,7 +212,7 @@ func mark_team_quit(team_idx: int) -> void:
 
 # Laporan hasil room untuk rank: urutan juara, pemain manusia saja, yang keluar paling bawah
 func room_report(ordered_teams: Array, captures: Dictionary) -> Dictionary:
-	if not is_online() or not _shared_token:
+	if not (is_online() or _host_left) or not _shared_token:
 		return {}
 	var stayed: Array = []
 	var quit: Array = []
@@ -314,8 +316,13 @@ func _on_roster_updated(peers: Array, _specs: int) -> void:
 	else:
 		# Bila Host sendiri keluar dari room, lanjutkan lokal dengan AI agar tamu tidak macet
 		if _host_peer > 0 and not alive.has(_host_peer):
+			_host_left = true
+			_quit_teams[_host_team] = true
 			drop_to_offline()
 			connection_lost.emit()
+
+func host_left() -> bool:
+	return _host_left
 
 func _on_status_changed(_txt: String, connected: bool) -> void:
 	if _online and not connected:

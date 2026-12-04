@@ -1312,6 +1312,8 @@ func _roll_dice_for_team(team_idx: int) -> int:
 	return pool[randi_range(0, pool.size() - 1)]
 
 func _do_roll(forced_val: int = -1) -> void:
+	if _phase == "game_over":
+		return
 	if _dice_lift_tween != null and _dice_lift_tween.is_valid():
 		_dice_lift_tween.kill()
 		_dice_lift_tween = null
@@ -1349,6 +1351,8 @@ func _do_roll(forced_val: int = -1) -> void:
 		_dice_val_lbl.text = "MELEMPAR..."
 
 func _on_roll_finished() -> void:
+	if _phase == "game_over":
+		return
 	var cur_t: int = _current_team()
 	var pd: Dictionary = _players[cur_t]
 	if _dice_val_lbl != null:
@@ -1700,6 +1704,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cam_drag_last_pos = mm.position
 
 func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
+	if _phase == "game_over":
+		return
 	_phase = "moving"
 	if _pick_countdown_active:
 		_pick_countdown_active = false
@@ -1963,6 +1969,10 @@ func _request_exit() -> void:
 		_record_ranking_once()
 	exit_requested.emit()
 
+# True bila match Mabar sudah selesai sehingga pemain boleh tetap di room untuk rematch
+func can_rematch_in_room() -> bool:
+	return _phase == "game_over"
+
 func _request_restart() -> void:
 	if _human_done_prompted:
 		_record_ranking_once()
@@ -1970,6 +1980,8 @@ func _request_restart() -> void:
 
 # Satu tim menyelesaikan semua pionnya: permainan terus berlanjut sampai tinggal satu tim tersisa
 func _on_team_finished(team_idx: int) -> void:
+	if _phase == "game_over":
+		return
 	if not _finish_order.has(team_idx):
 		_finish_order.append(team_idx)
 	var place: int = _finish_order.size()
@@ -2077,6 +2089,8 @@ func _compute_ludo_placements(_winner_t: int = -1) -> Dictionary:
 	return placements
 
 func _finish_game(winner_t: int) -> void:
+	if _phase == "game_over":
+		return
 	_roll_countdown_active = false
 	_pick_countdown_active = false
 	if _roll_btn != null:
@@ -2215,7 +2229,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 		var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
 		var tier_s: String = String(_last_match_reward.get("tier", ""))
 		var rp_sign: String = "+" if rp_d >= 0 else ""
-		var rank_txt: String = "Rank: %s%d RP" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if _is_online_mabar() else "Rank: hanya dari Mabar")
+		var rank_txt: String = "Rank: %s%d RP" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if (_is_online_mabar() or _sync.host_left()) else "Rank: hanya dari Mabar")
 		var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
 		vb.add_child(UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2))
 
@@ -2315,10 +2329,27 @@ func _apply_team_ai_takeover(team_idx: int, schedule_if_active: bool) -> void:
 			)
 
 func _on_sync_peer_left(team_idx: int, _peer_name: String) -> void:
-	_apply_team_ai_takeover(team_idx, true)
+	var duel: bool = _active_teams.size() == 2 and _phase != "game_over" and not _team_done(team_idx)
+	_apply_team_ai_takeover(team_idx, not duel)
+	if duel:
+		_finish_by_forfeit()
+
+# Duel: lawan keluar di tengah jalan -> pertandingan selesai, pemain yang bertahan menang
+func _finish_by_forfeit() -> void:
+	_finish_order = [_human_team]
+	_set_chat("🏆 Lawan keluar — kamu menang!")
+	_finish_game(_human_team)
+	# Host lama sudah pergi: pemain ini yang menutup status match di server Mabar
+	if _sync.host_left():
+		var mn: Node = get_node_or_null("/root/MabarNet")
+		if mn != null and bool(mn.get("is_host")):
+			mn.call("send_packet", {"t": "ludo_end", "placements": [_human_team]})
 
 func _on_sync_connection_lost() -> void:
 	if _phase == "game_over":
+		return
+	if _sync.host_left() and _active_teams.size() == 2 and not _team_done(_sync.host_team()):
+		_finish_by_forfeit()
 		return
 	for ti in _active_teams:
 		var t_i: int = int(ti)

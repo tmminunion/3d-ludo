@@ -231,7 +231,20 @@ func _launch_match(opts: Dictionary) -> void:
 	mode_node.call("start_mode", cfg)
 
 func _on_match_exit() -> void:
+	_leave_mabar_room()
 	_show_main_lobby()
 
 func _on_match_restart() -> void:
-	_launch_match(_last_match_opts)
+	if not _last_match_opts.has("mabar"):
+		_launch_match(_last_match_opts)
+		return
+	# Mabar: rematch dimulai Host dari room agar semua pemain sinkron dan dapat ID match baru
+	if _active_mode == null or not bool(_active_mode.call("can_rematch_in_room")):
+		_leave_mabar_room()
+	_show_sub_lobby(String(_last_match_opts.get("board_id", _lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID))))
+
+# Keluar room agar pemain lain tahu kita pergi (kalau tidak, giliran mereka menggantung)
+func _leave_mabar_room() -> void:
+	var mn: Node = get_node_or_null("/root/MabarNet")
+	if mn != null and _last_match_opts.has("mabar"):
+		mn.call("disconnect_room")
