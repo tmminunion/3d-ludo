@@ -19,7 +19,7 @@ const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rum
 const DEFAULT_BOARD_ID: String = "candy_lollipop"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"
-const BUILTIN_DICE_ORDER: Array = ["classic", "copper_neon", "gold_24k", "cyber_carbon"]
+const BUILTIN_DICE_ORDER: Array = ["classic", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova"]
 const DEFAULT_DICE_ID: String = "classic"
 
 const DLC_FLAG_DIR: String = "user://dlc/flags"
@@ -63,45 +63,179 @@ const BUILTIN_FLAGS: Dictionary = {
 
 const BUILTIN_DICE: Dictionary = {
 	"classic": {
-		"title": "Klasik Putih",
-		"base_color": "#f2f5fb",
-		"pip_color": "#12329e",
-		"metallic": 0.04,
-		"roughness": 0.42,
-		"emission_energy": 0.0,
+		"title": "Klasik Gading",
+		"base_color": "#f2f6ff",
+		"pip_color": "#142648",
+		"metallic": 0.08,
+		"roughness": 0.30,
+		"emission_energy": 0.05,
 		"pip_emission": 0.0,
 		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_classic_ivory.jpg",
+		"unlock_type": "free",
+		"cost_vp": 0,
+		"min_rp": 0,
 	},
-	"copper_neon": {
-		"title": "Copper Neon",
-		"base_color": "#d67236",
-		"pip_color": "#26ecff",
-		"metallic": 0.72,
+	"cyber_neon": {
+		"title": "Cyber Neon",
+		"base_color": "#0e172a",
+		"pip_color": "#20ecff",
+		"metallic": 0.58,
 		"roughness": 0.22,
-		"emission_energy": 0.18,
-		"pip_emission": 1.40,
+		"emission_energy": 0.20,
+		"pip_emission": 1.85,
 		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_cyber_neon.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 200,
+		"min_rp": 0,
 	},
-	"gold_24k": {
-		"title": "24K Gold",
+	"solar_star": {
+		"title": "Bintang Surya",
+		"base_color": "#fff8e6",
+		"pip_color": "#ffb81c",
+		"metallic": 0.62,
+		"roughness": 0.20,
+		"emission_energy": 0.16,
+		"pip_emission": 0.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_solar_star.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 350,
+		"min_rp": 0,
+	},
+	"amethyst_king": {
+		"title": "Ungu Ametis",
+		"base_color": "#2c1152",
+		"pip_color": "#e048ff",
+		"metallic": 0.50,
+		"roughness": 0.22,
+		"emission_energy": 0.24,
+		"pip_emission": 1.75,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_amethyst_king.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 300,
+	},
+	"toxic_volt": {
+		"title": "Volt Hijau",
+		"base_color": "#121a14",
+		"pip_color": "#42ff38",
+		"metallic": 0.52,
+		"roughness": 0.24,
+		"emission_energy": 0.18,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_toxic_volt.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 450,
+		"min_rp": 0,
+	},
+	"royal_gold": {
+		"title": "Emas Kerajaan",
 		"base_color": "#ffcc29",
 		"pip_color": "#1c1204",
-		"metallic": 0.88,
-		"roughness": 0.16,
+		"metallic": 0.90,
+		"roughness": 0.15,
 		"emission_energy": 0.24,
 		"pip_emission": 0.10,
 		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_royal_gold.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 500,
+		"min_rp": 0,
 	},
-	"cyber_carbon": {
-		"title": "Cyber Carbon",
-		"base_color": "#1b2438",
-		"pip_color": "#ff38b8",
-		"metallic": 0.45,
-		"roughness": 0.28,
-		"emission_energy": 0.12,
-		"pip_emission": 1.65,
+	"dragon_crimson": {
+		"title": "Naga Merah",
+		"base_color": "#1e0d12",
+		"pip_color": "#ff2a38",
+		"metallic": 0.60,
+		"roughness": 0.22,
+		"emission_energy": 0.22,
+		"pip_emission": 1.90,
 		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_dragon_crimson.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 600,
 	},
+	"crystal_ice": {
+		"title": "Kristal Es",
+		"base_color": "#9ce8ff",
+		"pip_color": "#1068c8",
+		"metallic": 0.32,
+		"roughness": 0.10,
+		"emission_energy": 0.35,
+		"pip_emission": 1.35,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_crystal_ice.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 800,
+		"min_rp": 0,
+	},
+	"sapphire_bolt": {
+		"title": "Safir Cyber",
+		"base_color": "#e6f0ff",
+		"pip_color": "#1d78ff",
+		"metallic": 0.44,
+		"roughness": 0.18,
+		"emission_energy": 0.18,
+		"pip_emission": 1.30,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_sapphire_bolt.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 950,
+	},
+	"ruby_emperor": {
+		"title": "Kaisar Rubi",
+		"base_color": "#faf5f5",
+		"pip_color": "#e6192e",
+		"metallic": 0.48,
+		"roughness": 0.18,
+		"emission_energy": 0.18,
+		"pip_emission": 1.35,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_ruby_emperor.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 1000,
+		"min_rp": 0,
+	},
+	"cosmic_void": {
+		"title": "Galaksi Void",
+		"base_color": "#1a0d36",
+		"pip_color": "#b85cff",
+		"metallic": 0.65,
+		"roughness": 0.18,
+		"emission_energy": 0.28,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_cosmic_void.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 1300,
+	},
+	"arctic_nova": {
+		"title": "Nova Arktik",
+		"base_color": "#c2d8f0",
+		"pip_color": "#00f0ff",
+		"metallic": 0.82,
+		"roughness": 0.14,
+		"emission_energy": 0.30,
+		"pip_emission": 2.00,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_arctic_nova.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 1800,
+	},
+}
+
+const DICE_LEGACY_ALIASES: Dictionary = {
+	"gold_24k": "royal_gold",
+	"copper_neon": "solar_star",
+	"cyber_carbon": "cyber_neon",
 }
 
 static func _get_singleton(node_name: String) -> Node:
@@ -363,16 +497,71 @@ static func get_dice_title(dice_id: String) -> String:
 		return jt
 	return did.replace("_", " ").capitalize()
 
+static func get_dice_thumb_texture(dice_id: String) -> Texture2D:
+	var did: String = dice_id.strip_edges().to_lower()
+	if DICE_LEGACY_ALIASES.has(did):
+		did = String(DICE_LEGACY_ALIASES[did])
+	if BUILTIN_DICE.has(did):
+		var tp: String = String((BUILTIN_DICE[did] as Dictionary).get("thumb", ""))
+		if tp != "" and ResourceLoader.exists(tp):
+			return load(tp) as Texture2D
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null:
+		if dlc.has_method("get_thumb_texture"):
+			var dt: Texture2D = dlc.call("get_thumb_texture", did) as Texture2D
+			if dt != null:
+				return dt
+		if dlc.has_method("get_thumb_path"):
+			var dtp: String = String(dlc.call("get_thumb_path", did))
+			if dtp != "" and FileAccess.file_exists(dtp):
+				return load_image_texture_from_file(dtp)
+	return null
+
 static func get_dice_lock_info(dice_id: String) -> Dictionary:
 	var did: String = dice_id.strip_edges().to_lower()
+	if DICE_LEGACY_ALIASES.has(did):
+		did = String(DICE_LEGACY_ALIASES[did])
 	if not is_dlc_dice(did):
-		return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": ""}
+		var ddef: Dictionary = BUILTIN_DICE[did] as Dictionary
+		var utype: String = String(ddef.get("unlock_type", "free"))
+		if utype == "free":
+			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
+		var rc: Node = _get_singleton("RankingClient")
+		if utype == "rank":
+			var req_rp: int = int(ddef.get("min_rp", 300))
+			var cur_rp: int = int(rc.get("rank_points")) if rc != null else 0
+			if cur_rp >= req_rp:
+				return {"unlocked": true, "unlock_type": "rank", "badge": "", "hint": "", "cost_vp": 0, "min_rp": req_rp, "can_buy": false, "buy_id": ""}
+			return {
+				"unlocked": false,
+				"unlock_type": "rank",
+				"badge": "RANK %d PTS" % req_rp,
+				"hint": "Capai %d PTS (%d/%d)" % [req_rp, cur_rp, req_rp],
+				"cost_vp": 0,
+				"min_rp": req_rp,
+				"can_buy": false,
+				"buy_id": "",
+			}
+		var cost_v: int = int(ddef.get("cost_vp", 0))
+		var owned_ok: bool = (rc != null and rc.has_method("is_cosmetic_owned") and bool(rc.call("is_cosmetic_owned", "dice_" + did)))
+		if owned_ok or cost_v <= 0:
+			return {"unlocked": true, "unlock_type": "vp", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
+		return {
+			"unlocked": false,
+			"unlock_type": "vp",
+			"badge": "%d VP" % cost_v,
+			"hint": "Buka dengan %d VP" % cost_v,
+			"cost_vp": cost_v,
+			"min_rp": 0,
+			"can_buy": true,
+			"buy_id": "dice_" + did,
+		}
 	var dlc: Node = _get_singleton("DlcManager")
 	if dlc != null and dlc.has_method("get_lock_info"):
 		var info: Dictionary = (dlc.call("get_lock_info", did) as Dictionary).duplicate()
 		info["buy_id"] = "dlc_" + did
 		return info
-	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": ""}
+	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
 
 static func load_image_texture_from_file(path: String) -> Texture2D:
 	if path == "" or not FileAccess.file_exists(path):
@@ -419,6 +608,8 @@ static func load_dice_def(dice_id: String) -> Dictionary:
 	var did: String = dice_id.strip_edges().to_lower()
 	if did == "":
 		did = DEFAULT_DICE_ID
+	if DICE_LEGACY_ALIASES.has(did):
+		did = String(DICE_LEGACY_ALIASES[did])
 	if BUILTIN_DICE.has(did):
 		var cp: Dictionary = (BUILTIN_DICE[did] as Dictionary).duplicate(true)
 		cp["id"] = did

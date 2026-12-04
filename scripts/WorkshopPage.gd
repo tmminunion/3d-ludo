@@ -223,6 +223,8 @@ func _collect_items() -> Array:
 				"can_equip": false,
 				"can_buy": (not dunl) and bool(dli.get("can_buy", false)),
 				"cost_vp": int(dli.get("cost_vp", 0)),
+				"min_rp": int(dli.get("min_rp", 0)),
+				"unlock_type": String(dli.get("unlock_type", "free")),
 				"hint": String(dli.get("hint", "Terkunci")),
 				"accent": Color(0.80, 0.56, 1.0),
 			})
@@ -317,6 +319,9 @@ func _resolve_card_texture(it: Dictionary) -> Texture2D:
 				if img.load(tp) == OK:
 					return ImageTexture.create_from_image(img)
 	if kind == "dice":
+		var dct: Texture2D = LudoCatalog.get_dice_thumb_texture(raw_id)
+		if dct != null:
+			return dct
 		var d_pool: Array = ["av_01", "av_06", "av_14", "av_18", "av_23", "av_33"]
 		var dp: String = "res://assets/avatars/%s.png" % String(d_pool[absi(raw_id.hash()) % d_pool.size()])
 		if ResourceLoader.exists(dp):
@@ -411,8 +416,10 @@ func _make_card(it: Dictionary) -> Control:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(sp)
 	var cost_v: int = int(it.get("cost_vp", 0))
-	var price_txt: String = "GRATIS" if cost_v <= 0 else "%d VP" % cost_v
-	var price_col: Color = LobbyKit.GREEN if cost_v <= 0 else GOLD
+	var req_rp: int = int(it.get("min_rp", 0))
+	var is_rank_item: bool = (String(it.get("unlock_type", "")) == "rank" and req_rp > 0)
+	var price_txt: String = ("RANK %d PTS" % req_rp) if is_rank_item else ("GRATIS" if cost_v <= 0 else "%d VP" % cost_v)
+	var price_col: Color = Color(0.84, 0.42, 1.0) if is_rank_item else (LobbyKit.GREEN if cost_v <= 0 else GOLD)
 	top_hb.add_child(LobbyKit.pill(price_txt, price_col, Color(0.04, 0.07, 0.16, 0.90)))
 
 	# Ruang tengah agar ilustrasi gambar terlihat jelas
@@ -453,9 +460,21 @@ func _make_card(it: Dictionary) -> Control:
 	elif bool(it.get("can_buy", false)):
 		act_btn = LobbyKit.cta("BUKA (%d VP)" % cost_v, GOLD, 40.0, 13)
 		var bid_buy: String = String(it.get("buy_id", ""))
+		var raw_buy: String = String(it.get("raw_id", ""))
+		var req_cost: int = cost_v
 		act_btn.pressed.connect(func():
 			var rc: Node = get_node_or_null("/root/RankingClient")
-			if rc != null and rc.has_method("buy_cosmetic"):
+			if rc == null:
+				return
+			if bid_buy.begins_with("dice_") and rc.has_method("spend_vp_for_dice"):
+				var r_d: Dictionary = rc.call("spend_vp_for_dice", raw_buy, req_cost) as Dictionary
+				if _status_lbl != null:
+					_status_lbl.text = String(r_d.get("msg", ""))
+			elif bid_buy.begins_with("board_") and rc.has_method("spend_vp_for_board"):
+				var r_b: Dictionary = rc.call("spend_vp_for_board", raw_buy, req_cost) as Dictionary
+				if _status_lbl != null:
+					_status_lbl.text = String(r_b.get("msg", ""))
+			elif rc.has_method("buy_cosmetic"):
 				rc.call("buy_cosmetic", bid_buy)
 		)
 	else:

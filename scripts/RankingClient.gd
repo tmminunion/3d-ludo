@@ -1497,6 +1497,24 @@ func spend_vp_for_board(board_id: String, cost: int) -> Dictionary:
 	item_purchased.emit(true, key, "Map berhasil dibuka!")
 	return {"ok": true, "vp_total": vp_total, "msg": "Map berhasil dibuka!"}
 
+func spend_vp_for_dice(dice_id: String, cost: int) -> Dictionary:
+	_ensure_default_owned()
+	var clean_did: String = dice_id.strip_edges().to_lower()
+	var key: String = "dice_" + clean_did
+	if clean_did == "":
+		return {"ok": false, "msg": "Dadu tidak valid."}
+	if is_cosmetic_owned(key):
+		return {"ok": true, "vp_total": vp_total, "msg": "Dadu sudah terbuka!"}
+	var req_cost: int = maxi(0, cost)
+	if vp_total < req_cost:
+		return {"ok": false, "vp_total": vp_total, "msg": "Saldo VP belum cukup (punya %d VP, butuh %d VP)." % [vp_total, req_cost]}
+	vp_total -= req_cost
+	owned_cosmetics.append(key)
+	_save_local()
+	cosmetics_changed.emit(get_equipped_cosmetics())
+	item_purchased.emit(true, key, "Skin dadu berhasil dibuka!")
+	return {"ok": true, "vp_total": vp_total, "msg": "Skin dadu berhasil dibuka!"}
+
 func buy_cosmetic(item_id: String) -> void:
 	_ensure_http_nodes()
 	_ensure_player_id()
