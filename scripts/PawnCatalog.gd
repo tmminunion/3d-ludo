@@ -577,8 +577,9 @@ static func _set_owner_recursive(node: Node, owner_node: Node) -> void:
 
 static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 	var pawn_tcol: Color = team_col.lightened(0.26) if team_col.get_luminance() < 0.30 else team_col.lightened(0.08)
-	var pawn_pcol: Color = pawn_tcol.darkened(0.14)
+	var pawn_pcol: Color = pawn_tcol.darkened(0.18)
 	var pawn_gcol: Color = pawn_tcol.lightened(0.42)
+	var pawn_soft: Color = pawn_tcol.lerp(Color(0.95, 0.98, 1.0), 0.52)
 	var found_team_slot: bool = false
 	var stack: Array = [root_node]
 	while not stack.is_empty():
@@ -593,24 +594,32 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 				var mat: Material = mi.get_active_material(si)
 				if mat == null:
 					continue
-				var mname: String = mat.resource_name.to_lower()
+				var mname: String = mat.resource_name.strip_edges().to_lower()
 				if mname == "teamprimary" or mname == "team_primary":
 					var nm := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm.albedo_color = pawn_tcol
 					mi.set_surface_override_material(si, nm)
 					found_team_slot = true
-				elif mname == "teamaccent" or mname == "team_accent":
+				elif mname in ["teamaccent", "team_accent", "deepred", "deep_red", "rosemask", "rose_mask", "emerald", "lavaorange", "lava_orange"]:
 					var nm2 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm2.albedo_color = pawn_pcol
 					mi.set_surface_override_material(si, nm2)
 					found_team_slot = true
-				elif mname == "teamglow" or mname == "team_glow":
+				elif mname in ["teamglow", "team_glow", "neoncyan", "neon_cyan", "neonmagenta", "neon_magenta"]:
 					var nm3 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm3.albedo_color = pawn_gcol
 					nm3.emission_enabled = true
 					nm3.emission = pawn_gcol
-					nm3.emission_energy_multiplier = 1.4
+					nm3.emission_energy_multiplier = 1.35
 					mi.set_surface_override_material(si, nm3)
+					found_team_slot = true
+				elif mname in ["iceblue", "ice_blue", "crystal"]:
+					var nm4 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
+					nm4.albedo_color = pawn_soft
+					nm4.emission_enabled = true
+					nm4.emission = pawn_soft
+					nm4.emission_energy_multiplier = 0.35
+					mi.set_surface_override_material(si, nm4)
 					found_team_slot = true
 	return found_team_slot
 
