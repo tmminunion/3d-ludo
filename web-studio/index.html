@@ -15,7 +15,27 @@
   </script>
 </head>
 <body>
-  <header class="topbar">
+  <div id="pin-gate" class="pin-gate">
+    <form id="pin-form" class="pin-card" autocomplete="off">
+      <div class="pin-badge">3D</div>
+      <h2>3D Ludo Studio</h2>
+      <p class="pin-desc">Masukkan PIN 6 digit untuk membuka Asset QA &amp; Editor.</p>
+      <input
+        id="pin-input"
+        class="pin-input"
+        type="password"
+        inputmode="numeric"
+        maxlength="12"
+        placeholder="••••••"
+        autofocus
+        required
+      />
+      <div id="pin-error" class="pin-error hidden">PIN salah. Coba lagi.</div>
+      <button id="pin-submit" class="btn btn-primary btn-block" type="submit">Buka Studio</button>
+    </form>
+  </div>
+
+  <header id="studio-topbar" class="topbar hidden">
     <div class="topbar-row">
       <div class="brand">
         <span class="brand-badge">3D</span>
@@ -33,13 +53,16 @@
         <button id="btn-export-glb" class="btn btn-primary" type="button" title="Export model aktif ke .glb">
           Export .GLB
         </button>
+        <button id="btn-lock-studio" class="btn btn-secondary" type="button" title="Kunci Studio">
+          🔒 Kunci
+        </button>
       </div>
     </div>
 
     <nav id="tab-bar" class="tab-bar" aria-label="Studio Modules"></nav>
   </header>
 
-  <main class="workspace" data-mobile-pane="left">
+  <main id="studio-workspace" class="workspace hidden" data-mobile-pane="left">
     <aside id="left-panel" class="panel panel-left"></aside>
 
     <section class="stage-column">

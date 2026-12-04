@@ -1,3 +1,4 @@
+import { initPinGate } from "./core/PinGate.js";
 import { SceneEngine } from "./core/SceneEngine.js";
 import * as GLBImporter from "./io/GLBImporter.js";
 import * as GLBExporter from "./io/GLBExporter.js";
@@ -225,4 +226,4 @@ async function boot() {
   activateTab("inspector");
 }
 
-boot();
+initPinGate(boot);
