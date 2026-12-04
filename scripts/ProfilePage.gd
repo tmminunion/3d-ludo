@@ -1459,7 +1459,8 @@ class PawnCardTile extends Button:
 			dl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			dl_cc.add_child(dl_lbl)
 
-		var nl := UiTheme.label(pname.to_upper(), 10, Color(0.98, 0.99, 1.0), 3)
+		var tile_star: String = " *" if String(info.get("source", "core")) == "dlc" else ""
+		var nl := UiTheme.label(pname.to_upper() + tile_star, 10, Color(0.98, 0.99, 1.0), 3)
 		nl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		nl.offset_left = 4
 		nl.offset_right = -4
@@ -2369,18 +2370,21 @@ func _refresh_pawn_preview(force: bool = false) -> void:
 	var rar: String = String(info.get("rarity", "COMMON")).to_upper()
 	var rcol: Color = AvatarCatalog.rarity_color(rar)
 	var is_inst: bool = bool(info.get("installed", false))
+	# Penanda sumber: DLC diberi tanda *, karakter core (bawaan) polos
+	var is_dlc: bool = String(info.get("source", "core")) == "dlc"
+	var star: String = " *" if is_dlc else ""
 
 	if _pawn_badge_pill != null:
-		_pawn_badge_pill.set_badge(pname.to_upper(), GOLD)
+		_pawn_badge_pill.set_badge(pname.to_upper() + star, GOLD)
 	if _pawn_name_lbl != null:
-		_pawn_name_lbl.text = pname.to_upper()
+		_pawn_name_lbl.text = pname.to_upper() + star
 	if _pawn_desc_lbl != null:
 		_pawn_desc_lbl.text = String(info.get("desc", "Karakter pion 3D Ludo."))
 	if _pawn_rar_pill != null:
 		_pawn_rar_pill.set_badge(rar, rcol)
 	if _pawn_state_lbl != null:
 		if is_inst:
-			_pawn_state_lbl.text = "✓ Aktif digunakan pada pertandingan 3D Ludo"
+			_pawn_state_lbl.text = "✓ Aktif digunakan pada pertandingan 3D Ludo" + ("  ·  * = karakter DLC" if is_dlc else "  ·  karakter core")
 			_pawn_state_lbl.add_theme_color_override("font_color", EMERALD)
 		else:
 			_pawn_state_lbl.text = "⬇ Ketuk kartu untuk mengunduh model 3D DLC"
