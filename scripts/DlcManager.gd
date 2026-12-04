@@ -79,7 +79,7 @@ func _bind_ranking_signals() -> void:
 
 
 func _ensure_dirs() -> void:
-	for d in [DLC_ROOT, DLC_ROOT + "/maps", DLC_ROOT + "/tracks", DLC_ROOT + "/stadiums", DLC_ROOT + "/ludo", DLC_ROOT + "/dice", DLC_ROOT + "/flags", DLC_ROOT + "/cosmetics", DLC_ROOT + "/pcks", DLC_ROOT + "/config"]:
+	for d in [DLC_ROOT, DLC_ROOT + "/maps", DLC_ROOT + "/tracks", DLC_ROOT + "/stadiums", DLC_ROOT + "/ludo", DLC_ROOT + "/dice", DLC_ROOT + "/flags", DLC_ROOT + "/bgm", DLC_ROOT + "/cosmetics", DLC_ROOT + "/pcks", DLC_ROOT + "/config"]:
 		DirAccess.make_dir_recursive_absolute(d)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(d))
 
@@ -115,6 +115,11 @@ func _dest_path_for(pkg_id: String, kind: String, url: String) -> String:
 		if f_url.ends_with(".json"):
 			return "%s/flags/%s.json" % [DLC_ROOT, sid]
 		return "%s/flags/%s.img" % [DLC_ROOT, sid]
+	if kind == "bgm":
+		var b_url: String = url.split("?")[0].to_lower()
+		if b_url.ends_with(".ogg"):
+			return "%s/bgm/%s.ogg" % [DLC_ROOT, sid]
+		return "%s/bgm/%s.mp3" % [DLC_ROOT, sid]
 	if kind == "pck":
 		return "%s/pcks/%s.pck" % [DLC_ROOT, sid]
 	if kind == "config":
@@ -592,6 +597,19 @@ func get_lock_info(pkg_id: String) -> Dictionary:
 			"cost_vp": 0,
 			"can_buy": false,
 		}
+	if utype == "rank":
+		var req_rp: int = maxi(1, int(pkg.get("unlock_param", "100")))
+		var cur_rp: int = int(rc.get("rank_points")) if (rc != null and "rank_points" in rc) else 0
+		if cur_rp >= req_rp:
+			return {"unlocked": true, "unlock_type": "rank", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false}
+		return {
+			"unlocked": false,
+			"unlock_type": "rank",
+			"badge": "🔒 %d RP" % req_rp,
+			"hint": "Capai %d RP di Rank untuk membuka hadiah DLC ini (sekarang %d RP)" % [req_rp, cur_rp],
+			"cost_vp": 0,
+			"can_buy": false,
+		}
 	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false}
 
 
@@ -665,3 +683,40 @@ func get_startup_sync_status_text() -> String:
 	if not _dl_queue.is_empty():
 		return "Menyinkronkan paket DLC..."
 	return "DLC lokal siap"
+
+# ---------------------------------------------------------------- Helper DLC Backsound (kind == "bgm")
+func list_bgm_packages() -> Array:
+	var out: Array = []
+	for item in packages:
+		if not (item is Dictionary):
+			continue
+		var d: Dictionary = item as Dictionary
+		if String(d.get("kind", "")).strip_edges().to_lower() != "bgm":
+			continue
+		var pid: String = _safe_id(String(d.get("id", "")))
+		if pid == "":
+			continue
+		var li: Dictionary = get_lock_info(pid)
+		out.append({
+			"id": pid,
+			"title": String(d.get("title", pid)),
+			"description": String(d.get("description", "")),
+			"installed": is_installed(pid),
+			"path": get_bgm_path(pid),
+			"unlocked": bool(li.get("unlocked", true)),
+			"lock": li,
+		})
+	return out
+
+
+func get_bgm_path(pkg_id: String) -> String:
+	var sid: String = _safe_id(pkg_id)
+	if not _installed.has(sid):
+		return ""
+	var rec: Dictionary = _installed[sid] as Dictionary
+	if String(rec.get("kind", "")).strip_edges().to_lower() != "bgm":
+		return ""
+	var p: String = String(rec.get("path", ""))
+	if p != "" and FileAccess.file_exists(p):
+		return p
+	return ""

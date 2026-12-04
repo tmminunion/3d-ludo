@@ -11,6 +11,8 @@ var _lobby_player: AudioStreamPlayer
 var _lobby_stream: AudioStream
 var _ludo_player: AudioStreamPlayer
 var _ludo_stream: AudioStream
+var active_bgm_id: String = "default"
+var _pending_bgm_id: String = ""
 var _ludo_bgm_wanted: bool = false
 var _lobby_bgm_wanted: bool = false
 var _next_idx: int = 0
@@ -50,6 +52,12 @@ func _ready() -> void:
 	_ludo_stream = _load_ludo_music()
 	if _ludo_stream != null:
 		_ludo_player.stream = _ludo_stream
+
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_signal("dlc_updated"):
+		dlc.connect("dlc_updated", _on_dlc_bgm_updated)
+	if active_bgm_id != "default":
+		call_deferred("set_active_bgm", active_bgm_id)
 
 func _generate_all_sfx() -> void:
 	_streams["pistol"] = _make_sweep(0.11, 780.0, 220.0, 0.25, 0.55)
@@ -179,13 +187,132 @@ func _load_audio_settings() -> void:
 	if cfg.load(CFG_PATH) == OK:
 		muted = bool(cfg.get_value("audio", "sfx_muted", false))
 		bgm_muted = bool(cfg.get_value("audio", "bgm_muted", false))
+		active_bgm_id = String(cfg.get_value("audio", "bgm_id", "default")).strip_edges()
+		if active_bgm_id == "":
+			active_bgm_id = "default"
 
 func _save_audio_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(CFG_PATH)
 	cfg.set_value("audio", "sfx_muted", muted)
 	cfg.set_value("audio", "bgm_muted", bgm_muted)
+	cfg.set_value("audio", "bgm_id", active_bgm_id)
 	cfg.save(CFG_PATH)
+
+func _on_dlc_bgm_updated() -> void:
+	if _pending_bgm_id != "":
+		var try_id: String = _pending_bgm_id
+		if set_active_bgm(try_id):
+			_pending_bgm_id = ""
+	elif active_bgm_id != "default":
+		set_active_bgm(active_bgm_id)
+
+func _load_runtime_bgm_file(file_path: String) -> AudioStream:
+	if file_path == "" or not FileAccess.file_exists(file_path):
+		return null
+	var low: String = file_path.to_lower()
+	if low.ends_with(".ogg"):
+		var ogg := AudioStreamOggVorbis.load_from_file(file_path)
+		if ogg != null:
+			ogg.loop = true
+			return ogg
+		return null
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(file_path)
+	if bytes.is_empty():
+		return null
+	var mp3 := AudioStreamMP3.new()
+	mp3.data = bytes
+	mp3.loop = true
+	return mp3
+
+func set_active_bgm(bgm_id: String) -> bool:
+	var clean: String = bgm_id.strip_edges()
+	if clean == "" or clean == "default":
+		active_bgm_id = "default"
+		_pending_bgm_id = ""
+		_save_audio_settings()
+		_lobby_stream = _load_lobby_music()
+		_ludo_stream = _load_ludo_music()
+		if _lobby_player != null:
+			_lobby_player.stream = _lobby_stream
+		if _ludo_player != null:
+			_ludo_player.stream = _ludo_stream
+		_restart_active_bgm()
+		return true
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc == null or not dlc.has_method("get_bgm_path"):
+		return false
+	if dlc.has_method("is_unlocked") and not bool(dlc.call("is_unlocked", clean)):
+		return false
+	var fpath: String = String(dlc.call("get_bgm_path", clean))
+	if fpath == "":
+		_pending_bgm_id = clean
+		if dlc.has_method("download_package"):
+			dlc.call("download_package", clean)
+		return false
+	var st: AudioStream = _load_runtime_bgm_file(fpath)
+	if st == null:
+		return false
+	active_bgm_id = clean
+	_pending_bgm_id = ""
+	_save_audio_settings()
+	_lobby_stream = st
+	_ludo_stream = st
+	if _lobby_player != null:
+		_lobby_player.stream = st
+	if _ludo_player != null:
+		_ludo_player.stream = st
+	_restart_active_bgm()
+	return true
+
+func _restart_active_bgm() -> void:
+	if bgm_muted:
+		return
+	if _ludo_bgm_wanted and _ludo_player != null and _ludo_player.stream != null:
+		_ludo_player.stop()
+		_ludo_player.play()
+	elif _lobby_bgm_wanted and _lobby_player != null and _lobby_player.stream != null:
+		_lobby_player.stop()
+		_lobby_player.play()
+
+func list_available_bgms() -> Array:
+	var out: Array = [{
+		"id": "default",
+		"title": "Bawaan (3D Ludo)",
+		"unlocked": true,
+		"installed": true,
+	}]
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_method("list_bgm_packages"):
+		for item in (dlc.call("list_bgm_packages") as Array):
+			if item is Dictionary:
+				out.append(item)
+	return out
+
+func get_active_bgm_title() -> String:
+	for item in list_available_bgms():
+		if item is Dictionary and String((item as Dictionary).get("id", "")) == active_bgm_id:
+			return String((item as Dictionary).get("title", "Bawaan"))
+	return "Bawaan (3D Ludo)"
+
+func cycle_bgm() -> Dictionary:
+	var items: Array = list_available_bgms()
+	var unlocked_items: Array = []
+	for it in items:
+		if it is Dictionary and bool((it as Dictionary).get("unlocked", false)):
+			unlocked_items.append(it)
+	if unlocked_items.size() <= 1:
+		return {"changed": false, "title": get_active_bgm_title(), "downloading": false}
+	var cur_i: int = 0
+	for i in range(unlocked_items.size()):
+		if String((unlocked_items[i] as Dictionary).get("id", "")) == active_bgm_id:
+			cur_i = i
+			break
+	var nxt: Dictionary = unlocked_items[(cur_i + 1) % unlocked_items.size()] as Dictionary
+	var nid: String = String(nxt.get("id", "default"))
+	var ntitle: String = String(nxt.get("title", nid))
+	var ok: bool = set_active_bgm(nid)
+	return {"changed": ok, "title": ntitle, "downloading": not ok}
 
 func set_sfx_muted(v: bool) -> void:
 	muted = v

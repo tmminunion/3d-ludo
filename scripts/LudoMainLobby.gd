@@ -55,6 +55,7 @@ var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
 var _bgm_btn: Button = null
 var _sfx_btn: Button = null
+var _bgm_track_btn: Button = null
 
 class GearButton extends Control:
 	signal pressed
@@ -1205,7 +1206,7 @@ func _build_settings_popover() -> void:
 	pop.offset_left = -340
 	pop.offset_right = -18
 	pop.offset_top = 74
-	pop.offset_bottom = 398
+	pop.offset_bottom = 446
 	var psb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.96), 16, NEON, 2, 0.45)
 	psb.content_margin_left = 18; psb.content_margin_right = 18
 	psb.content_margin_top = 14; psb.content_margin_bottom = 14
@@ -1252,6 +1253,20 @@ func _build_settings_popover() -> void:
 		_refresh_audio_btns()
 	)
 	vb.add_child(_sfx_btn)
+
+	_bgm_track_btn = HexBulletButton.new("🎼 LAGU : Bawaan", Color(0.14, 0.24, 0.54), 13, Vector2(0, 38), Color(0.56, 0.78, 1.0))
+	_bgm_track_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bgm_track_btn.pressed.connect(func():
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("cycle_bgm"):
+			var res: Dictionary = sfx.call("cycle_bgm") as Dictionary
+			if bool(res.get("downloading", false)) and _bgm_track_btn != null:
+				_bgm_track_btn.text = "⬇ UNDUH: %s..." % String(res.get("title", "BGM"))
+				_bgm_track_btn.queue_redraw()
+				return
+		_refresh_audio_btns()
+	)
+	vb.add_child(_bgm_track_btn)
 
 	var prof_b := HexBulletButton.new("BUKA PROFIL", Color(0.10, 0.42, 0.72), 14, Vector2(0, 38), NEON)
 	prof_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1301,6 +1316,11 @@ func _refresh_audio_btns() -> void:
 		if _sfx_btn.has_method("set_palette"):
 			_sfx_btn.call("set_palette", Color(0.36, 0.16, 0.22) if sfx_off else Color(0.08, 0.42, 0.36), Color(0.96, 0.48, 0.52) if sfx_off else Color(0.24, 0.94, 0.68), not sfx_off)
 		_sfx_btn.queue_redraw()
+	if _bgm_track_btn != null and sfx != null and sfx.has_method("get_active_bgm_title"):
+		var t_nm: String = String(sfx.call("get_active_bgm_title"))
+		var total_bgm: int = (sfx.call("list_available_bgms") as Array).size() if sfx.has_method("list_available_bgms") else 1
+		_bgm_track_btn.text = "🎼 LAGU : %s (%d)" % [t_nm.substr(0, 16), total_bgm]
+		_bgm_track_btn.queue_redraw()
 
 func _toggle_settings() -> void:
 	if _settings_layer != null:
