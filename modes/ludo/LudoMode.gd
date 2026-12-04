@@ -96,6 +96,7 @@ var _last_match_reward: Dictionary = {}
 
 # HUD refs
 var _hud_layer: CanvasLayer = null
+var _exit_modal: Control = null
 var _player_cards: Dictionary = {} # team_idx -> {panel, stars_l, avatar, dice, last_val}
 var _res_star_lbl: Label = null
 var _res_coin_lbl: Label = null
@@ -903,7 +904,7 @@ func _build_hud() -> void:
 	exit_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	exit_b.offset_left = -68; exit_b.offset_right = -14
 	exit_b.offset_top = 14; exit_b.offset_bottom = 68
-	exit_b.pressed.connect(func(): _request_exit())
+	exit_b.pressed.connect(func(): _confirm_exit())
 	root.add_child(exit_b)
 
 	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik & SFX) di samping Kamera ---
@@ -1877,6 +1878,84 @@ func _advance_turn() -> void:
 		if not _team_done(_current_team()):
 			break
 	_begin_turn()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_confirm_exit()
+
+func _confirm_exit() -> void:
+	if _phase == "game_over" or _human_done_prompted:
+		_request_exit()
+		return
+	if _exit_modal != null and is_instance_valid(_exit_modal):
+		_exit_modal.visible = not _exit_modal.visible
+		return
+	if _hud_layer == null:
+		_request_exit()
+		return
+
+	var ov := Control.new()
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hud_layer.add_child(ov)
+	_exit_modal = ov
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.03, 0.09, 0.72)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	ov.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(420, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.08, 0.20, 0.96)
+	sb.border_color = NEON
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(20)
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 24
+	sb.content_margin_bottom = 24
+	sb.shadow_color = Color(0.0, 0.72, 1.0, 0.28)
+	sb.shadow_size = 18
+	card.add_theme_stylebox_override("panel", sb)
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+
+	var ttl := UiTheme.label("KELUAR PERMAINAN?", 22, GOLD, 5)
+	vb.add_child(ttl)
+
+	var msg := UiTheme.label("Yakin ingin keluar ke lobi utama?", 15, Color(0.86, 0.94, 1.0), 3)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(msg)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(btn_row)
+
+	var no_btn := LobbyKit.hex_btn("TIDAK", Color(0.10, 0.56, 0.88), 16, Vector2(160, 48))
+	no_btn.pressed.connect(func():
+		if _exit_modal != null and is_instance_valid(_exit_modal):
+			_exit_modal.visible = false
+	)
+	btn_row.add_child(no_btn)
+
+	var yes_btn := LobbyKit.hex_btn("YA, KELUAR", Color(0.86, 0.22, 0.26), 16, Vector2(160, 48))
+	yes_btn.pressed.connect(func():
+		if _exit_modal != null and is_instance_valid(_exit_modal):
+			_exit_modal.visible = false
+		_request_exit()
+	)
+	btn_row.add_child(yes_btn)
 
 # Simpan hasil ranking (termasuk peringkat AI) bila belum; aman dipanggil berulang
 func _request_exit() -> void:
