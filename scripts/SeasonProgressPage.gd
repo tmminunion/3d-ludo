@@ -35,16 +35,15 @@ var _countdown_timer: Timer = null
 
 var _selected_major_idx: int = -1
 var _cached_rp: int = 100
-var _cached_tier: String = "Rookie C"
+var _cached_tier: String = "Belum Berperingkat"
 
 const MAJOR_TIERS: Array = [
-	{"key": "Rookie", "title": "ROOKIE", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0, 25, 60], "cap": 120},
-	{"key": "Veteran", "title": "VETERAN", "stars": 2, "col": Color(0.68, 0.82, 0.96), "sub_mins": [120, 200, 300], "cap": 420},
-	{"key": "Elite", "title": "ELITE", "stars": 3, "col": Color(1.0, 0.80, 0.22), "sub_mins": [420, 560, 700], "cap": 850},
-	{"key": "Pro", "title": "PRO", "stars": 4, "col": Color(0.18, 0.90, 1.0), "sub_mins": [850, 1000, 1150], "cap": 1300},
-	{"key": "Master", "title": "MASTER", "stars": 5, "col": Color(0.74, 0.40, 1.0), "sub_mins": [1300, 1450, 1600], "cap": 1750},
-	{"key": "Grand Master", "title": "G. MASTER", "stars": 6, "col": Color(1.0, 0.44, 0.20), "sub_mins": [1750, 1900, 2050], "cap": 2200},
-	{"key": "Legendary", "title": "LEGENDARY", "stars": 7, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2200], "cap": 2200},
+	{"key": "Pemula", "title": "PEMULA", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 300},
+	{"key": "Perunggu", "title": "PERUNGGU", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [300], "cap": 700},
+	{"key": "Perak", "title": "PERAK", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [700], "cap": 1000},
+	{"key": "Emas", "title": "EMAS", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1000], "cap": 1400},
+	{"key": "Berlian", "title": "BERLIAN", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1400], "cap": 1900},
+	{"key": "Raja Ludo", "title": "RAJA LUDO", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [1900], "cap": 1900},
 ]
 
 
@@ -817,7 +816,7 @@ func _render_state(reset_selection: bool) -> void:
 	var wins: int = 0
 	var matches: int = 0
 	var b_streak: int = 0
-	var tier_s: String = "Rookie C"
+	var tier_s: String = "Belum Berperingkat"
 	var lv_n: int = 1
 	if rc != null:
 		if "rank_points" in rc:
@@ -859,7 +858,7 @@ func _render_state(reset_selection: bool) -> void:
 		_hero_rp_lbl.text = "%d RP  |  Lv. %d" % [rp, lv_n]
 
 	var ratio_val: float = 1.0
-	var next_txt: String = "Puncak Legendary 7★ Tercapai!"
+	var next_txt: String = "Puncak Raja Ludo Tercapai!"
 	if rc != null and rc.has_method("next_tier_info"):
 		var nti: Dictionary = rc.next_tier_info(rp)
 		ratio_val = float(nti.get("ratio", 0.0))
@@ -921,12 +920,12 @@ func _render_ladder_and_subs() -> void:
 		for ch in _sub_row.get_children():
 			ch.queue_free()
 		var labels: Array = ["C", "B", "A"] if sel_subs.size() == 3 else ["PEAK"]
-		var stages: Array = ["STAGE I", "STAGE II", "STAGE III"] if sel_subs.size() == 3 else ["PEAK STAGE · 7★"]
-		var stage_stars: Array = ["★", "★★", "★★★"] if sel_subs.size() == 3 else ["★★★★★★★"]
+		var stages: Array = ["STAGE I", "STAGE II", "STAGE III"] if sel_subs.size() == 3 else ["TIER %d" % (sel_idx + 1)]
+		var stage_stars: Array = ["★", "★★", "★★★"] if sel_subs.size() == 3 else [CyberPageKit.stars_text(sel_idx)]
 
 		for s_i in range(sel_subs.size()):
 			var req_rp: int = int(sel_subs[s_i])
-			var sub_label: String = ("%s %s" % [String(sel_td["key"]), String(labels[s_i])]) if sel_subs.size() == 3 else "LEGENDARY"
+			var sub_label: String = ("%s %s" % [String(sel_td["key"]), String(labels[s_i])]) if sel_subs.size() == 3 else String(sel_td["key"])
 			var is_exact: bool = (sub_label.to_lower() == tier_s.to_lower())
 			var done_sub: bool = rp >= req_rp
 

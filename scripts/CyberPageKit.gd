@@ -23,7 +23,7 @@ const RANK_EMBLEMS: Array = [
 	preload("res://assets/ranks/rank_6.png"),
 ]
 
-const MAJOR_THRESHOLDS: Array = [0, 120, 420, 850, 1300, 1750, 2200]
+const MAJOR_THRESHOLDS: Array = [0, 300, 700, 1000, 1400, 1900]
 const MAJOR_COLORS: Array = [
 	Color(0.86, 0.56, 0.30), # Rookie
 	Color(0.68, 0.82, 0.96), # Veteran
@@ -42,20 +42,9 @@ static func major_index_for_rp(rp: int) -> int:
 	return idx
 
 static func major_index_for_tier(tier_s: String) -> int:
-	var s: String = tier_s.strip_edges().to_lower()
-	if s.begins_with("legendary"):
-		return 6
-	if s.begins_with("grand master"):
-		return 5
-	if s.begins_with("master"):
-		return 4
-	if s.begins_with("pro"):
-		return 3
-	if s.begins_with("elite"):
-		return 2
-	if s.begins_with("veteran"):
-		return 1
-	return 0
+	var names: Array = ["pemula", "perunggu", "perak", "emas", "berlian", "raja ludo"]
+	var i: int = names.find(tier_s.strip_edges().to_lower())
+	return i if i >= 0 else 1
 
 static func rank_texture(major_idx: int) -> Texture2D:
 	var ci: int = clampi(major_idx, 0, RANK_EMBLEMS.size() - 1)

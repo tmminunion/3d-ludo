@@ -2074,7 +2074,18 @@ func _record_ranking_once() -> void:
 			})
 		var pid_str: String = String(rc.get("player_id")) if ("player_id" in rc) else "local"
 		var m_id: String = _sync.make_match_id(pid_str) if (_sync != null and _sync.match_token() != "") else ("%s-ludo-%d" % [pid_str, Time.get_ticks_msec()])
+		var room_rep: Dictionary = {}
+		if _phase == "game_over" and _sync != null:
+			var ordered: Array = _active_teams.duplicate()
+			ordered.sort_custom(func(a, b) -> bool: return int(placements_map.get(int(a), 9)) < int(placements_map.get(int(b), 9)))
+			if _sync.is_guest() and _sync.remote_end_placements.size() == _active_teams.size():
+				ordered = _sync.remote_end_placements.duplicate()
+			var caps: Dictionary = {}
+			for t in _active_teams:
+				caps[int(t)] = int((_players.get(t, {}) as Dictionary).get("captures", 0))
+			room_rep = _sync.room_report(ordered, caps)
 		var res_v: Variant = rc.call("record_match_result", {
+			"ludo_room": room_rep if not room_rep.is_empty() else null,
 			"match_id": m_id,
 			"won": human_won,
 			"mode": "ludo",
@@ -2125,7 +2136,8 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 		var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
 		var tier_s: String = String(_last_match_reward.get("tier", ""))
 		var rp_sign: String = "+" if rp_d >= 0 else ""
-		var rew_txt: String = "Rank: %s%d RP  ·  +%d XP  ·  +%d VP%s" % [rp_sign, rp_d, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
+		var rank_txt: String = "Rank: %s%d RP" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if _is_online_mabar() else "Rank: hanya dari Mabar")
+		var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
 		vb.add_child(UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2))
 
 	var btn_row := HBoxContainer.new()
@@ -2197,6 +2209,8 @@ func _apply_team_ai_takeover(team_idx: int, schedule_if_active: bool) -> void:
 	if not _players.has(team_idx):
 		return
 	_sync.mark_team_ai(team_idx)
+	if not _team_done(team_idx):
+		_sync.mark_team_quit(team_idx)
 	var pd: Dictionary = _players[team_idx] as Dictionary
 	pd["is_ai"] = true
 	var nm: String = String(pd.get("name", "Pemain"))

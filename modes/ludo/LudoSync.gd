@@ -23,6 +23,9 @@ var _host_peer: int = 0
 var _host_team: int = 0                  # indeks tim Ludo (0..3) milik Host
 var _my_team: int = 0                    # indeks tim Ludo (0..3) milik pemain lokal
 var _match_token: String = ""
+var _shared_token: bool = false          # token dikirim Host (sama di semua klien)
+var _team_uid: Dictionary = {}           # Ludo team (0..3) -> player_id akun (manusia)
+var _quit_teams: Dictionary = {}         # Ludo team (0..3) -> true bila keluar sebelum finis
 
 var _peer_to_team: Dictionary = {}       # peerId (int) -> Ludo team (0..3)
 var _team_to_peer: Dictionary = {}       # Ludo team (0..3) -> peerId (int)
@@ -87,6 +90,14 @@ func setup(mabar_cfg: Dictionary, team_color_to_ludo: Array, mabar_net: Node) ->
 
 	var room_c: String = String(mabar_net.get("room_code"))
 	_match_token = String(mabar_cfg.get("match_token", "")).strip_edges()
+	_shared_token = _match_token != ""
+	if live_peers is Array:
+		for p in (live_peers as Array):
+			if p is Dictionary:
+				var peer: int = int(p.get("peerId", 0))
+				var uid: String = String(p.get("uid", "")).strip_edges()
+				if uid != "" and _peer_to_team.has(peer):
+					_team_uid[int(_peer_to_team[peer])] = uid
 	if _match_token == "":
 		_match_token = "%s-%d" % [room_c if room_c != "" else "LUDO", Time.get_ticks_msec()]
 
@@ -117,6 +128,9 @@ func teardown() -> void:
 	_host_team = 0
 	_my_team = 0
 	_match_token = ""
+	_shared_token = false
+	_team_uid.clear()
+	_quit_teams.clear()
 	_peer_to_team.clear()
 	_team_to_peer.clear()
 	_peer_names.clear()
@@ -190,6 +204,29 @@ func team_owner_name(team_idx: int) -> String:
 
 func mark_team_ai(team_idx: int) -> void:
 	_ai_taken_over[team_idx] = true
+
+func mark_team_quit(team_idx: int) -> void:
+	_quit_teams[team_idx] = true
+
+# Laporan hasil room untuk rank: urutan juara, pemain manusia saja, yang keluar paling bawah
+func room_report(ordered_teams: Array, captures: Dictionary) -> Dictionary:
+	if not is_online() or not _shared_token:
+		return {}
+	var stayed: Array = []
+	var quit: Array = []
+	for t_v in ordered_teams:
+		var t: int = int(t_v)
+		if not _team_uid.has(t):
+			continue
+		var gone: bool = _quit_teams.has(t)
+		var row: Dictionary = {"player_id": _team_uid[t], "captures": int(captures.get(t, 0)), "quit": gone}
+		if gone:
+			quit.append(row)
+		else:
+			stayed.append(row)
+	if stayed.size() + quit.size() < 2:
+		return {}
+	return {"room_match_id": _match_token, "results": stayed + quit}
 
 func make_match_id(player_id: String) -> String:
 	var pid_s: String = player_id.strip_edges()

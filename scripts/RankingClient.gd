@@ -16,6 +16,8 @@ const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AiAccountsCatalog = preload("res://scripts/AiAccountsCatalog.gd")
 const SAVE_PATH: String = "user://ranking_state.json"
 const GAME_ID: String = "ludo3d"
+const START_RP: int = 500
+const UNRANKED_TIER: String = "Belum Berperingkat"
 
 var base_url: String = "https://thecuptip.nufat.id"
 var player_id: String = ""
@@ -29,8 +31,8 @@ var local_wins: int = 0
 var local_matches: int = 0
 var total_kills: int = 0      # akumulasi seumur hidup (untuk K/D di profil)
 var total_deaths: int = 0
-var rank_points: int = 100
-var tier: String = "Rookie C"
+var rank_points: int = START_RP
+var tier: String = UNRANKED_TIER
 var active_season: String = "S1-2026"
 var season_ends_at: String = "2027-01-01T00:00:00Z"
 var vp_total: int = 0        # Victory Point musim ini (server yang menentukan; lokal = perkiraan)
@@ -379,11 +381,11 @@ func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, ki
 		var mode_base_rp: int = int(VP_MODE_BASE.get(mode_s, 20)) + 5
 		var rp_d: int = int(round(float(mode_base_rp + k * 3 + b * 10) * diff_mult))
 		var xp_d: int = int(round(float(65 + k * 12 + b * 25) * diff_mult))
-		return {"rp_delta": rp_d, "xp_delta": xp_d}
+		return {"rp_delta": 0 * rp_d, "xp_delta": xp_d}
 	var place_base: int = 6 if pos == 2 else (-4 if pos == 3 else -10)
 	var rp_l: int = maxi(-15, int(round(float(place_base + k * 2 + b * 5) * diff_mult)))
 	var xp_l: int = int(round(float(20 + k * 8 + b * 15) * diff_mult))
-	return {"rp_delta": rp_l, "xp_delta": xp_l}
+	return {"rp_delta": 0 * rp_l, "xp_delta": xp_l}
 
 # Gabungkan leaderboard server + 10 akun AI + akun pemain lokal (offline-first & live setelah setiap match)
 func get_merged_leaderboard() -> Array:
@@ -400,22 +402,6 @@ func get_merged_leaderboard() -> Array:
 		rd["is_ai"] = bool(rd.get("is_ai", is_ai_id(pid)))
 		by_id[pid] = rd
 
-	var has_pending: bool = not pending_queue.is_empty()
-	for acc in ai_accounts:
-		if not (acc is Dictionary):
-			continue
-		var ad: Dictionary = (acc as Dictionary).duplicate(true)
-		var aid: String = String(ad.get("player_id", "")).strip_edges()
-		if aid == "":
-			continue
-		ad["is_ai"] = true
-		if not by_id.has(aid) or has_pending:
-			by_id[aid] = ad
-		else:
-			var existing: Dictionary = by_id[aid] as Dictionary
-			if int(ad.get("matches_played", 0)) >= int(existing.get("matches_played", 0)):
-				by_id[aid] = ad
-
 	var me_row: Dictionary = {
 		"player_id": player_id,
 		"nickname": nickname if nickname.strip_edges() != "" else PlayerProfile.player_name(),
@@ -423,13 +409,14 @@ func get_merged_leaderboard() -> Array:
 		"avatar_id": avatar_id,
 		"frame_id": frame_id,
 		"rank_points": rank_points,
-		"tier": _compute_tier(rank_points),
+		"tier": tier,
 		"wins": local_wins,
 		"matches_played": local_matches,
 		"total_xp": local_xp,
 		"is_ai": false,
 	}
-	by_id[player_id] = me_row
+	if tier != UNRANKED_TIER:
+		by_id[player_id] = me_row
 
 	var merged: Array = []
 	for k in by_id.keys():
@@ -505,6 +492,7 @@ func bootstrap_profile(force_reroll: bool = false) -> void:
 	var headers := _json_headers()
 	var body_str: String = JSON.stringify({
 		"player_id": player_id,
+		"game_id": GAME_ID,
 		"avatar_color": avatar_color,
 		"avatar_id": PlayerProfile.avatar_id(),
 		"frame_id": PlayerProfile.frame_id(),
@@ -592,7 +580,6 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	var match_id: String = String(report.get("match_id", "%s-%d" % [player_id, Time.get_ticks_msec()]))
 	var diff_mult: float = _difficulty_mult(diff_s)
 	var pos_vp: int = _placement_bonus_vp(mode_s, placement)
-	var pos_rp: int = int(round(float(pos_vp) * 0.75)) if pos_vp > 0 else 0
 	var is_short_match: bool = duration_s > 0 and duration_s < 60
 	var scaled_xp: int = 0 if is_short_match else int(round(float(xp_delta) * diff_mult))
 
@@ -603,17 +590,9 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	total_kills += kills
 	total_deaths += maxi(0, int(report.get("deaths", 0)))
 
-	var mode_base_rp: int = int(VP_MODE_BASE.get(mode_s, 20)) + 5
 	var rp_before_human: int = rank_points
-	var rp_delta: int = 0
-	if not is_short_match:
-		if won:
-			rp_delta = int(round(float(mode_base_rp + kills * 3 + assists * 1 + bases_destroyed * 10 + boss_kills * 12 + pos_rp) * diff_mult))
-		else:
-			rp_delta = maxi(-15, int(round(float(-10 + kills * 2 + assists * 1 + bases_destroyed * 5 + pos_rp) * diff_mult)))
-	rank_points = maxi(0, rank_points + rp_delta)
+	var rp_delta: int = 0  # rank 3D Ludo hanya dihitung server dari laporan Mabar
 	var tier_before: String = tier
-	tier = _compute_tier(rank_points)
 
 	# Perkiraan VP lokal (aturan sama dengan server; angka resmi menyusul saat sinkron)
 	streak = (streak + 1) if won else 0
@@ -882,7 +861,10 @@ func record_match_result(report: Dictionary) -> Dictionary:
 		"duration_s": duration_s,
 		"rivals": r_list if r_list is Array else [],
 		"ai_participants": ai_participants_payload,
+		"game_id": GAME_ID,
 	}
+	if report.get("ludo_room") is Dictionary:
+		payload["ludo_room"] = report["ludo_room"]
 	pending_queue.append(payload)
 	if pending_queue.size() > 100:
 		pending_queue.pop_front()
@@ -894,15 +876,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	return history_item
 
 func _tier_rank(t: String) -> int:
-	return [
-		"Rookie C", "Rookie B", "Rookie A",
-		"Veteran C", "Veteran B", "Veteran A",
-		"Elite C", "Elite B", "Elite A",
-		"Pro C", "Pro B", "Pro A",
-		"Master C", "Master B", "Master A",
-		"Grand Master C", "Grand Master B", "Grand Master A",
-		"Legendary"
-	].find(t)
+	return ["Pemula", "Perunggu", "Perak", "Emas", "Berlian", "Raja Ludo"].find(t)
 
 func flush_queue() -> void:
 	_ensure_http_nodes()
@@ -932,6 +906,8 @@ func _on_sync_done(result: int, code: int, _headers: PackedStringArray, body: Pa
 			rank_points = int(d["rank_points"])
 		if d.has("tier"):
 			tier = String(d["tier"])
+		if bool(d.get("unranked", false)):
+			tier = UNRANKED_TIER
 		if d.has("vp_total"):
 			vp_total = int(d["vp_total"])
 		if d.has("streak"):
@@ -990,8 +966,9 @@ func fetch_leaderboard(limit: int = 25) -> void:
 		leaderboard_loaded.emit(false, {"leaderboard": cached_leaderboard})
 		return
 	_http_lb.cancel_request()
-	var lb_url: String = "%s/api/leaderboard?limit=%d&player_id=%s" % [
+	var lb_url: String = "%s/api/leaderboard?game=%s&limit=%d&player_id=%s" % [
 		base_url,
+		GAME_ID,
 		clampi(limit, 1, 100),
 		player_id.uri_encode(),
 	]
@@ -1050,6 +1027,8 @@ func _on_leaderboard_done(result: int, code: int, _headers: PackedStringArray, b
 				var srv_tier: String = String(ps.get("tier", tier)).strip_edges()
 				if srv_tier != "":
 					tier = srv_tier
+				if bool(ps.get("unranked", false)):
+					tier = UNRANKED_TIER
 			var srv_xp: int = int(ps.get("total_xp", local_xp))
 			local_xp = srv_xp if no_pending else maxi(local_xp, srv_xp)
 			var srv_wins: int = int(ps.get("lifetime_wins", ps.get("season_wins", local_wins)))
@@ -1145,8 +1124,6 @@ func _claim_mission_offline(mission_id: String) -> bool:
 		m["claimed"] = 1
 		daily_missions[i] = m
 		local_xp += rxp
-		rank_points += rrp
-		tier = _compute_tier(rank_points)
 		vp_total += 15
 		var dlc_node: Node = get_node_or_null("/root/DlcManager")
 		if dlc_node != null and dlc_node.has_method("get_packages"):
@@ -1195,7 +1172,7 @@ func claim_mission(mission_id: String) -> void:
 		return
 	_pending_claim_id = cid
 	var headers := _json_headers()
-	var body_str: String = JSON.stringify({"player_id": player_id, "mission_id": cid})
+	var body_str: String = JSON.stringify({"player_id": player_id, "mission_id": cid, "game_id": GAME_ID})
 	var err: int = _http_claim.request(base_url + "/api/missions", headers, HTTPClient.METHOD_POST, body_str)
 	if err != OK:
 		_pending_claim_id = ""
@@ -1280,65 +1257,33 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
+const LUDO_TIERS: Array = [[0, "Pemula"], [300, "Perunggu"], [700, "Perak"], [1000, "Emas"], [1400, "Berlian"], [1900, "Raja Ludo"]]
+
 static func _compute_tier(rp: int) -> String:
-	if rp >= 2200:
-		return "Legendary"
-	if rp >= 2050:
-		return "Grand Master A"
-	if rp >= 1900:
-		return "Grand Master B"
-	if rp >= 1750:
-		return "Grand Master C"
-	if rp >= 1600:
-		return "Master A"
-	if rp >= 1450:
-		return "Master B"
-	if rp >= 1300:
-		return "Master C"
-	if rp >= 1150:
-		return "Pro A"
-	if rp >= 1000:
-		return "Pro B"
-	if rp >= 850:
-		return "Pro C"
-	if rp >= 700:
-		return "Elite A"
-	if rp >= 560:
-		return "Elite B"
-	if rp >= 420:
-		return "Elite C"
-	if rp >= 300:
-		return "Veteran A"
-	if rp >= 200:
-		return "Veteran B"
-	if rp >= 120:
-		return "Veteran C"
-	if rp >= 60:
-		return "Rookie A"
-	if rp >= 25:
-		return "Rookie B"
-	return "Rookie C"
+	var out: String = "Pemula"
+	for row in LUDO_TIERS:
+		if rp >= int(row[0]):
+			out = String(row[1])
+	return out
 
 static func tier_badge(t_name: String) -> String:
-	var s: String = t_name.strip_edges()
-	if s.begins_with("Legendary"):
-		return "👑"
-	if s.begins_with("Grand Master"):
-		return "🔱"
-	if s.begins_with("Master"):
-		return "⚔️"
-	if s.begins_with("Pro"):
-		return "💎"
-	if s.begins_with("Elite"):
-		return "🔥"
-	if s.begins_with("Veteran"):
-		return "🛡️"
+	match t_name.strip_edges():
+		"Raja Ludo":
+			return "👑"
+		"Berlian":
+			return "💎"
+		"Emas":
+			return "🥇"
+		"Perak":
+			return "🥈"
+		"Perunggu":
+			return "🥉"
 	return "🌱"
 
 static func format_tier_badge(t_name: String) -> String:
 	var s: String = t_name.strip_edges()
 	if s == "":
-		s = "Rookie C"
+		s = UNRANKED_TIER
 	return "%s %s" % [tier_badge(s), s]
 
 static func _compute_level(xp: int) -> int:
@@ -1354,29 +1299,9 @@ static func _compute_level(xp: int) -> int:
 
 static func next_tier_info(rp: int) -> Dictionary:
 	var pts: int = maxi(0, rp)
-	var thresholds: Array = [
-		[0, "Rookie C"],
-		[25, "Rookie B"],
-		[60, "Rookie A"],
-		[120, "Veteran C"],
-		[200, "Veteran B"],
-		[300, "Veteran A"],
-		[420, "Elite C"],
-		[560, "Elite B"],
-		[700, "Elite A"],
-		[850, "Pro C"],
-		[1000, "Pro B"],
-		[1150, "Pro A"],
-		[1300, "Master C"],
-		[1450, "Master B"],
-		[1600, "Master A"],
-		[1750, "Grand Master C"],
-		[1900, "Grand Master B"],
-		[2050, "Grand Master A"],
-		[2200, "Legendary"],
-	]
+	var thresholds: Array = LUDO_TIERS
 	var cur_min: int = 0
-	var cur_tier: String = "Rookie C"
+	var cur_tier: String = "Pemula"
 	for i in range(thresholds.size()):
 		var row: Array = thresholds[i]
 		var t_pts: int = int(row[0])
@@ -1395,8 +1320,8 @@ static func next_tier_info(rp: int) -> Dictionary:
 				"is_max": false,
 			}
 	return {
-		"current_tier": "Legendary",
-		"next_tier": "Legendary",
+		"current_tier": "Raja Ludo",
+		"next_tier": "Raja Ludo",
 		"remaining_rp": 0,
 		"ratio": 1.0,
 		"is_max": true,
@@ -1652,6 +1577,7 @@ func _save_local() -> void:
 		"local_matches": local_matches,
 		"total_kills": total_kills,
 		"total_deaths": total_deaths,
+		"rank_system": GAME_ID,
 		"rank_points": rank_points,
 		"tier": tier,
 		"active_season": active_season,
@@ -1705,8 +1631,8 @@ func _load_local() -> void:
 	local_matches = int(d.get("local_matches", 0))
 	total_kills = int(d.get("total_kills", 0))
 	total_deaths = int(d.get("total_deaths", 0))
-	rank_points = int(d.get("rank_points", 100))
-	tier = String(d.get("tier", "Rookie C"))
+	rank_points = int(d.get("rank_points", START_RP))
+	tier = String(d.get("tier", UNRANKED_TIER))
 	active_season = String(d.get("active_season", "S1-2026"))
 	active_season_title = String(d.get("active_season_title", ""))
 	season_ends_at = String(d.get("season_ends_at", "2027-01-01T00:00:00Z"))
@@ -1733,5 +1659,13 @@ func _load_local() -> void:
 		equipped_cosmetics = BuddyCosmetics.sanitize_loadout(d["equipped_cosmetics"])
 	if d.get("shop_catalog") is Array:
 		shop_catalog = d["shop_catalog"]
+	# Migrasi dari rank lama (milik The Cup Tip) ke rank 3D Ludo
+	if String(d.get("rank_system", "")) != GAME_ID:
+		rank_points = START_RP
+		tier = UNRANKED_TIER
+		cached_leaderboard = []
+		for it in pending_queue:
+			if it is Dictionary:
+				it["game_id"] = GAME_ID
 	_ensure_default_owned()
 	_ensure_ai_accounts()

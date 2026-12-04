@@ -217,7 +217,7 @@ func _request_manifest() -> void:
 		_sync_done = 1
 		return
 	_http_manifest.cancel_request()
-	var url: String = "%s/api/dlc" % api_base.rstrip("/")
+	var url: String = "%s/api/dlc?game=%s" % [api_base.rstrip("/"), GAME_ID]
 	var err: int = _http_manifest.request(url)
 	if err != OK:
 		_manifest_done = true

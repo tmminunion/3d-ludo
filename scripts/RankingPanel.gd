@@ -845,7 +845,7 @@ func _build_ui() -> void:
 	r2.add_theme_constant_override("separation", 10)
 	info_vb.add_child(r2)
 
-	_me_lbl = UiTheme.label("Tier: Rookie C · 100 RP · XP: 0", 14, Color(0.98, 0.99, 1.0), 3)
+	_me_lbl = UiTheme.label("Belum Berperingkat · 500 RP · XP: 0", 14, Color(0.98, 0.99, 1.0), 3)
 	_me_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_me_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r2.add_child(_me_lbl)
@@ -975,7 +975,7 @@ func _update_me_label() -> void:
 				_tier_prog_bar.set_progress(float(nti.get("ratio", 0.0)), 1.0)
 			if _next_tier_lbl != null:
 				if bool(nti.get("is_max", false)):
-					_next_tier_lbl.text = "Puncak Rank Tercapai: LEGENDARY (%d RP)" % int(rc.rank_points)
+					_next_tier_lbl.text = "Puncak Rank Tercapai: RAJA LUDO (%d RP)" % int(rc.rank_points)
 				else:
 					var next_t: String = String(nti.get("next_tier", ""))
 					var rem_rp: int = int(nti.get("remaining_rp", 0))
@@ -1023,7 +1023,7 @@ func _render_leaderboard() -> void:
 		var is_ai: bool = bool(d.get("is_ai", false)) or row_pid.begins_with("ai-bot-")
 		var is_me: bool = (my_pid != "" and row_pid == my_pid)
 		var nm: String = String(d.get("nickname", row_pid if row_pid != "" else "Player"))
-		var tr: String = String(d.get("tier", "Rookie C"))
+		var tr: String = String(d.get("tier", "Pemula"))
 		var rp: int = int(d.get("rank_points", 100))
 		var w: int = int(d.get("wins", 0))
 		var m_cnt: int = int(d.get("matches_played", 0))
