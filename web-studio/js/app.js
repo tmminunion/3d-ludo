@@ -106,6 +106,15 @@ wireToggle("toggle-wire", false, (v) => engine.setWireframe(v));
 wireToggle("toggle-rotate", true, (v) => engine.setAutoRotate(v));
 document.getElementById("btn-reset-cam").addEventListener("click", () => engine.resetCamera());
 
+const workspaceEl = document.querySelector(".workspace");
+document.querySelectorAll("#mobile-pane-bar .pane-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#mobile-pane-bar .pane-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (workspaceEl) workspaceEl.dataset.mobilePane = btn.dataset.pane;
+  });
+});
+
 document.querySelectorAll(".swatch").forEach((sw) => {
   sw.addEventListener("click", () => {
     document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
