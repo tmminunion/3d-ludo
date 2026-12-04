@@ -54,6 +54,8 @@ def _box(sx, sy, sz, cx=0.0, cy=0.0, cz=0.0, rx=0.0, ry=0.0, rz=0.0):
 
 def _cyl(r, h, cx=0.0, cy=0.0, cz=0.0, sec=20, rx=0.0, ry=0.0, rz=0.0):
     m = trimesh.creation.cylinder(radius=r, height=h, sections=sec)
+    # trimesh cylinder defaults to Z-axis -> rotate 90 deg around X so height is along Y-axis
+    m.apply_transform(rotation_matrix(math.radians(90), [1, 0, 0]))
     if rx:
         m.apply_transform(rotation_matrix(math.radians(rx), [1, 0, 0]))
     if ry:

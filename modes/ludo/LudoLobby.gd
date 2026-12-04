@@ -33,6 +33,7 @@ var _count_btns: Dictionary = {}
 var _format_btns: Dictionary = {}
 var _board_ids: Array = []
 var _pawn_list: Array = []
+var _pawn_scroll: ScrollContainer = null
 var _pawn_row: HBoxContainer = null
 var _pawn_btns: Dictionary = {}
 var _pawn_idx_lbl: Label = null
@@ -292,15 +293,45 @@ func _build_sub_menu_view() -> Control:
 	_pawn_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	phdr.add_child(_pawn_idx_lbl)
 
-	var psc := ScrollContainer.new()
-	psc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	psc.custom_minimum_size = Vector2(0, 56)
-	psc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	pv.add_child(psc)
+	var pstrip := HBoxContainer.new()
+	pstrip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pstrip.add_theme_constant_override("separation", 6)
+	pv.add_child(pstrip)
+
+	var p_left := Button.new()
+	p_left.text = "◀"
+	p_left.focus_mode = Control.FOCUS_NONE
+	p_left.custom_minimum_size = Vector2(40, 50)
+	p_left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p_left.add_theme_font_size_override("font_size", 18)
+	_style_opt(p_left, false, ACCENT)
+	p_left.pressed.connect(func(): _scroll_pawn_row(-280))
+	pstrip.add_child(p_left)
+
+	_pawn_scroll = ScrollContainer.new()
+	_pawn_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_scroll.custom_minimum_size = Vector2(0, 62)
+	_pawn_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pawn_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_pawn_scroll.scroll_deadzone = 14
+	_pawn_scroll.follow_focus = false
+	_pawn_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	pstrip.add_child(_pawn_scroll)
 
 	_pawn_row = HBoxContainer.new()
 	_pawn_row.add_theme_constant_override("separation", 8)
-	psc.add_child(_pawn_row)
+	_pawn_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_pawn_scroll.add_child(_pawn_row)
+
+	var p_right := Button.new()
+	p_right.text = "▶"
+	p_right.focus_mode = Control.FOCUS_NONE
+	p_right.custom_minimum_size = Vector2(40, 50)
+	p_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p_right.add_theme_font_size_override("font_size", 18)
+	_style_opt(p_right, false, ACCENT)
+	p_right.pressed.connect(func(): _scroll_pawn_row(280))
+	pstrip.add_child(p_right)
 
 	# Pilihan Warna Pion (ringkas & lega)
 	var color_box := PanelContainer.new()
@@ -646,7 +677,8 @@ func _rebuild_pawn_buttons() -> void:
 		var is_inst: bool = bool(info.get("installed", false))
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(126, 46)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		b.custom_minimum_size = Vector2(132, 48)
 		b.add_theme_font_size_override("font_size", 12)
 		b.text = pname if is_inst else ("⬇ " + pname)
 		var th: Texture2D = PawnCatalog.load_thumb(info)
@@ -727,6 +759,25 @@ func _rebuild_flag_buttons() -> void:
 		_flag_btns[fid] = b
 
 # ---------------------------------------------------------------- AKSI KARAKTER GLB & WARNA
+func _scroll_pawn_row(delta: int) -> void:
+	if _pawn_scroll == null or _pawn_row == null:
+		return
+	var max_x: int = maxi(0, int(_pawn_row.size.x - _pawn_scroll.size.x))
+	var target: int = clampi(_pawn_scroll.scroll_horizontal + delta, 0, max_x)
+	var tw := create_tween()
+	tw.tween_property(_pawn_scroll, "scroll_horizontal", target, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _ensure_selected_pawn_visible() -> void:
+	if _pawn_scroll == null or _pawn_row == null or not _pawn_btns.has(_pawn_id):
+		return
+	var btn: Button = _pawn_btns[_pawn_id] as Button
+	if btn == null or not is_instance_valid(btn):
+		return
+	var max_x: int = maxi(0, int(_pawn_row.size.x - _pawn_scroll.size.x))
+	var target: int = clampi(int(btn.position.x + btn.size.x * 0.5 - _pawn_scroll.size.x * 0.5), 0, max_x)
+	var tw := create_tween()
+	tw.tween_property(_pawn_scroll, "scroll_horizontal", target, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 func _pick_pawn_step(dir: int) -> void:
 	if _pawn_list.is_empty():
 		return
@@ -964,6 +1015,7 @@ func _refresh_option_buttons() -> void:
 				p_idx = i
 				break
 		_pawn_idx_lbl.text = "%d / %d" % [p_idx + 1, maxi(1, _pawn_list.size())]
+	call_deferred("_ensure_selected_pawn_visible")
 
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	var unlocked: bool = bool(li.get("unlocked", true))
