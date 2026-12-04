@@ -331,8 +331,17 @@ static func load_board(board_id: String) -> Dictionary:
 	data["id"] = String(data.get("id", bid))
 	return data
 
+static func _read_exact_board_json(board_id: String) -> Dictionary:
+	var bid: String = board_id.strip_edges().to_lower()
+	if bid == "":
+		return {}
+	var data: Dictionary = _read_json_file("%s/%s.json" % [DLC_DIR, bid])
+	if data.is_empty():
+		data = _read_json_file("%s/%s.json" % [BUILTIN_DIR, bid])
+	return data
+
 static func get_board_title(board_id: String) -> String:
-	var d: Dictionary = load_board(board_id)
+	var d: Dictionary = _read_exact_board_json(board_id)
 	var ttl: String = String(d.get("title", "")).strip_edges()
 	if ttl != "":
 		return ttl
@@ -345,8 +354,17 @@ static func get_board_title(board_id: String) -> String:
 	return board_id.replace("_", " ").capitalize()
 
 static func get_board_subtitle(board_id: String) -> String:
-	var d: Dictionary = load_board(board_id)
-	return String(d.get("subtitle", "Arena papan Ludo 3D modular")).strip_edges()
+	var d: Dictionary = _read_exact_board_json(board_id)
+	var sub: String = String(d.get("subtitle", "")).strip_edges()
+	if sub != "":
+		return sub
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null and dlc.has_method("get_package"):
+		var pkg: Dictionary = dlc.call("get_package", board_id) as Dictionary
+		var desc: String = String(pkg.get("description", "")).strip_edges()
+		if desc != "":
+			return desc
+	return "Arena papan Ludo 3D modular"
 
 static func get_thumb_texture(board_id: String) -> Texture2D:
 	var bid: String = board_id.strip_edges().to_lower()
