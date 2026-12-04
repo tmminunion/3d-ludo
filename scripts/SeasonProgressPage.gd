@@ -38,12 +38,12 @@ var _cached_rp: int = 100
 var _cached_tier: String = "Belum Berperingkat"
 
 const MAJOR_TIERS: Array = [
-	{"key": "Pemula", "title": "PEMULA", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 700},
-	{"key": "Perunggu", "title": "PERUNGGU", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [700], "cap": 1000},
-	{"key": "Perak", "title": "PERAK", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [1000], "cap": 1400},
-	{"key": "Emas", "title": "EMAS", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1400], "cap": 1900},
-	{"key": "Berlian", "title": "BERLIAN", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1900], "cap": 2400},
-	{"key": "Raja Ludo", "title": "RAJA LUDO", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2400], "cap": 2400},
+	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 700},
+	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [700], "cap": 1000},
+	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [1000], "cap": 1400},
+	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1400], "cap": 1900},
+	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1900], "cap": 2400},
+	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2400], "cap": 2400},
 ]
 
 
@@ -858,7 +858,7 @@ func _render_state(reset_selection: bool) -> void:
 		_hero_rp_lbl.text = "%d PTS  |  Lv. %d" % [rp, lv_n]
 
 	var ratio_val: float = 1.0
-	var next_txt: String = "Puncak Raja Ludo Tercapai!"
+	var next_txt: String = "Puncak Gelar Raja Tercapai!"
 	if rc != null and rc.has_method("next_tier_info"):
 		var nti: Dictionary = rc.next_tier_info(rp)
 		ratio_val = float(nti.get("ratio", 0.0))

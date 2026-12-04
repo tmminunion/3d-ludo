@@ -878,7 +878,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	return history_item
 
 func _tier_rank(t: String) -> int:
-	return ["Pemula", "Perunggu", "Perak", "Emas", "Berlian", "Raja Ludo"].find(t)
+	return ["Prajurit", "Ksatria", "Tumenggung", "Adipati", "Patih", "Raja"].find(t)
 
 func flush_queue() -> void:
 	_ensure_http_nodes()
@@ -1259,10 +1259,10 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
-const LUDO_TIERS: Array = [[0, "Pemula"], [700, "Perunggu"], [1000, "Perak"], [1400, "Emas"], [1900, "Berlian"], [2400, "Raja Ludo"]]
+const LUDO_TIERS: Array = [[0, "Prajurit"], [700, "Ksatria"], [1000, "Tumenggung"], [1400, "Adipati"], [1900, "Patih"], [2400, "Raja"]]
 
 static func _compute_tier(rp: int) -> String:
-	var out: String = "Pemula"
+	var out: String = "Prajurit"
 	for row in LUDO_TIERS:
 		if rp >= int(row[0]):
 			out = String(row[1])
@@ -1270,15 +1270,15 @@ static func _compute_tier(rp: int) -> String:
 
 static func tier_badge(t_name: String) -> String:
 	match t_name.strip_edges():
-		"Raja Ludo":
+		"Raja":
 			return "👑"
-		"Berlian":
+		"Patih":
 			return "💎"
-		"Emas":
+		"Adipati":
 			return "🥇"
-		"Perak":
+		"Tumenggung":
 			return "🥈"
-		"Perunggu":
+		"Ksatria":
 			return "🥉"
 	return "🌱"
 
@@ -1303,7 +1303,7 @@ static func next_tier_info(rp: int) -> Dictionary:
 	var pts: int = maxi(0, rp)
 	var thresholds: Array = LUDO_TIERS
 	var cur_min: int = 0
-	var cur_tier: String = "Pemula"
+	var cur_tier: String = "Prajurit"
 	for i in range(thresholds.size()):
 		var row: Array = thresholds[i]
 		var t_pts: int = int(row[0])
@@ -1323,8 +1323,8 @@ static func next_tier_info(rp: int) -> Dictionary:
 				"is_max": false,
 			}
 	return {
-		"current_tier": "Raja Ludo",
-		"next_tier": "Raja Ludo",
+		"current_tier": "Raja",
+		"next_tier": "Raja",
 		"remaining_rp": 0,
 		"ratio": 1.0,
 		"is_max": true,

@@ -1018,7 +1018,7 @@ func _render_active_tab() -> void:
 func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_override: String = "") -> void:
 	var row_pid: String = String(d.get("player_id", "")).strip_edges()
 	var nm: String = String(d.get("nickname", row_pid if row_pid != "" else "Player"))
-	var tr: String = String(d.get("tier", "Pemula"))
+	var tr: String = String(d.get("tier", "Prajurit"))
 	var rp: int = int(d.get("rank_points", 100))
 	var w: int = int(d.get("wins", 0))
 	var m_cnt: int = int(d.get("matches_played", 0))
