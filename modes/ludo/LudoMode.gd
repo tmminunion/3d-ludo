@@ -108,6 +108,7 @@ var _res_coin_lbl: Label = null
 var _roll_btn: GlassCircleBtn = null
 var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
+var _emote_panel: PanelContainer = null
 var _pawn_bar: GridContainer = null
 var _minimap: Control = null
 var _victory_panel: Control = null
@@ -868,6 +869,7 @@ func _setup_players_and_pawns() -> void:
 				"node": pnode,
 				"ring": built_p["ring"],
 				"callout": built_p["callout"],
+				"idle": built_p.get("idle", null),
 				"callout_lbl": built_p["callout_lbl"],
 				"callout_arrow": built_p["callout_arrow"],
 				"body": sb,
@@ -1132,8 +1134,60 @@ func _build_hud() -> void:
 	chat_row.add_theme_constant_override("separation", 8)
 	chat_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(chat_row)
-	var chat_ic := LudoHudIcon.new("chat", 46.0)
-	chat_row.add_child(chat_ic)
+	var emote_btn := Button.new()
+	emote_btn.focus_mode = Control.FOCUS_NONE
+	emote_btn.custom_minimum_size = Vector2(52, 52)
+	emote_btn.flat = true
+	emote_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var chat_ic := LudoHudIcon.new("chat", 48.0)
+	chat_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	emote_btn.add_child(chat_ic)
+	emote_btn.pressed.connect(func():
+		if _emote_panel != null:
+			_emote_panel.visible = not _emote_panel.visible
+	)
+	chat_row.add_child(emote_btn)
+
+	# Popover Bar 5 Emote & Gaya 3D ramah jempol di atas tombol chat
+	_emote_panel = PanelContainer.new()
+	_emote_panel.anchor_left = 0.0; _emote_panel.anchor_top = 1.0
+	_emote_panel.anchor_right = 0.0; _emote_panel.anchor_bottom = 1.0
+	_emote_panel.offset_left = 14; _emote_panel.offset_top = -126
+	_emote_panel.offset_right = 560; _emote_panel.offset_bottom = -68
+	_emote_panel.z_index = 45
+	_emote_panel.visible = false
+	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.95), Color(NEON.r, NEON.g, NEON.b, 0.85), 18, 6)
+	_emote_panel.add_theme_stylebox_override("panel", esb)
+	root.add_child(_emote_panel)
+	var em_hb := HBoxContainer.new()
+	em_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	em_hb.add_theme_constant_override("separation", 6)
+	_emote_panel.add_child(em_hb)
+	for espec in [
+		["cheer", "SORAK", "Ayo gaspol!"],
+		["spin",  "SALTO", "Keren kan!"],
+		["dance", "JOGET", "Joget dulu bos!"],
+		["taunt", "TENGIL", "Kejar kalau bisa!"],
+		["dizzy", "KAGET", "Waduh ampun!"],
+	]:
+		var ek: String = String(espec[0])
+		var elbl: String = String(espec[1])
+		var emsg: String = String(espec[2])
+		var eb := Button.new()
+		eb.text = elbl
+		eb.focus_mode = Control.FOCUS_NONE
+		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		eb.custom_minimum_size = Vector2(0, 44)
+		eb.add_theme_font_size_override("font_size", 13)
+		LobbyKit.style_segment(eb, true, NEON)
+		eb.pressed.connect(func():
+			_trigger_team_emote(_human_team, ek)
+			var my_n: String = String((_players.get(_human_team, {}) as Dictionary).get("name", PlayerProfile.player_name()))
+			_set_chat("✨ %s: %s" % [my_n, emsg])
+			if _emote_panel != null:
+				_emote_panel.visible = false
+		)
+		em_hb.add_child(eb)
 	var chat_box := PanelContainer.new()
 	chat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chat_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1935,6 +1989,8 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 							pd["stars"] = int(pd["stars"]) + 10
 							pd["captures"] = int(pd["captures"]) + 1
 							_play_sfx("ludo_kill", 2.0)
+							_trigger_pawn_emote(team_idx, pawn_idx, "spin")
+							_trigger_pawn_emote(other_t, opi, "dizzy")
 							if _bonus_on_capture:
 								bonus_turn = true
 							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
@@ -1944,6 +2000,7 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 	if final_st >= 56:
 		pd["finished"] = int(pd["finished"]) + 1
 		_play_sfx("victory", 1.5)
+		_trigger_team_emote(team_idx, "dance")
 		pd["stars"] = int(pd["stars"]) + 25
 		bonus_turn = true
 		_set_chat("👑 Pion %s mencapai Mahkota Emas! (+25 ★)" % String(pd["name"]))
@@ -2820,5 +2877,23 @@ func _on_sync_peer_skin(team_idx: int, pawn_id: String, _dice_id_remote: String)
 		pinfo["node"] = new_node
 		pinfo["ring"] = built_p["ring"]
 		pinfo["callout"] = built_p["callout"]
+		pinfo["idle"] = built_p.get("idle", null)
 		plist[pi] = pinfo
 	_pawns[team_idx] = plist
+
+func _trigger_pawn_emote(team_idx: int, pawn_idx: int, kind: String) -> void:
+	if not _pawns.has(team_idx):
+		return
+	var plist: Array = _pawns[team_idx] as Array
+	if pawn_idx < 0 or pawn_idx >= plist.size():
+		return
+	var piv: Node = (plist[pawn_idx] as Dictionary).get("idle", null) as Node
+	if piv != null and is_instance_valid(piv) and piv.has_method("play_emote"):
+		piv.call("play_emote", kind)
+
+func _trigger_team_emote(team_idx: int, kind: String) -> void:
+	if not _pawns.has(team_idx):
+		return
+	var plist: Array = _pawns[team_idx] as Array
+	for i in range(plist.size()):
+		_trigger_pawn_emote(team_idx, i, kind)

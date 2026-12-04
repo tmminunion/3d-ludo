@@ -26,8 +26,68 @@ class PawnIdlePivot extends Node3D:
 					ap.play(aname)
 					break
 
+	var _emote_kind: String = ""
+	var _emote_t: float = 0.0
+	var _emote_dur: float = 0.0
+
+	func play_emote(kind: String) -> void:
+		_emote_kind = kind
+		_emote_t = 0.0
+		match kind:
+			"spin":  _emote_dur = 0.95
+			"dance": _emote_dur = 2.00
+			"taunt": _emote_dur = 1.35
+			"cheer": _emote_dur = 1.15
+			"dizzy": _emote_dur = 1.30
+			_:       _emote_dur = 0.0; _emote_kind = ""
+
 	func _process(delta: float) -> void:
 		_t += delta * _speed
+		if _emote_kind != "":
+			_emote_t += delta
+			var p: float = clampf(_emote_t / maxf(0.01, _emote_dur), 0.0, 1.0)
+			if p >= 1.0:
+				_emote_kind = ""
+				rotation = Vector3.ZERO
+				position.y = 0.0
+				scale = Vector3.ONE
+			else:
+				if _emote_kind == "spin":
+					var arc: float = sin(p * PI)
+					position.y = arc * 0.58
+					rotation.y = p * TAU
+					rotation.z = sin(p * TAU) * 0.14
+					var sy_s: float = 1.0 + arc * 0.14 if p < 0.85 else 0.86 + (p - 0.85) * 0.9
+					scale = Vector3(1.0 / sqrt(sy_s), sy_s, 1.0 / sqrt(sy_s))
+				elif _emote_kind == "dance":
+					var w: float = _emote_t * 9.5
+					position.y = absf(sin(w)) * 0.18
+					rotation.z = sin(w * 0.5) * 0.24
+					rotation.y = sin(w * 0.5) * 0.35
+					scale = Vector3(1.0 + sin(w) * 0.06, 1.0 - sin(w) * 0.06, 1.0 + sin(w) * 0.06)
+				elif _emote_kind == "taunt":
+					var env: float = sin(p * PI)
+					position.y = env * 0.08
+					rotation.y = sin(_emote_t * 16.0) * 0.36 * env
+					rotation.z = sin(_emote_t * 8.0) * 0.14 * env
+					var sc_t: float = 1.0 + env * 0.16
+					scale = Vector3(sc_t, sc_t, sc_t)
+				elif _emote_kind == "cheer":
+					var hop: float = absf(sin(p * TAU))
+					position.y = hop * 0.42
+					rotation.z = sin(p * TAU * 2.0) * 0.10
+					var sy_c: float = 1.0 + (hop - 0.35) * 0.22
+					scale = Vector3(1.0 / sqrt(maxf(0.6, sy_c)), sy_c, 1.0 / sqrt(maxf(0.6, sy_c)))
+				elif _emote_kind == "dizzy":
+					var env_d: float = 1.0 - p
+					position.y = 0.04 * env_d
+					rotation.z = sin(_emote_t * 14.0) * 0.28 * env_d
+					rotation.x = cos(_emote_t * 14.0) * 0.22 * env_d
+					scale = Vector3(1.0 + sin(_emote_t * 18.0) * 0.05 * env_d, 0.94, 1.0 + cos(_emote_t * 18.0) * 0.05 * env_d)
+			return
+
+		rotation.x = 0.0
+		rotation.y = 0.0
 		var excited: bool = (ring_ref != null and is_instance_valid(ring_ref) and ring_ref.visible)
 		if excited:
 			var b: float = absf(sin(_t * 6.4))
@@ -1839,6 +1899,7 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 	ring.visible = false
 	root.add_child(ring)
 
+	var idle_piv_ref: PawnIdlePivot = null
 	var use_custom: bool = (pawn_id != "" and pawn_id != PawnCatalog.DEFAULT_PAWN_ID)
 	var spawned_custom: bool = false
 	if use_custom:
@@ -1847,6 +1908,7 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 		if cnode != null and not bool(custom_res.get("is_buddy", false)):
 			var idle_piv := PawnIdlePivot.new()
 			idle_piv.ring_ref = ring
+			idle_piv_ref = idle_piv
 			idle_piv.add_child(cnode)
 			root.add_child(idle_piv)
 			# Cincin identitas warna tim di dasar pion agar warna tim selalu jelas terbaca
@@ -1878,6 +1940,7 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 				BuddyCosmetics.apply_hat(head_n, String(ld_pawn["hat"]))
 		var b_idle := PawnIdlePivot.new()
 		b_idle.ring_ref = ring
+		idle_piv_ref = b_idle
 		b_idle.add_child(buddy_inst)
 		root.add_child(b_idle)
 
@@ -1926,7 +1989,7 @@ static func create_pawn_mesh(team_col: Color, cosmetics_loadout: Dictionary = {}
 	lbl.position = Vector3(0.0, 0.14, 0.0)
 	callout.add_child(lbl)
 
-	return {"root": root, "ring": ring, "callout": callout, "callout_lbl": lbl, "callout_arrow": arrow, "body": sb}
+	return {"root": root, "ring": ring, "callout": callout, "callout_lbl": lbl, "callout_arrow": arrow, "body": sb, "idle": idle_piv_ref}
 
 # ---------------------------------------------------------------- MESH DADU 3D SUDUT MEMBULAT HALUS + UV ATLAS 3x2
 static func _build_rounded_dice_mesh(box_size: float = 1.5, radius: float = 0.24) -> ArrayMesh:
