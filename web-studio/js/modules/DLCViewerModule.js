@@ -12,7 +12,10 @@ export function register(studio) {
 
       leftEl.innerHTML = `
         <div class="card">
-          <h3>DLC Live Server (ludo3d)</h3>
+          <div class="row-between">
+            <h3 style="margin:0">DLC Live Server (ludo3d)</h3>
+            <button id="btn-dlc-refresh" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          </div>
           <div id="live-dlc-list" class="pawn-list">
             <div class="pawn-sub">Memuat katalog DLC live...</div>
           </div>
@@ -27,52 +30,60 @@ export function register(studio) {
         </div>
       `;
 
-      // Load live DLC from server so GitHub Pages Studio can preview live DLC pawns/boards/dice/flags
       const liveList = leftEl.querySelector("#live-dlc-list");
-      fetch(LIVE_DLC_API, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((data) => {
-          const pkgs = Array.isArray(data?.packages) ? data.packages : [];
-          liveList.innerHTML = "";
-          if (pkgs.length === 0) {
-            liveList.innerHTML = `<div class="pawn-sub">Belum ada paket DLC live aktif untuk ludo3d.</div>`;
-            return;
-          }
-          pkgs.forEach((pkg) => {
-            const row = document.createElement("div");
-            row.className = "pawn-item";
-            row.style.gridTemplateColumns = "44px 1fr auto";
-            const kb = pkg.size_bytes ? `${(pkg.size_bytes / 1024).toFixed(1)} KB` : "-";
-            const thumb = pkg.thumb_url
-              ? `<img class="pawn-thumb" src="${pkg.thumb_url}" alt="${pkg.title}" loading="lazy" />`
-              : `<div class="pawn-thumb" style="display:grid;place-items:center;font-size:10px;color:var(--muted)">${pkg.kind}</div>`;
-            row.innerHTML = `
-              ${thumb}
-              <div>
-                <div class="pawn-name">${pkg.title || pkg.id}</div>
-                <div class="pawn-sub">${pkg.kind} • ${kb} • ${pkg.unlock_type || "free"}</div>
-              </div>
-              <span class="badge ${pkg.kind === "pawn" ? "badge-EPIC" : "badge-RARE"}">${String(pkg.kind || "dlc").toUpperCase()}</span>
-            `;
-            if (pkg.kind === "pawn" && pkg.url) {
-              row.style.cursor = "pointer";
-              row.title = "Klik untuk preview pion 3D (.glb)";
-              row.addEventListener("click", async () => {
-                try {
-                  studio.toast(`Memuat DLC ${pkg.title}...`);
-                  const { root, metrics } = await studio.io.loadGLBFromURL(pkg.url);
-                  studio.engine.setActiveRoot(root, { id: pkg.id, name: pkg.title || pkg.id, source: "dlc_live", metrics });
-                } catch (err) {
-                  studio.toast(`Gagal preview DLC: ${err.message || err}`);
-                }
-              });
+
+      function loadLiveDlc() {
+        liveList.innerHTML = `<div class="pawn-sub">Memuat katalog DLC live...</div>`;
+        const endpoint = studio.localServer?.ok ? "/api/dlc-list" : LIVE_DLC_API;
+        fetch(endpoint, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+          .then((data) => {
+            const pkgs = Array.isArray(data?.packages) ? data.packages : [];
+            liveList.innerHTML = "";
+            if (pkgs.length === 0) {
+              liveList.innerHTML = `<div class="pawn-sub">Belum ada paket DLC live aktif untuk ludo3d.</div>`;
+              return;
             }
-            liveList.appendChild(row);
+            pkgs.forEach((pkg) => {
+              const row = document.createElement("div");
+              row.className = "pawn-item";
+              row.style.gridTemplateColumns = "44px 1fr auto";
+              const kb = pkg.size_bytes ? `${(pkg.size_bytes / 1024).toFixed(1)} KB` : "-";
+              const ver = `v${pkg.version || 1}`;
+              const thumb = pkg.thumb_url
+                ? `<img class="pawn-thumb" src="${pkg.thumb_url}" alt="${pkg.title}" loading="lazy" />`
+                : `<div class="pawn-thumb" style="display:grid;place-items:center;font-size:10px;color:var(--muted)">${pkg.kind}</div>`;
+              row.innerHTML = `
+                ${thumb}
+                <div>
+                  <div class="pawn-name">${pkg.title || pkg.id}</div>
+                  <div class="pawn-sub">${pkg.kind} • ${ver} • ${kb} • ${pkg.unlock_type || "free"}</div>
+                </div>
+                <span class="badge ${pkg.kind === "pawn" ? "badge-EPIC" : "badge-RARE"}">${String(pkg.kind || "dlc").toUpperCase()}</span>
+              `;
+              if (pkg.kind === "pawn" && pkg.url) {
+                row.style.cursor = "pointer";
+                row.title = "Klik untuk preview pion 3D (.glb)";
+                row.addEventListener("click", async () => {
+                  try {
+                    studio.toast(`Memuat DLC ${pkg.title}...`);
+                    const { root, metrics } = await studio.io.loadGLBFromURL(pkg.url);
+                    studio.engine.setActiveRoot(root, { id: pkg.id, name: pkg.title || pkg.id, source: "dlc_live", metrics });
+                  } catch (err) {
+                    studio.toast(`Gagal preview DLC: ${err.message || err}`);
+                  }
+                });
+              }
+              liveList.appendChild(row);
+            });
+          })
+          .catch(() => {
+            liveList.innerHTML = `<div class="pawn-sub">Tidak dapat memuat katalog DLC live (offline/CORS).</div>`;
           });
-        })
-        .catch(() => {
-          liveList.innerHTML = `<div class="pawn-sub">Tidak dapat memuat katalog DLC live (offline/CORS).</div>`;
-        });
+      }
+
+      leftEl.querySelector("#btn-dlc-refresh").addEventListener("click", loadLiveDlc);
+      loadLiveDlc();
 
       const dlcList = leftEl.querySelector("#dlc-list");
       if (dlcs.length === 0) {

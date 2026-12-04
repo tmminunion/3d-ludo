@@ -314,7 +314,8 @@ export function register(studio) {
         </div>
         <div class="card">
           <h3>Bake &amp; Export Kitbash</h3>
-          <button id="btn-acc-export-glb" class="btn btn-primary btn-sm btn-block" type="button">Bake &amp; Download .GLB Gabungan</button>
+          <button id="btn-acc-publish-dlc" class="btn btn-primary btn-sm btn-block" type="button">Publish Pion ke Server DLC (Live Game)</button>
+          <button id="btn-acc-export-glb" class="btn btn-secondary btn-sm btn-block" type="button">Bake &amp; Download .GLB Gabungan</button>
           ${saveLocalBtn}
           <button id="btn-acc-export-json" class="btn btn-secondary btn-sm btn-block" type="button">Export Config DLC (accessory_pack.json)</button>
         </div>
@@ -349,6 +350,28 @@ export function register(studio) {
         } catch (err) {
           studio.toast(`Gagal muat aksesoris: ${err.message || err}`);
         }
+      });
+
+      rightEl.querySelector("#btn-acc-publish-dlc").addEventListener("click", () => {
+        const root = studio.engine.getActiveRoot();
+        if (!root) return studio.toast("Belum ada pion aktif");
+        const meta = studio.engine.activeMeta || {};
+        studio.publishDLC({
+          kind: "pawn",
+          defaultId: `${meta.id || "custom_pawn"}_mod`,
+          defaultTitle: `${(meta.name || meta.id || "Pion Custom").replace(/\s*\(Blender Import\)$/i, "")} Mod`,
+          defaultDescription: "Pion 3D kitbash aksesoris dari 3D Ludo Studio",
+          getPayload: async (slug) => {
+            showSocketMarkers(false);
+            studio.engine.detachGizmo();
+            try {
+              const res = await studio.io.buildGLBBlob(root, `${slug}.glb`);
+              return { blob: res.blob, filename: res.filename };
+            } finally {
+              showSocketMarkers(true);
+            }
+          },
+        });
       });
 
       rightEl.querySelector("#btn-acc-export-glb").addEventListener("click", async () => {

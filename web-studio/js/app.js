@@ -2,6 +2,7 @@ import { initPinGate } from "./core/PinGate.js";
 import { SceneEngine } from "./core/SceneEngine.js";
 import * as GLBImporter from "./io/GLBImporter.js";
 import * as GLBExporter from "./io/GLBExporter.js";
+import { openPublishModal } from "./io/DlcPublisher.js";
 import { register as registerInspector } from "./modules/InspectorModule.js";
 import { register as registerMaterial } from "./modules/MaterialManagerModule.js";
 import { register as registerDLC } from "./modules/DLCViewerModule.js";
@@ -69,9 +70,13 @@ const studio = {
     importFromFile: GLBImporter.importFromFile,
     autoNormalize: GLBImporter.autoNormalize,
     computeMetrics: GLBImporter.computeMetrics,
+    buildGLBBlob: GLBExporter.buildGLBBlob,
     exportGLB: GLBExporter.exportGLB,
     exportJSON: GLBExporter.exportJSON,
     saveToRepo: GLBExporter.saveToRepo,
+  },
+  publishDLC(opts) {
+    return openPublishModal(studio, opts);
   },
   registerTab,
   activateTab,
@@ -215,7 +220,7 @@ async function boot() {
 
   studio.localServer = await GLBExporter.checkLocalServer();
   if (studio.localServer?.ok) {
-    statusPillEl.textContent += " • Local Save API ON";
+    statusPillEl.textContent += studio.localServer.dlc_ready ? " • Local & DLC API ON" : " • Local Save API ON";
   }
 
   registerInspector(studio);

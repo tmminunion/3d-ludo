@@ -13,7 +13,7 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function exportGLB(rootObj, filename = "custom_pawn.glb") {
+export function buildGLBBlob(rootObj, filename = "custom_pawn.glb") {
   return new Promise((resolve, reject) => {
     if (!rootObj) {
       reject(new Error("Tidak ada model aktif untuk di-export."));
@@ -29,7 +29,6 @@ export function exportGLB(rootObj, filename = "custom_pawn.glb") {
         rootObj.rotation.y = prevRotY;
         const blob = new Blob([result], { type: "model/gltf-binary" });
         const safeName = filename.endsWith(".glb") ? filename : `${filename}.glb`;
-        triggerDownload(blob, safeName);
         resolve({ filename: safeName, size_kb: Number((blob.size / 1024).toFixed(1)), blob });
       },
       (err) => {
@@ -41,15 +40,21 @@ export function exportGLB(rootObj, filename = "custom_pawn.glb") {
   });
 }
 
+export async function exportGLB(rootObj, filename = "custom_pawn.glb") {
+  const res = await buildGLBBlob(rootObj, filename);
+  triggerDownload(res.blob, res.filename);
+  return res;
+}
+
 export function exportJSON(dataObj, filename = "export.json") {
   const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: "application/json" });
   const safeName = filename.endsWith(".json") ? filename : `${filename}.json`;
   triggerDownload(blob, safeName);
-  return { filename: safeName };
+  return { filename: safeName, blob };
 }
 
 /**
- * Optional local Termux Save API hook (Fase 6: tools/studio_server.py).
+ * Optional local Termux Save & DLC Publish API hook (tools/studio_server.py).
  * Returns null if running in static/GitHub Pages mode.
  */
 export async function checkLocalServer() {
@@ -73,8 +78,14 @@ export async function saveToRepo(endpoint, payload) {
     headers: isFormData ? undefined : { "Content-Type": "application/json" },
     body: isFormData ? payload : JSON.stringify(payload),
   });
-  if (!res.ok) {
-    throw new Error(`Save API gagal (${res.status})`);
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    // ignore
   }
-  return await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || `Save API gagal (${res.status})`);
+  }
+  return data;
 }

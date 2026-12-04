@@ -765,8 +765,9 @@ export function register(studio) {
           <div id="map-theme-controls"></div>
         </div>
         <div class="card">
-          <h3>Export ke Godot 4</h3>
-          <button id="btn-map-export-json" class="btn btn-primary btn-sm btn-block" type="button">Download board.json</button>
+          <h3>Export &amp; Publish ke Game</h3>
+          <button id="btn-map-publish-dlc" class="btn btn-primary btn-sm btn-block" type="button">Publish ke Server DLC (Live Game)</button>
+          <button id="btn-map-export-json" class="btn btn-secondary btn-sm btn-block" type="button">Download board.json</button>
           ${saveLocalBtn}
         </div>
       `;
@@ -800,6 +801,23 @@ export function register(studio) {
           });
           selectedPropIdx = currentCfg.props.length - 1;
           rebuildBoardStage();
+        });
+      });
+
+      rightEl.querySelector("#btn-map-publish-dlc").addEventListener("click", () => {
+        syncSelectedPropTransform();
+        studio.publishDLC({
+          kind: "ludo",
+          defaultId: currentCfg.id || "custom_board",
+          defaultTitle: currentCfg.title || currentCfg.id || "Papan Baru",
+          defaultDescription: `Papan Ludo 3D ${currentCfg.title || currentCfg.id || ""}`.trim(),
+          getPayload: async (slug, title) => {
+            syncSelectedPropTransform();
+            const out = structuredClone(currentCfg);
+            out.id = slug;
+            out.title = title;
+            return { jsonObj: out };
+          },
         });
       });
 

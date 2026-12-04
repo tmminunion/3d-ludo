@@ -205,6 +205,7 @@ export function register(studio) {
             <button id="btn-auto-norm" class="btn btn-primary btn-sm" type="button" style="flex:1">Auto-Normalize H=1.35</button>
             <button id="btn-rot-90" class="btn btn-secondary btn-sm" type="button">Putar 90°</button>
           </div>
+          <button id="btn-mat-publish-dlc" class="btn btn-primary btn-sm btn-block" type="button">Publish Pion ke Server DLC</button>
           <button id="btn-export-mat-json" class="btn btn-secondary btn-sm btn-block" type="button">Export Preset Material (.JSON)</button>
         </div>
         <div class="card">
@@ -237,6 +238,22 @@ export function register(studio) {
         if (!root) return;
         root.rotation.y += Math.PI / 2;
         studio.engine.refreshBBox();
+      });
+
+      leftEl.querySelector("#btn-mat-publish-dlc").addEventListener("click", () => {
+        const root = studio.engine.getActiveRoot();
+        if (!root) return studio.toast("Belum ada pion aktif untuk di-publish");
+        const meta = studio.engine.activeMeta || {};
+        studio.publishDLC({
+          kind: "pawn",
+          defaultId: meta.id || "custom_pawn",
+          defaultTitle: (meta.name || meta.id || "Pion Baru").replace(/\s*\(Blender Import\)$/i, ""),
+          defaultDescription: "Pion 3D custom dari 3D Ludo Studio",
+          getPayload: async (slug) => {
+            const res = await studio.io.buildGLBBlob(root, `${slug}.glb`);
+            return { blob: res.blob, filename: res.filename };
+          },
+        });
       });
 
       leftEl.querySelector("#btn-export-mat-json").addEventListener("click", () => {
