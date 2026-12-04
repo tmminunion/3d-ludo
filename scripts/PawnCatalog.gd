@@ -173,6 +173,19 @@ const CORE_PAWNS: Array = [
 		"rot_y": 0.0,
 		"is_buddy": false,
 	},
+	{
+		"id": "karakter",
+		"name": "Penjaga Candi",
+		"desc": "Pion chibi bermahkota candi emas, selempang, dan lentera dadu.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/karakter.glb",
+		"thumb_path": "res://assets/avatars/av_07.png",
+		"scale": 0.96,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene
