@@ -7,6 +7,7 @@ extends Control
 # Bawah: Bottom Cyber Dock (///// · Dot Indikator · Tagline).
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
+const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
