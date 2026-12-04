@@ -186,6 +186,43 @@ const CORE_PAWNS: Array = [
 		"is_buddy": false,
 	},
 
+	{
+		"id": "ondel_mini",
+		"name": "Ondel Mini",
+		"desc": "Pion kepala besar bertopi bunga, gaya ondel-ondel.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/ondel_mini.glb",
+		"thumb_path": "res://assets/avatars/av_16.png",
+		"scale": 0.90,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "topeng_panji",
+		"name": "Topeng Panji",
+		"desc": "Pion topeng ramping bermahkota tinggi dan kipas emas.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/topeng_panji.glb",
+		"thumb_path": "res://assets/avatars/av_21.png",
+		"scale": 0.92,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "wasit_dadu",
+		"name": "Wasit Dadu",
+		"desc": "Pion wasit berkostum belang, peluit, dan bendera.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/wasit_dadu.glb",
+		"thumb_path": "res://assets/avatars/av_28.png",
+		"scale": 0.96,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene
