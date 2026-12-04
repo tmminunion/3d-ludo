@@ -702,7 +702,7 @@ class HeaderStatusPill extends PanelContainer:
 # =========================================================================
 class GearBtn extends Button:
 	func _init() -> void:
-		custom_minimum_size = Vector2(46, 46)
+		custom_minimum_size = Vector2(52, 52)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -976,7 +976,7 @@ class TeamColorTile extends Button:
 		team_idx = idx
 		team_col = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 56)
+		custom_minimum_size = Vector2(0, 60)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
@@ -1055,7 +1055,7 @@ class HexTabBtn extends Button:
 	func _init(txt: String, col: Color) -> void:
 		accent = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 38)
+		custom_minimum_size = Vector2(0, 46)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
@@ -1133,7 +1133,7 @@ class FrameChipBtn extends Button:
 	func _init(txt: String, col: Color) -> void:
 		frame_col = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 28)
+		custom_minimum_size = Vector2(0, 38)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
@@ -1388,6 +1388,8 @@ class PawnCardTile extends Button:
 	signal tapped
 
 	var _overlay: AvatarCardOverlay = null
+	var _press_pos: Vector2 = Vector2.ZERO
+	var _was_dragged: bool = false
 
 	func _init(info: Dictionary) -> void:
 		var pname: String = String(info.get("name", "Pion 3D"))
@@ -1396,8 +1398,9 @@ class PawnCardTile extends Button:
 		var rcol: Color = AvatarCatalog.rarity_color(rar)
 
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 122)
+		custom_minimum_size = Vector2(0, 134)
 		focus_mode = Control.FOCUS_NONE
+		mouse_filter = Control.MOUSE_FILTER_PASS
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
@@ -1478,7 +1481,30 @@ class PawnCardTile extends Button:
 
 		_overlay = AvatarCardOverlay.new(rcol, stars, installed)
 		add_child(_overlay)
-		pressed.connect(func(): tapped.emit())
+		pressed.connect(func():
+			if not _was_dragged:
+				tapped.emit()
+		)
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			var te := event as InputEventScreenTouch
+			if te.pressed:
+				_press_pos = te.position
+				_was_dragged = false
+		elif event is InputEventScreenDrag:
+			var de := event as InputEventScreenDrag
+			if de.position.distance_to(_press_pos) > 14.0:
+				_was_dragged = true
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+				_press_pos = mb.position
+				_was_dragged = false
+		elif event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and mm.position.distance_to(_press_pos) > 14.0:
+				_was_dragged = true
 
 	func set_selected(sel: bool) -> void:
 		if _overlay != null:
@@ -1601,7 +1627,7 @@ func _build_ui() -> void:
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(head)
 
-	var back := CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(142, 46), 14, false)
+	var back := CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(158, 52), 16, false)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func(): back_requested.emit())
 	head.add_child(back)
@@ -1690,7 +1716,7 @@ func _build_ui() -> void:
 
 	_name_input = LineEdit.new()
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_input.custom_minimum_size = Vector2(0, 42)
+	_name_input.custom_minimum_size = Vector2(0, 48)
 	_name_input.max_length = PlayerProfile.MAX_NAME
 	_name_input.placeholder_text = "Ketik nama kamu..."
 	_name_input.text = PlayerProfile.player_name()
@@ -1702,11 +1728,11 @@ func _build_ui() -> void:
 	_name_input.text_submitted.connect(func(_t: String): _on_save_name())
 	input_row.add_child(_name_input)
 
-	var reroll_btn := CyberActionBtn.new("ACAK", VIOLET, "dice", Vector2(96, 42), 13, false)
+	var reroll_btn := CyberActionBtn.new("ACAK", VIOLET, "dice", Vector2(110, 48), 15, false)
 	reroll_btn.pressed.connect(_on_reroll_profile)
 	input_row.add_child(reroll_btn)
 
-	var save_btn := CyberActionBtn.new("SIMPAN", EMERALD, "check", Vector2(108, 42), 13, false)
+	var save_btn := CyberActionBtn.new("SIMPAN", EMERALD, "check", Vector2(124, 48), 15, false)
 	save_btn.pressed.connect(_on_save_name)
 	input_row.add_child(save_btn)
 
@@ -1771,7 +1797,7 @@ func _build_ui() -> void:
 	l_grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_child(l_grow)
 
-	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 52), 18, true, "chevron_r")
+	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 58), 19, true, "chevron_r")
 	done_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done_btn.pressed.connect(func():
 		_on_save_name()
@@ -1797,7 +1823,7 @@ func _build_ui() -> void:
 	for s_spec in [["avatar", "FOTO AVATAR", NEON], ["pawn", "KARAKTER PION 3D", GOLD]]:
 		var sid: String = String(s_spec[0])
 		var sb := HexTabBtn.new(String(s_spec[1]), s_spec[2] as Color)
-		sb.custom_minimum_size = Vector2(0, 40)
+		sb.custom_minimum_size = Vector2(0, 50)
 		sb.pressed.connect(func(): _set_right_section(sid))
 		sec_row.add_child(sb)
 		_sec_btns[sid] = sb
@@ -1845,7 +1871,7 @@ func _build_ui() -> void:
 
 	_filter_opt = OptionButton.new()
 	_filter_opt.focus_mode = Control.FOCUS_NONE
-	_filter_opt.custom_minimum_size = Vector2(138, 34)
+	_filter_opt.custom_minimum_size = Vector2(152, 44)
 	_filter_opt.add_item("SEMUA", 0)
 	_filter_opt.add_item("TERBUKA", 1)
 	_filter_opt.add_item("TERKUNCI", 2)
@@ -1902,7 +1928,7 @@ func _build_ui() -> void:
 
 	var p_top := PanelContainer.new()
 	p_top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_top.custom_minimum_size = Vector2(0, 178)
+	p_top.custom_minimum_size = Vector2(0, 148)
 	p_top.add_theme_stylebox_override("panel", _input_box_style(GOLD, 2))
 	_pawn_section_box.add_child(p_top)
 
@@ -2015,10 +2041,11 @@ func _build_ui() -> void:
 
 	var p_gal_hdr := HBoxContainer.new()
 	p_gal_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
-	p_gal_hdr.add_theme_constant_override("separation", 7)
+	p_gal_hdr.add_theme_constant_override("separation", 8)
 	_pawn_section_box.add_child(p_gal_hdr)
 	p_gal_hdr.add_child(VectorIcon.new("crown", GOLD, Vector2(18, 16)))
 	_pawn_hdr_lbl = UiTheme.label("KOLEKSI KARAKTER PION 3D (.GLB)", 13, GOLD, 3)
+	_pawn_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LobbyKit.slant(_pawn_hdr_lbl)
 	p_gal_hdr.add_child(_pawn_hdr_lbl)
 
@@ -2026,14 +2053,64 @@ func _build_ui() -> void:
 	p_sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	p_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	p_sc.follow_focus = false
+	p_sc.scroll_deadzone = 12
+	var vsb: VScrollBar = p_sc.get_v_scroll_bar()
+	if vsb != null:
+		vsb.custom_minimum_size = Vector2(20, 0)
+		var g_sb := StyleBoxFlat.new()
+		g_sb.bg_color = Color(0.20, 0.85, 1.0, 0.78)
+		g_sb.set_corner_radius_all(8)
+		var g_hi := StyleBoxFlat.new()
+		g_hi.bg_color = Color(1.0, 0.84, 0.24, 0.95)
+		g_hi.set_corner_radius_all(8)
+		var tr_sb := StyleBoxFlat.new()
+		tr_sb.bg_color = Color(0.04, 0.09, 0.20, 0.85)
+		tr_sb.set_corner_radius_all(8)
+		vsb.add_theme_stylebox_override("grabber", g_sb)
+		vsb.add_theme_stylebox_override("grabber_highlight", g_hi)
+		vsb.add_theme_stylebox_override("grabber_pressed", g_hi)
+		vsb.add_theme_stylebox_override("scroll", tr_sb)
+
+	var sc_up := Button.new()
+	sc_up.text = "▲ ATAS"
+	sc_up.focus_mode = Control.FOCUS_NONE
+	sc_up.custom_minimum_size = Vector2(96, 40)
+	sc_up.add_theme_font_size_override("font_size", 13)
+	LobbyKit.style_segment(sc_up, true, NEON)
+	sc_up.pressed.connect(func():
+		p_sc.scroll_vertical = maxi(0, p_sc.scroll_vertical - 280)
+	)
+	p_gal_hdr.add_child(sc_up)
+
+	var sc_dn := Button.new()
+	sc_dn.text = "▼ BAWAH"
+	sc_dn.focus_mode = Control.FOCUS_NONE
+	sc_dn.custom_minimum_size = Vector2(104, 40)
+	sc_dn.add_theme_font_size_override("font_size", 13)
+	LobbyKit.style_segment(sc_dn, true, GOLD)
+	sc_dn.pressed.connect(func():
+		p_sc.scroll_vertical = p_sc.scroll_vertical + 280
+	)
+	p_gal_hdr.add_child(sc_dn)
+
 	_pawn_section_box.add_child(p_sc)
+
+	var p_pad := MarginContainer.new()
+	p_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_pad.mouse_filter = Control.MOUSE_FILTER_PASS
+	p_pad.add_theme_constant_override("margin_right", 10)
+	p_pad.add_theme_constant_override("margin_bottom", 12)
+	p_sc.add_child(p_pad)
 
 	_pawn_grid = GridContainer.new()
 	_pawn_grid.columns = 3
 	_pawn_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_pawn_grid.add_theme_constant_override("h_separation", 10)
 	_pawn_grid.add_theme_constant_override("v_separation", 10)
-	p_sc.add_child(_pawn_grid)
+	p_pad.add_child(_pawn_grid)
 
 	_rebuild_avatar_grid()
 	_rebuild_pawn_grid()
