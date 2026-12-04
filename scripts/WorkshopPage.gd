@@ -189,6 +189,8 @@ func _collect_items() -> Array:
 			var unl: bool = bool(li.get("unlocked", true))
 			out.append({
 				"id": "board_" + bid,
+				"raw_id": bid,
+				"kind": "board",
 				"buy_id": String(li.get("buy_id", bid)),
 				"cat": "ludo_dlc",
 				"title": LudoCatalog.get_board_title(bid),
@@ -209,6 +211,8 @@ func _collect_items() -> Array:
 			var dunl: bool = bool(dli.get("unlocked", true))
 			out.append({
 				"id": "dice_" + did,
+				"raw_id": did,
+				"kind": "dice",
 				"buy_id": String(dli.get("buy_id", did)),
 				"cat": "ludo_dlc",
 				"title": "Dadu: " + LudoCatalog.get_dice_title(did),
@@ -229,6 +233,8 @@ func _collect_items() -> Array:
 			var funl: bool = bool(fli.get("unlocked", true))
 			out.append({
 				"id": "flag_" + fid,
+				"raw_id": fid,
+				"kind": "flag",
 				"buy_id": String(fli.get("buy_id", fid)),
 				"cat": "ludo_dlc",
 				"title": "Bendera: " + LudoCatalog.get_flag_title(fid),
@@ -257,6 +263,8 @@ func _collect_items() -> Array:
 					"id": iid,
 					"buy_id": iid,
 					"slot": sl,
+					"raw_id": iid,
+					"kind": "cosmetic",
 					"cat": "cosmetics",
 					"title": String(it.get("name", iid)),
 					"sub": String(it.get("desc", "Kosmetik pion Buddy")),
@@ -289,42 +297,145 @@ func _rebuild_grid() -> void:
 	for i in range(start_i, end_i):
 		_grid.add_child(_make_card(items[i] as Dictionary))
 
+func _resolve_card_texture(it: Dictionary) -> Texture2D:
+	var kind: String = String(it.get("kind", ""))
+	var raw_id: String = String(it.get("raw_id", it.get("id", "")))
+	if kind == "board":
+		var bt: Texture2D = LudoCatalog.get_thumb_texture(raw_id)
+		if bt != null:
+			return bt
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and raw_id != "":
+		if dlc.has_method("get_thumb_texture"):
+			var dt: Texture2D = dlc.call("get_thumb_texture", raw_id) as Texture2D
+			if dt != null:
+				return dt
+		if dlc.has_method("get_thumb_path"):
+			var tp: String = String(dlc.call("get_thumb_path", raw_id))
+			if tp != "" and FileAccess.file_exists(tp):
+				var img := Image.new()
+				if img.load(tp) == OK:
+					return ImageTexture.create_from_image(img)
+	if kind == "dice":
+		var d_pool: Array = ["av_01", "av_06", "av_14", "av_18", "av_23", "av_33"]
+		var dp: String = "res://assets/avatars/%s.png" % String(d_pool[absi(raw_id.hash()) % d_pool.size()])
+		if ResourceLoader.exists(dp):
+			return load(dp) as Texture2D
+	elif kind == "flag":
+		var f_pool: Array = ["av_02", "av_12", "av_30", "av_32", "av_41", "av_50"]
+		var fp: String = "res://assets/avatars/%s.png" % String(f_pool[absi(raw_id.hash()) % f_pool.size()])
+		if ResourceLoader.exists(fp):
+			return load(fp) as Texture2D
+	var av_num: int = (absi(raw_id.hash()) % 50) + 1
+	var ap: String = "res://assets/avatars/av_%02d.png" % av_num
+	if ResourceLoader.exists(ap):
+		return load(ap) as Texture2D
+	return null
+
+func _make_card_vignette() -> GradientTexture2D:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.38, 0.72, 1.0])
+	g.colors = PackedColorArray([
+		Color(0.02, 0.05, 0.14, 0.42),
+		Color(0.02, 0.05, 0.14, 0.18),
+		Color(0.02, 0.06, 0.16, 0.80),
+		Color(0.02, 0.05, 0.14, 0.96),
+	])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_LINEAR
+	gt.fill_from = Vector2(0.5, 0.0)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 16
+	gt.height = 128
+	return gt
+
 func _make_card(it: Dictionary) -> Control:
 	var acc: Color = it.get("accent", ACCENT) as Color
-	var box := LobbyKit.panel(acc, 10, 14)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var is_unl: bool = bool(it.get("unlocked", false))
+	var is_eq: bool = bool(it.get("equipped", false))
+
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.04, 0.09, 0.22, 0.96)
+	csb.border_color = LobbyKit.GREEN if is_eq else (acc if is_unl else Color(acc.r, acc.g, acc.b, 0.75))
+	csb.set_border_width_all(2)
+	csb.set_corner_radius_all(16)
+	csb.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	csb.shadow_size = 8
+	csb.shadow_offset = Vector2(0, 3)
+	card.add_theme_stylebox_override("panel", csb)
+
+	# Layer 1: Full-bleed artwork poster / karakter 3D
+	var art := TextureRect.new()
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tex: Texture2D = _resolve_card_texture(it)
+	if tex != null:
+		art.texture = tex
+	card.add_child(art)
+
+	# Layer 2: Vignette gradien gelap agar teks & tombol kontras tajam
+	var vig := TextureRect.new()
+	vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vig.texture = _make_card_vignette()
+	card.add_child(vig)
+
+	# Layer 3: Konten teks + badge + tombol aksi
+	var pad := MarginContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.add_theme_constant_override("margin_left", 12)
+	pad.add_theme_constant_override("margin_right", 12)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	card.add_child(pad)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 6)
-	box.add_child(vb)
+	vb.add_theme_constant_override("separation", 4)
+	pad.add_child(vb)
 
 	var top_hb := HBoxContainer.new()
 	vb.add_child(top_hb)
-	top_hb.add_child(LobbyKit.pill(String(it.get("badge", "ITEM")), acc, Color(0.04, 0.06, 0.12)))
+	top_hb.add_child(LobbyKit.pill(String(it.get("badge", "ITEM")), acc, Color(0.04, 0.06, 0.14, 0.90)))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(sp)
 	var cost_v: int = int(it.get("cost_vp", 0))
-	var cost_lbl := UiTheme.label("GRATIS" if cost_v <= 0 else "%d VP" % cost_v, 12, GOLD, 2)
-	top_hb.add_child(cost_lbl)
+	var price_txt: String = "GRATIS" if cost_v <= 0 else "%d VP" % cost_v
+	var price_col: Color = LobbyKit.GREEN if cost_v <= 0 else GOLD
+	top_hb.add_child(LobbyKit.pill(price_txt, price_col, Color(0.04, 0.07, 0.16, 0.90)))
 
-	var ttl := UiTheme.label(String(it.get("title", "")), 15, Color(1, 1, 1), 3)
+	# Ruang tengah agar ilustrasi gambar terlihat jelas
+	var mid_sp := Control.new()
+	mid_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(mid_sp)
+
+	var ttl := UiTheme.label(String(it.get("title", "")), 16, Color(1, 1, 1), 4)
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ttl.clip_text = true
 	vb.add_child(ttl)
 
-	var sub := UiTheme.label(String(it.get("sub", "")), 11, Color(0.76, 0.86, 0.98), 2)
+	var sub := UiTheme.label(String(it.get("sub", "")), 11, Color(0.86, 0.93, 1.0), 2)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sub.max_lines_visible = 2
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vb.add_child(sub)
 
 	var act_btn: Button
-	if bool(it.get("equipped", false)):
-		act_btn = LobbyKit.hex_btn("TERPAKAI", LobbyKit.GREEN, 13, Vector2(0, 38))
+	if is_eq:
+		act_btn = LobbyKit.hex_btn("✓ TERPAKAI", LobbyKit.GREEN, 13, Vector2(0, 38))
 		act_btn.disabled = true
 	elif bool(it.get("can_equip", false)):
 		act_btn = LobbyKit.hex_btn("PAKAI", ACCENT, 13, Vector2(0, 38))
@@ -336,6 +447,9 @@ func _make_card(it: Dictionary) -> Control:
 				rc.call("equip_cosmetic", sl, iid)
 			_rebuild_grid()
 		)
+	elif is_unl:
+		act_btn = LobbyKit.hex_btn("✓ TERBUKA", LobbyKit.GREEN, 13, Vector2(0, 38))
+		act_btn.disabled = true
 	elif bool(it.get("can_buy", false)):
 		act_btn = LobbyKit.cta("BUKA (%d VP)" % cost_v, GOLD, 40.0, 13)
 		var bid_buy: String = String(it.get("buy_id", ""))
@@ -345,9 +459,10 @@ func _make_card(it: Dictionary) -> Control:
 				rc.call("buy_cosmetic", bid_buy)
 		)
 	else:
-		act_btn = LobbyKit.hex_btn(String(it.get("hint", "TERKUNCI")), Color(0.38, 0.46, 0.60), 12, Vector2(0, 38))
+		var h_txt: String = String(it.get("hint", "")).strip_edges()
+		act_btn = LobbyKit.hex_btn(h_txt if h_txt != "" else "TERKUNCI", Color(0.42, 0.50, 0.64), 12, Vector2(0, 38))
 		act_btn.disabled = true
 
 	act_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_child(act_btn)
-	return box
+	return card
