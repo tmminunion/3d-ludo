@@ -65,5 +65,14 @@
   "mode.survival.sub": "Tahan gelombang robot & naikkan Rank",
   "mode.cupball.name": "CUP BALL\n5v5",
   "mode.cupball.badge": "TURNAMEN · PIALA",
-  "mode.cupball.sub": "Futsal 5v5 cerdas · 3 babak piala"
+  "mode.cupball.sub": "Futsal 5v5 cerdas · 3 babak piala",
+  "ludo.play": "MAIN ▶",
+  "ludo.unlock_vp": "BUKA (%d VP)",
+  "ludo.locked": "TERKUNCI",
+  "ludo.lock_hint_hybrid": "Gratis di Lv.%d (sekarang Lv.%d) atau buka cepat %d VP!",
+  "ludo.unlocked_ok": "🎉 %s berhasil dibuka! Ketuk MAIN untuk bertanding.",
+  "ludo.vp_not_enough": "Saldo VP belum cukup (punya %d VP, butuh %d VP).",
+  "ludo.locked_default": "Papan ini masih terkunci.",
+  "ludo.opening_dlc": "Membuka papan DLC %s...",
+  "ludo.free_at_level": "Gratis di Lv.%d (sekarang Lv.%d) · %s"
 }

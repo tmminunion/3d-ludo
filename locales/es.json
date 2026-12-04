@@ -148,5 +148,14 @@
       "MENIT",
       "MIN"
     ]
-  ]
+  ],
+  "ludo.play": "JUGAR ▶",
+  "ludo.unlock_vp": "ABRIR (%d VP)",
+  "ludo.locked": "BLOQUEADO",
+  "ludo.lock_hint_hybrid": "¡Gratis en Nv.%d (actual Nv.%d) o abre por %d VP!",
+  "ludo.unlocked_ok": "🎉 ¡%s desbloqueado! Pulsa JUGAR para empezar.",
+  "ludo.vp_not_enough": "VP insuficientes (tienes %d VP, necesitas %d VP).",
+  "ludo.locked_default": "Este tablero sigue bloqueado.",
+  "ludo.opening_dlc": "Desbloqueando tablero DLC %s...",
+  "ludo.free_at_level": "Gratis en Nv.%d (actual Nv.%d) · %s"
 }

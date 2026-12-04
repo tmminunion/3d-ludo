@@ -819,7 +819,7 @@ func _load_all_boards() -> Array:
 func _board_category(bid: String, li: Dictionary) -> String:
 	if not bool(li.get("unlocked", true)):
 		var b: String = String(li.get("badge", "DLC"))
-		return b.to_upper() if b != "" else "TERKUNCI"
+		return b.to_upper() if b != "" else Loc.t("ludo.locked", "TERKUNCI")
 	if LudoCatalog.is_dlc_board(bid):
 		return "★ DLC MAP · PAPAN 3D"
 	match bid:
@@ -1314,6 +1314,9 @@ func _refresh_settings_acct() -> void:
 		_settings_acct_lbl.text = "Akun Tamu · Tautkan Google di Profil agar progres aman lintas HP."
 
 func _apply_language() -> void:
+	_boards = _load_all_boards()
+	_rebuild_cards()
+	_select_board_by_index(_find_board_idx(_selected_board), false)
 	Loc.translate_tree(self)
 	if _lang_btn != null:
 		_lang_btn.text = Loc.lang_label()
@@ -1444,18 +1447,18 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	ov.add_child(sub_l)
 
 	# Tombol HexBulletButton menyala sesuai warna signature kartu
-	var cta_txt: String = "MAIN ▶"
+	var cta_txt: String = Loc.t("ludo.play", "MAIN ▶")
 	var cta_bg: Color = accent.darkened(0.14)
 	var cta_rim: Color = accent.lightened(0.48)
 	var cta_fs: int = 20
 	if not unlocked:
 		if bool(li.get("can_buy", false)):
-			cta_txt = "BUKA (%d VP)" % int(li.get("cost_vp", 0))
+			cta_txt = Loc.f("ludo.unlock_vp", [int(li.get("cost_vp", 0))], "BUKA (%d VP)")
 			cta_bg = Color(0.62, 0.44, 0.08)
 			cta_rim = Color(1.0, 0.88, 0.36)
 			cta_fs = 16
 		else:
-			cta_txt = "TERKUNCI"
+			cta_txt = Loc.t("ludo.locked", "TERKUNCI")
 			cta_bg = Color(0.12, 0.15, 0.24)
 			cta_rim = Color(0.42, 0.48, 0.62)
 			cta_fs = 16
@@ -1507,21 +1510,21 @@ func _activate_board(bd: Dictionary) -> void:
 					_rebuild_cards()
 					_select_board_by_index(_find_board_idx(bid), false)
 					if _hint_lbl != null:
-						_hint_lbl.text = "🎉 %s berhasil dibuka! Ketuk MAIN untuk bertanding." % LudoCatalog.get_board_title(bid)
+						_hint_lbl.text = Loc.f("ludo.unlocked_ok", [LudoCatalog.get_board_title(bid)], "🎉 %s berhasil dibuka! Ketuk MAIN untuk bertanding.")
 				else:
 					if _hint_lbl != null:
-						_hint_lbl.text = "Gratis di Lv.%d (sekarang Lv.%d) · %s" % [int(li.get("min_level", 1)), PlayerProfile.level(), String(res.get("msg", ""))]
+						_hint_lbl.text = Loc.f("ludo.free_at_level", [int(li.get("min_level", 1)), PlayerProfile.level(), String(res.get("msg", ""))], "Gratis di Lv.%d (sekarang Lv.%d) · %s")
 			else:
 				if _hint_lbl != null:
-					_hint_lbl.text = String(li.get("hint", "Papan ini masih terkunci."))
+					_hint_lbl.text = String(li.get("hint", Loc.t("ludo.locked_default", "Papan ini masih terkunci.")))
 			return
 		if can_buy and buy_id != "" and rc != null and rc.has_method("buy_cosmetic"):
 			rc.call("buy_cosmetic", buy_id)
 			if _hint_lbl != null:
-				_hint_lbl.text = "Membuka papan DLC %s..." % LudoCatalog.get_board_title(bid)
+				_hint_lbl.text = Loc.f("ludo.opening_dlc", [LudoCatalog.get_board_title(bid)], "Membuka papan DLC %s...")
 		else:
 			if _hint_lbl != null:
-				_hint_lbl.text = String(li.get("hint", "Papan ini masih terkunci."))
+				_hint_lbl.text = String(li.get("hint", Loc.t("ludo.locked_default", "Papan ini masih terkunci.")))
 		return
 	_selected_board = bid
 	map_selected.emit(bid)

@@ -148,5 +148,14 @@
       "MENIT",
       "PHÚT"
     ]
-  ]
+  ],
+  "ludo.play": "CHƠI ▶",
+  "ludo.unlock_vp": "MỞ (%d VP)",
+  "ludo.locked": "ĐÃ KHÓA",
+  "ludo.lock_hint_hybrid": "Miễn phí ở Lv.%d (hiện Lv.%d) hoặc mở ngay %d VP!",
+  "ludo.unlocked_ok": "🎉 Đã mở khóa %s! Nhấn CHƠI để bắt đầu.",
+  "ludo.vp_not_enough": "Không đủ VP (có %d VP, cần %d VP).",
+  "ludo.locked_default": "Bàn cờ này vẫn đang bị khóa.",
+  "ludo.opening_dlc": "Đang mở khóa bàn DLC %s...",
+  "ludo.free_at_level": "Miễn phí ở Lv.%d (hiện Lv.%d) · %s"
 }

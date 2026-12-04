@@ -148,5 +148,14 @@
       "MENIT",
       "MIN"
     ]
-  ]
+  ],
+  "ludo.play": "JOUER ▶",
+  "ludo.unlock_vp": "OUVRIR (%d VP)",
+  "ludo.locked": "VERROUILLÉ",
+  "ludo.lock_hint_hybrid": "Gratuit au Nv.%d (actuel Nv.%d) ou débloquez pour %d VP !",
+  "ludo.unlocked_ok": "🎉 %s débloqué ! Appuyez sur JOUER pour commencer.",
+  "ludo.vp_not_enough": "VP insuffisants (vous avez %d VP, requis %d VP).",
+  "ludo.locked_default": "Ce plateau est encore verrouillé.",
+  "ludo.opening_dlc": "Déblocage du plateau DLC %s...",
+  "ludo.free_at_level": "Gratuit au Nv.%d (actuel Nv.%d) · %s"
 }

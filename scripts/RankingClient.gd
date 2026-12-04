@@ -11,6 +11,7 @@ signal profile_synced(ok: bool, player: Dictionary)
 signal profile_bootstrapped(ok: bool, player: Dictionary)
 signal matchmaking_ready(ok: bool, opponents: Array)
 
+const Loc = preload("res://scripts/Loc.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AiAccountsCatalog = preload("res://scripts/AiAccountsCatalog.gd")
@@ -1488,7 +1489,7 @@ func spend_vp_for_board(board_id: String, cost: int) -> Dictionary:
 		return {"ok": true, "vp_total": vp_total, "msg": "Map sudah terbuka!"}
 	var req_cost: int = maxi(0, cost)
 	if vp_total < req_cost:
-		return {"ok": false, "vp_total": vp_total, "msg": "Saldo VP belum cukup (punya %d VP, butuh %d VP)." % [vp_total, req_cost]}
+		return {"ok": false, "vp_total": vp_total, "msg": Loc.f("ludo.vp_not_enough", [vp_total, req_cost], "Saldo VP belum cukup (punya %d VP, butuh %d VP).")}
 	vp_total -= req_cost
 	owned_cosmetics.append(key)
 	_save_local()

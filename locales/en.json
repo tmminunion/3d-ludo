@@ -190,5 +190,14 @@
       "RESPAWN ",
       "RESPAWN "
     ]
-  ]
+  ],
+  "ludo.play": "PLAY ▶",
+  "ludo.unlock_vp": "UNLOCK (%d VP)",
+  "ludo.locked": "LOCKED",
+  "ludo.lock_hint_hybrid": "Free at Lv.%d (now Lv.%d) or unlock now for %d VP!",
+  "ludo.unlocked_ok": "🎉 %s unlocked! Tap PLAY to start.",
+  "ludo.vp_not_enough": "Not enough VP (have %d VP, need %d VP).",
+  "ludo.locked_default": "This board is still locked.",
+  "ludo.opening_dlc": "Unlocking DLC board %s...",
+  "ludo.free_at_level": "Free at Lv.%d (now Lv.%d) · %s"
 }

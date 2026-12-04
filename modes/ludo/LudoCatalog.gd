@@ -5,6 +5,7 @@ extends RefCounted
 const BUILTIN_DIR: String = "res://modes/ludo/boards"
 const DLC_DIR: String = "user://dlc/ludo"
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const Loc = preload("res://scripts/Loc.gd")
 
 # 3 map starter terbuka gratis; 4 map lanjutan memakai sistem Hybrid (gratis di level target ATAU buka cepat pakai VP)
 const BUILTIN_UNLOCK_RULES: Dictionary = {
@@ -248,7 +249,7 @@ static func get_lock_info(board_id: String) -> Dictionary:
 			"unlocked": false,
 			"unlock_type": "hybrid",
 			"badge": "🔒 Lv.%d · %d VP" % [req_lv, cost_vp],
-			"hint": "Gratis di Lv.%d (sekarang Lv.%d) atau buka cepat %d VP!" % [req_lv, cur_lv, cost_vp],
+			"hint": Loc.f("ludo.lock_hint_hybrid", [req_lv, cur_lv, cost_vp], "Gratis di Lv.%d (sekarang Lv.%d) atau buka cepat %d VP!"),
 			"min_level": req_lv,
 			"cost_vp": cost_vp,
 			"can_buy": cost_vp > 0,

@@ -137,5 +137,14 @@
       "MENIT",
       "MINIT"
     ]
-  ]
+  ],
+  "ludo.play": "MAIN ▶",
+  "ludo.unlock_vp": "BUKA (%d VP)",
+  "ludo.locked": "TERKUNCI",
+  "ludo.lock_hint_hybrid": "Percuma di Lv.%d (kini Lv.%d) atau buka pantas %d VP!",
+  "ludo.unlocked_ok": "🎉 %s berjaya dibuka! Ketik MAIN untuk mula.",
+  "ludo.vp_not_enough": "Baki VP tidak mencukupi (ada %d VP, perlu %d VP).",
+  "ludo.locked_default": "Papan ini masih terkunci.",
+  "ludo.opening_dlc": "Membuka papan DLC %s...",
+  "ludo.free_at_level": "Percuma di Lv.%d (kini Lv.%d) · %s"
 }

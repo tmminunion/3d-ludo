@@ -148,5 +148,14 @@
       "MENIT",
       "MIN"
     ]
-  ]
+  ],
+  "ludo.play": "SPIELEN ▶",
+  "ludo.unlock_vp": "ÖFFNEN (%d VP)",
+  "ludo.locked": "GESPERRT",
+  "ludo.lock_hint_hybrid": "Gratis ab Lv.%d (jetzt Lv.%d) oder sofort für %d VP!",
+  "ludo.unlocked_ok": "🎉 %s freigeschaltet! Tippe auf SPIELEN.",
+  "ludo.vp_not_enough": "Nicht genug VP (aktuell %d VP, benötigt %d VP).",
+  "ludo.locked_default": "Dieses Brett ist noch gesperrt.",
+  "ludo.opening_dlc": "DLC-Brett %s wird freigeschaltet...",
+  "ludo.free_at_level": "Gratis ab Lv.%d (jetzt Lv.%d) · %s"
 }
