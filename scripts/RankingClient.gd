@@ -1259,7 +1259,7 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
-const LUDO_TIERS: Array = [[0, "Pemula"], [300, "Perunggu"], [700, "Perak"], [1000, "Emas"], [1400, "Berlian"], [1900, "Raja Ludo"]]
+const LUDO_TIERS: Array = [[0, "Pemula"], [700, "Perunggu"], [1000, "Perak"], [1400, "Emas"], [1900, "Berlian"], [2400, "Raja Ludo"]]
 
 static func _compute_tier(rp: int) -> String:
 	var out: String = "Pemula"
@@ -1312,8 +1312,9 @@ static func next_tier_info(rp: int) -> Dictionary:
 			cur_min = t_pts
 			cur_tier = t_name
 		else:
-			var span: int = maxi(1, t_pts - cur_min)
-			var ratio: float = clampf(float(pts - cur_min) / float(span), 0.0, 1.0)
+			var floor_pts: int = START_RP if cur_min == 0 else cur_min
+			var span: int = maxi(1, t_pts - floor_pts)
+			var ratio: float = clampf(float(pts - floor_pts) / float(span), 0.0, 1.0)
 			return {
 				"current_tier": cur_tier,
 				"next_tier": t_name,

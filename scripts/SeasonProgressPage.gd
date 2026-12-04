@@ -38,12 +38,12 @@ var _cached_rp: int = 100
 var _cached_tier: String = "Belum Berperingkat"
 
 const MAJOR_TIERS: Array = [
-	{"key": "Pemula", "title": "PEMULA", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 300},
-	{"key": "Perunggu", "title": "PERUNGGU", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [300], "cap": 700},
-	{"key": "Perak", "title": "PERAK", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [700], "cap": 1000},
-	{"key": "Emas", "title": "EMAS", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1000], "cap": 1400},
-	{"key": "Berlian", "title": "BERLIAN", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1400], "cap": 1900},
-	{"key": "Raja Ludo", "title": "RAJA LUDO", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [1900], "cap": 1900},
+	{"key": "Pemula", "title": "PEMULA", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 700},
+	{"key": "Perunggu", "title": "PERUNGGU", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [700], "cap": 1000},
+	{"key": "Perak", "title": "PERAK", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [1000], "cap": 1400},
+	{"key": "Emas", "title": "EMAS", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1400], "cap": 1900},
+	{"key": "Berlian", "title": "BERLIAN", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1900], "cap": 2400},
+	{"key": "Raja Ludo", "title": "RAJA LUDO", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2400], "cap": 2400},
 ]
 
 
@@ -853,7 +853,7 @@ func _render_state(reset_selection: bool) -> void:
 	if _hero_stars_lbl != null:
 		_hero_stars_lbl.text = "%s (%d BINTANG)" % [CyberPageKit.stars_text(cur_major_idx), cur_major_idx + 1]
 	if _hero_tier_lbl != null:
-		_hero_tier_lbl.text = tier_s.to_upper()
+		_hero_tier_lbl.text = String(cur_td["title"]) if matches == 0 else tier_s.to_upper()
 	if _hero_rp_lbl != null:
 		_hero_rp_lbl.text = "%d PTS  |  Lv. %d" % [rp, lv_n]
 
