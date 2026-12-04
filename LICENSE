@@ -1,0 +1,44 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Nufat / tmminunion (3D Ludo — id.nufat.ludo3d)
+All rights reserved.
+
+1. GRANT OF RIGHTS
+No license or right of any kind is granted under this repository, whether by
+implication, estoppel, or otherwise, except as expressly stated in a separate
+written agreement signed by the copyright holder.
+
+2. STRICT RESTRICTIONS
+Without the prior express written permission of the copyright holder, you may NOT:
+- Copy, clone for redistribution, reproduce, or mirror any part of this software,
+  source code, configuration, or assets.
+- Modify, adapt, translate, or create derivative works based on this software or
+  its assets (including but not limited to 3D models/.glb, avatars, map posters,
+  dice artwork, UI graphics, audio/BGM, and scripts).
+- Distribute, publish, sublicense, rent, lease, sell, or commercially exploit
+  this software, compiled binaries (APK/AAB), or any portion thereof on any
+  platform (including Google Play Store, App Store, or third-party stores).
+- Reverse engineer, decompile, disassemble, extract assets, or attempt to
+  derive source code or backend protocols, except to the limited extent
+  expressly permitted by mandatory applicable law.
+- Use any part of this repository or its assets to train, fine-tune, or evaluate
+  machine learning or AI models.
+
+3. OWNERSHIP
+All right, title, and interest in and to the software, source code, trademarks,
+branding ("3D Ludo"), visual assets, 3D models, and audio remain the exclusive
+property of the copyright holder.
+
+4. THIRD-PARTY COMPONENTS
+This project uses the Godot Engine (MIT License) and third-party libraries whose
+respective open-source licenses apply solely to those unmodified third-party
+components.
+
+5. NO WARRANTY & LIMITATION OF LIABILITY
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE.
+
+For licensing inquiries or written permission, contact the repository owner.
