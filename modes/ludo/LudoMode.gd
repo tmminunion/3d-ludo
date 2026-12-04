@@ -95,6 +95,8 @@ var _human_done_prompted: bool = false # pemain manusia sudah finis & ditawari n
 var _finish_prompt: Control = null
 var _match_ai_teams: Dictionary = {}   # team_idx -> Dictionary akun AI ranked dari RankingClient
 var _last_match_reward: Dictionary = {}
+var _victory_rew_lbl: Label = null
+var _victory_standings_box: VBoxContainer = null
 
 # HUD refs
 var _hud_layer: CanvasLayer = null
@@ -2243,26 +2245,43 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	dim.add_child(cc)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(440, 250)
+	card.custom_minimum_size = Vector2(520, 290)
 	card.add_theme_stylebox_override("panel", _panel_sb(Color(0.04, 0.10, 0.24, 0.97), GOLD if human_won else NEON, 18, 18))
 	cc.add_child(card)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 10)
 	card.add_child(vb)
 
 	vb.add_child(UiTheme.label("👑 KEMENANGAN LUDO 3D!" if human_won else "PERTANDINGAN SELESAI", 26, GOLD if human_won else NEON, 6))
 	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  ★ %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
-	if not _last_match_reward.is_empty():
-		var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
-		var xp_d: int = int(_last_match_reward.get("xp_delta", 0))
-		var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
-		var tier_s: String = String(_last_match_reward.get("tier", ""))
-		var rp_sign: String = "+" if rp_d >= 0 else ""
-		var rank_txt: String = "Rank: %s%d PTS" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if (_is_online_mabar() or _sync.host_left()) else "Rank: hanya dari Mabar")
-		var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
-		vb.add_child(UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2))
+
+	var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
+	var xp_d: int = int(_last_match_reward.get("xp_delta", 0))
+	var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
+	var tier_s: String = String(_last_match_reward.get("tier", ""))
+	var rp_sign: String = "+" if rp_d >= 0 else ""
+	var rank_txt: String = "Rank: %s%d PTS" % [rp_sign, rp_d] if rp_d != 0 else "Rank: menyinkronkan PTS..."
+	var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
+	_victory_rew_lbl = UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2)
+	vb.add_child(_victory_rew_lbl)
+
+	# Tabel ringkas klasemen peserta (Pemain + AI Ludo) & perubahan PTS
+	var st_panel := PanelContainer.new()
+	st_panel.add_theme_stylebox_override("panel", _panel_sb(Color(0.02, 0.06, 0.16, 0.88), Color(NEON.r, NEON.g, NEON.b, 0.45), 12, 10))
+	vb.add_child(st_panel)
+	_victory_standings_box = VBoxContainer.new()
+	_victory_standings_box.add_theme_constant_override("separation", 4)
+	st_panel.add_child(_victory_standings_box)
+	_populate_victory_standings({})
+
+	# Dengarkan balasan server untuk menampilkan perubahan PTS resmi Pemain & AI Ludo
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	if rc != null and rc.has_signal("sync_completed"):
+		var cb := Callable(self, "_on_victory_sync_completed")
+		if not rc.is_connected("sync_completed", cb):
+			rc.connect("sync_completed", cb, CONNECT_ONE_SHOT)
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2277,6 +2296,85 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	var home_b := LobbyKit.hex_btn("LOBI UTAMA", NEON, 16, Vector2(174, 50))
 	home_b.pressed.connect(func(): _request_exit())
 	btn_row.add_child(home_b)
+
+func _populate_victory_standings(server_data: Dictionary) -> void:
+	if _victory_standings_box == null or not is_instance_valid(_victory_standings_box):
+		return
+	for ch in _victory_standings_box.get_children():
+		ch.queue_free()
+
+	var ai_map: Dictionary = {}
+	var ai_arr: Variant = server_data.get("ai_updates", [])
+	if ai_arr is Array:
+		for au in (ai_arr as Array):
+			if au is Dictionary:
+				ai_map[String((au as Dictionary).get("player_id", ""))] = au as Dictionary
+
+	var placements_map: Dictionary = _compute_ludo_placements()
+	var rows: Array = []
+	for ti in _active_teams:
+		var pd: Dictionary = _players.get(ti, {}) as Dictionary
+		var is_me: bool = (int(ti) == _human_team)
+		var ad: Dictionary = _match_ai_teams.get(ti, {}) as Dictionary
+		var pid: String = String(ad.get("player_id", pd.get("player_id", "")))
+		var pl: int = int(placements_map.get(ti, _active_teams.size()))
+		var nm: String = String(pd.get("name", pid))
+		var rp_after: int = -1
+		var rp_delta: int = 0
+		var has_delta: bool = false
+		if is_me:
+			if server_data.has("rank_points"):
+				rp_after = int(server_data.get("rank_points", 0))
+				rp_delta = int(server_data.get("rp_delta", 0))
+				has_delta = true
+			else:
+				rp_after = PlayerProfile.rank_points()
+		elif ai_map.has(pid):
+			var au_d: Dictionary = ai_map[pid] as Dictionary
+			rp_after = int(au_d.get("rp_after", int(ad.get("rank_points", 500))))
+			rp_delta = int(au_d.get("rp_delta", 0))
+			has_delta = true
+		elif ad.has("rank_points"):
+			rp_after = int(ad.get("rank_points", 500))
+		rows.append({"place": pl, "name": nm, "is_me": is_me, "rp_after": rp_after, "rp_delta": rp_delta, "has_delta": has_delta})
+
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["place"]) < int(b["place"]))
+	for r in rows:
+		var pl_i: int = int(r["place"])
+		var tag: String = " ★" if bool(r["is_me"]) else " (AI)"
+		var pts_s: String = ""
+		if int(r["rp_after"]) >= 0:
+			pts_s = "%d PTS" % int(r["rp_after"])
+			if bool(r["has_delta"]):
+				var d_i: int = int(r["rp_delta"])
+				var sg: String = "+" if d_i >= 0 else ""
+				pts_s += " (%s%d)" % [sg, d_i]
+		var col: Color = GOLD if bool(r["is_me"]) else Color(0.84, 0.93, 1.0)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		_victory_standings_box.add_child(hb)
+		var nl := UiTheme.label("#%d  %s%s" % [pl_i, String(r["name"]), tag], 13, col, 2)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(nl)
+		var d_col: Color = Color(0.24, 0.94, 0.56) if (bool(r["has_delta"]) and int(r["rp_delta"]) > 0) else (Color(1.0, 0.54, 0.54) if (bool(r["has_delta"]) and int(r["rp_delta"]) < 0) else Color(0.74, 0.88, 1.0))
+		var rl := UiTheme.label(pts_s, 13, d_col, 2)
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hb.add_child(rl)
+
+func _on_victory_sync_completed(ok: bool, d: Dictionary) -> void:
+	if not ok or not (d is Dictionary) or d.is_empty():
+		return
+	if _victory_rew_lbl != null and is_instance_valid(_victory_rew_lbl):
+		var rp_d: int = int(d.get("rp_delta", _last_match_reward.get("rp_delta", 0)))
+		var xp_d: int = int(d.get("xp_delta", _last_match_reward.get("xp_delta", 0)))
+		var vp_d: int = int(d.get("vp_delta", _last_match_reward.get("vp_delta", 0)))
+		var tier_s: String = String(d.get("tier", _last_match_reward.get("tier", "")))
+		var rp_sign: String = "+" if rp_d >= 0 else ""
+		var rank_txt: String = "Rank: %s%d PTS" % [rp_sign, rp_d] if rp_d != 0 else "Rank: +0 PTS"
+		_victory_rew_lbl.text = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
+		_victory_rew_lbl.add_theme_color_override("font_color", GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56))
+	_populate_victory_standings(d)
 
 func _pump_sync_packets() -> void:
 	for _step in range(4):

@@ -254,12 +254,13 @@ func request_matchmaking_ai(count: int = 3) -> void:
 	if _http_mm == null:
 		return
 	_http_mm.cancel_request()
-	var url: String = "%s/api/match?player_id=%s&count=%d" % [
+	var url: String = "%s/api/match?player_id=%s&count=%d&game=%s" % [
 		base_url,
 		player_id.uri_encode(),
 		clampi(count, 1, 6),
+		GAME_ID,
 	]
-	var err: int = _http_mm.request(url)
+	var err: int = _http_mm.request(url, _auth_headers())
 	if err != OK:
 		matchmaking_ready.emit(false, [])
 
