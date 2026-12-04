@@ -42,9 +42,9 @@ static func major_index_for_rp(rp: int) -> int:
 	return idx
 
 static func major_index_for_tier(tier_s: String) -> int:
-	var names: Array = ["pemula", "perunggu", "perak", "emas", "berlian", "raja ludo"]
+	var names: Array = ["prajurit", "ksatria", "tumenggung", "adipati", "patih", "raja"]
 	var i: int = names.find(tier_s.strip_edges().to_lower())
-	return i if i >= 0 else 1
+	return i if i >= 0 else 0
 
 static func rank_texture(major_idx: int) -> Texture2D:
 	var ci: int = clampi(major_idx, 0, RANK_EMBLEMS.size() - 1)
