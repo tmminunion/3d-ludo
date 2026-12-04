@@ -395,6 +395,19 @@ const CORE_PAWNS: Array = [
 		"is_buddy": false,
 	},
 
+	{
+		"id": "calon_arang",
+		"name": "Calon Arang",
+		"desc": "Pion nenek sihir berambut panjang dan kitab menyala.",
+		"rarity": "LEGEND",
+		"source": "core",
+		"glb_path": "res://assets/pawns/calon_arang.glb",
+		"thumb_path": "res://assets/avatars/av_20.png",
+		"scale": 1.34,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene
