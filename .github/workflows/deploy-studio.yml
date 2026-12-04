@@ -1,0 +1,83 @@
+name: Deploy 3D Ludo Studio to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "web-studio/**"
+      - "assets/pawns/**"
+      - "assets/models/**"
+      - "assets/avatars/**"
+      - "assets/ludo/**"
+      - "modes/ludo/boards/**"
+      - "scripts/PawnCatalog.gd"
+      - "tools/export_studio_manifest.py"
+      - ".github/workflows/deploy-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Rebuild Studio Manifest
+        run: python3 tools/export_studio_manifest.py
+
+      - name: Stage GitHub Pages Site
+        run: |
+          mkdir -p _site/assets _site/modes/ludo
+          touch _site/.nojekyll
+          cp -r web-studio _site/web-studio
+          for d in pawns models avatars ludo; do
+            if [ -d "assets/$d" ]; then
+              cp -r "assets/$d" "_site/assets/$d"
+            fi
+          done
+          if [ -d "modes/ludo/boards" ]; then
+            cp -r modes/ludo/boards _site/modes/ludo/boards
+          fi
+          cat << 'HTML' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+            <meta charset="UTF-8" />
+            <meta http-equiv="refresh" content="0; url=./web-studio/" />
+            <title>3D Ludo Studio</title>
+          </head>
+          <body style="background:#0b111b;color:#f8fafc;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0">
+            <p>Membuka <a href="./web-studio/" style="color:#38bdf8">3D Ludo Studio</a>...</p>
+            <script>location.replace("./web-studio/");</script>
+          </body>
+          </html>
+          HTML
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
