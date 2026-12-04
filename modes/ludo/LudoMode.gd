@@ -39,6 +39,8 @@ var _team_colors: Array = []
 var _safe_stars: Array = []
 var _bonus_on_six: bool = true
 var _bonus_on_capture: bool = true
+var _max_six_chain: int = 3
+var _blockade: bool = false
 var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
@@ -567,9 +569,12 @@ func start_mode(cfg: Dictionary) -> void:
 			_active_teams = [_human_team, (_human_team + 1) % 4, (_human_team + 2) % 4, (_human_team + 3) % 4]
 
 	_board_def = LudoCatalog.load_board(_board_id)
-	# Aturan Ludo Klasik 1:1 The Cup Tip: dadu 6 jalan lagi (hangus bila 3x enam berturut-turut), makan pion lawan jalan lagi
-	_bonus_on_six = true
-	_bonus_on_capture = true
+	# Muat aturan spesifik per papan dari JSON (fallback ke aturan Ludo klasik)
+	var brules: Dictionary = _board_def.get("rules", {}) as Dictionary
+	_bonus_on_six = bool(brules.get("bonus_on_six", true))
+	_bonus_on_capture = bool(brules.get("bonus_on_capture", true))
+	_max_six_chain = int(brules.get("max_six_chain", 3))
+	_blockade = bool(brules.get("blockade", false))
 
 	# Bendera kustom di markas pemain memakai pilihan DLC/Battle Pass, sedangkan markas lawan memakai bendera klasik
 	var team_flag_defs: Dictionary = {}
@@ -1362,9 +1367,9 @@ func _on_roll_finished() -> void:
 
 	if _dice_val == 6:
 		_consec_six += 1
-		if _consec_six >= 3:
+		if _bonus_on_six and _max_six_chain >= 3 and _consec_six >= _max_six_chain:
 			_consec_six = 0
-			_set_chat("%s dapat angka 6 tiga kali berturut-turut — giliran hangus!" % String(pd["name"]))
+			_set_chat("%s dapat angka 6 %dx berturut-turut — giliran hangus!" % [String(pd["name"]), _max_six_chain])
 			_advance_turn()
 			return
 	else:
@@ -1419,16 +1424,41 @@ func _on_roll_finished() -> void:
 				_dice_val_lbl.text = "MENUNGGU %s..." % String(pd["name"]).to_upper()
 	_refresh_hud()
 
+func _has_enemy_blockade(team_idx: int, g_idx: int) -> bool:
+	if not _blockade or _safe_stars.has(g_idx):
+		return false
+	for other_t in _active_teams:
+		if int(other_t) == team_idx:
+			continue
+		var same_cnt: int = 0
+		for pw in (_pawns.get(other_t, []) as Array):
+			var ost: int = int((pw as Dictionary)["steps"])
+			if ost >= 0 and ost <= 50:
+				var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[int(other_t)]) + ost) % 52
+				if og == g_idx:
+					same_cnt += 1
+					if same_cnt >= 2:
+						return true
+	return false
+
 func _get_movable_pawns(team_idx: int, roll: int) -> Array:
 	var out: Array = []
 	var plist: Array = _pawns.get(team_idx, [])
 	for pi in range(plist.size()):
 		var st: int = int((plist[pi] as Dictionary)["steps"])
+		var dst: int = -99
 		if st == -1:
 			if roll == 6:
-				out.append(pi)
+				dst = 0
 		elif st < 56 and st + roll <= 56:
-			out.append(pi)
+			dst = st + roll
+		if dst == -99:
+			continue
+		if dst >= 0 and dst <= 50:
+			var dst_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + dst) % 52
+			if _has_enemy_blockade(team_idx, dst_g):
+				continue
+		out.append(pi)
 	return out
 
 func _enemy_capture_info(team_idx: int, g_idx: int) -> Dictionary:
@@ -1793,7 +1823,7 @@ func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
 
 func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int) -> void:
 	var pd: Dictionary = _players[team_idx] as Dictionary
-	var bonus_turn: bool = (_bonus_on_six and roll == 6)
+	var bonus_turn: bool = (_bonus_on_six and roll == 6 and (_max_six_chain <= 0 or _consec_six < _max_six_chain))
 
 	# Cek makan pion lawan di petak keliling non-bintang
 	if final_st >= 0 and final_st <= 50:
@@ -1825,7 +1855,8 @@ func _after_move_landed(team_idx: int, _pawn_idx: int, final_st: int, roll: int)
 							_play_sfx("ludo_kill", 2.0)
 							if _bonus_on_capture:
 								bonus_turn = true
-							_set_chat("💥 %s memakan pion %s! (+10 ★ & bonus lempar!)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"])])
+							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
+							_set_chat("💥 %s memakan pion %s! (+10 ★%s)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"]), cap_suffix])
 
 	# Cek pion masuk Mahkota Emas Tengah
 	if final_st >= 56:
@@ -2229,7 +2260,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 		var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
 		var tier_s: String = String(_last_match_reward.get("tier", ""))
 		var rp_sign: String = "+" if rp_d >= 0 else ""
-		var rank_txt: String = "Rank: %s%d RP" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if (_is_online_mabar() or _sync.host_left()) else "Rank: hanya dari Mabar")
+		var rank_txt: String = "Rank: %s%d PTS" % [rp_sign, rp_d] if rp_d != 0 else ("Rank: menunggu hasil room" if (_is_online_mabar() or _sync.host_left()) else "Rank: hanya dari Mabar")
 		var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
 		vb.add_child(UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2))
 

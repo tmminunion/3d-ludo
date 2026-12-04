@@ -2,7 +2,7 @@ extends Control
 # LudoMainLobby.gd — Lobi Utama 3D Ludo bergaya 1:1 The Cup Tip (Futuristik Esports Cyberpunk Neon).
 # Header Kiri: Profile Chip (Avatar + Frame + Nama + Pill Warna + Lv/Rank + XP Bar) + CyberNavBtn (MISI, RANK, SHOP).
 # Header Tengah: WingedLogoArt (sayap emas + mahkota) "3D LUDO" + HexBanner "PILIH MAP LUDO".
-# Header Kanan: GearButton (Pengaturan/Akun) + RankButton (Leaderboard) + Pill VP & RP.
+# Header Kanan: GearButton (Pengaturan/Akun) + RankButton (Leaderboard) + Pill VP & PTS.
 # Tengah: Carousel Kartu Map Chamfered Neon (310x408) + CyberArrowBtn (kiri/kanan) + HexBulletButton (MAIN ▶).
 # Bawah: Bottom Cyber Dock (///// · Dot Indikator · Tagline).
 
@@ -862,7 +862,7 @@ func refresh_profile_badge() -> void:
 	if _coin_lbl != null:
 		_coin_lbl.text = "VP " + PlayerWallet.fmt(PlayerProfile.vp_total())
 	if _rp_lbl != null:
-		_rp_lbl.text = "RP " + PlayerWallet.fmt(PlayerProfile.rank_points())
+		_rp_lbl.text = "PTS " + PlayerWallet.fmt(PlayerProfile.rank_points())
 	if _prof_xp_fill != null:
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		var frac: float = 0.55
@@ -898,7 +898,7 @@ func _currency_pill(kind: String, amount: int) -> Control:
 	var ico := CurrencyIcon.new(kind)
 	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(ico)
-	var prefix_txt: String = "VP " if kind == "coin" else "RP "
+	var prefix_txt: String = "VP " if kind == "coin" else "PTS "
 	var lbl := UiTheme.label(prefix_txt + PlayerWallet.fmt(amount), 15, Color(1, 1, 1), 4)
 	lbl.custom_minimum_size = Vector2(72, 0)
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -960,7 +960,7 @@ func _build_ui() -> void:
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(root)
 
-	# 1. HEADER BAR (Profil Kiri + MISI/RANK/SHOP · Logo 3D LUDO Bersayap Tengah · Gear/Rank/VP/RP Kanan)
+	# 1. HEADER BAR (Profil Kiri + MISI/RANK/SHOP · Logo 3D LUDO Bersayap Tengah · Gear/Rank/VP/PTS Kanan)
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
 	header.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1097,7 +1097,7 @@ func _build_ui() -> void:
 	sec_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ribbon.add_child(sec_lbl)
 
-	# Kanan: GearButton + RankButton + Pill VP & RP
+	# Kanan: GearButton + RankButton + Pill VP & PTS
 	var right_pills := HBoxContainer.new()
 	right_pills.add_theme_constant_override("separation", 6)
 	right_pills.alignment = BoxContainer.ALIGNMENT_END

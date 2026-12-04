@@ -605,8 +605,8 @@ func get_lock_info(pkg_id: String) -> Dictionary:
 		return {
 			"unlocked": false,
 			"unlock_type": "rank",
-			"badge": "🔒 %d RP" % req_rp,
-			"hint": "Capai %d RP di Rank untuk membuka hadiah DLC ini (sekarang %d RP)" % [req_rp, cur_rp],
+			"badge": "🔒 %d PTS" % req_rp,
+			"hint": "Capai %d PTS di Rank untuk membuka hadiah DLC ini (sekarang %d PTS)" % [req_rp, cur_rp],
 			"cost_vp": 0,
 			"can_buy": false,
 		}
