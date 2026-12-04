@@ -11,6 +11,7 @@ signal session_expired
 
 const SAVE_PATH: String = "user://google_auth.json"
 const PLUGIN_NAME: String = "CupTipGoogleSignIn"
+const GAME_ID: String = "ludo3d"
 
 var auth_mode: String = ""       # "" (belum pilih), "guest" (tamu), "google" (tertaut Google)
 var token: String = ""
@@ -52,7 +53,7 @@ func _ready() -> void:
 		_probe.accept_gzip = false
 		add_child(_probe)
 		_probe.request_completed.connect(_on_probe_done)
-		_probe.request(_base_url() + "/api/auth")
+		_probe.request(_base_url() + "/api/auth?game=" + GAME_ID)
 
 	# Validasi / perpanjang sesi Google diam-diam di latar belakang (tetap aman saat offline)
 	if is_linked():
@@ -61,7 +62,7 @@ func _ready() -> void:
 func retry_probe() -> void:
 	if _plugin != null and not _login_ready and _probe != null:
 		if _probe.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
-			_probe.request(_base_url() + "/api/auth")
+			_probe.request(_base_url() + "/api/auth?game=" + GAME_ID)
 
 func plugin_available() -> bool:
 	return _plugin != null
@@ -177,7 +178,7 @@ func sign_in() -> void:
 	_stage = "config"
 	state_changed.emit()
 	# Web Client ID diambil dari server (tidak ditanam di APK), sekaligus memastikan login memang aktif di server.
-	var err: int = _http.request(_base_url() + "/api/auth")
+	var err: int = _http.request(_base_url() + "/api/auth?game=" + GAME_ID)
 	if err != OK:
 		_finish(false, "Tidak bisa menghubungi server.")
 
@@ -220,6 +221,7 @@ func _on_id_token(id_token: String) -> void:
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	var err: int = _http.request(_base_url() + "/api/auth", headers, HTTPClient.METHOD_POST, JSON.stringify({
 		"action": "google",
+		"game_id": GAME_ID,
 		"id_token": id_token,
 		"guest_player_id": guest_pid,
 	}))
