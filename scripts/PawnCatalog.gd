@@ -408,6 +408,43 @@ const CORE_PAWNS: Array = [
 		"is_buddy": false,
 	},
 
+	{
+		"id": "galon",
+		"name": "Galon",
+		"desc": "Pion galon air bertutup neon dan pegangan samping.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/galon.glb",
+		"thumb_path": "res://assets/avatars/av_17.png",
+		"scale": 1.41,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "teh_poci",
+		"name": "Teh Poci",
+		"desc": "Poci tanah liat bercerat, tutup, dan uap.",
+		"rarity": "RARE",
+		"source": "core",
+		"glb_path": "res://assets/pawns/teh_poci.glb",
+		"thumb_path": "res://assets/avatars/av_18.png",
+		"scale": 1.53,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+	{
+		"id": "black_peach",
+		"name": "Black Peach",
+		"desc": "Persik hitam berdaun dan belahan di tengah.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/black_peach.glb",
+		"thumb_path": "res://assets/avatars/av_23.png",
+		"scale": 1.51,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene
