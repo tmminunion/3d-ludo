@@ -1071,7 +1071,7 @@ func fetch_missions() -> void:
 		missions_loaded.emit(false, daily_missions, day_key_wib)
 		return
 	_http_missions.cancel_request()
-	var m_url: String = "%s/api/missions?player_id=%s" % [base_url, player_id.uri_encode()]
+	var m_url: String = "%s/api/missions?player_id=%s&game=%s" % [base_url, player_id.uri_encode(), GAME_ID]
 	var err: int = _http_missions.request(m_url, _auth_headers())
 	if err != OK:
 		_sync_missions_done = true
