@@ -1419,7 +1419,7 @@ func _on_roll_finished() -> void:
 					_execute_move(cur_t, chosen, _dice_val)
 			)
 		else:
-			_set_chat("%s (AI) sedang memilih pion..." % String(pd["name"]))
+			_set_chat("%s sedang memilih pion..." % String(pd["name"]))
 	else:
 		if _movable_pawns.size() == 1:
 			_execute_move(cur_t, int(_movable_pawns[0]), _dice_val)
@@ -2362,7 +2362,7 @@ func _populate_victory_standings(server_data: Dictionary) -> void:
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["place"]) < int(b["place"]))
 	for r in rows:
 		var pl_i: int = int(r["place"])
-		var tag: String = " ★" if bool(r["is_me"]) else " (AI)"
+		var tag: String = " ★" if bool(r["is_me"]) else ""
 		var pts_s: String = ""
 		if int(r["rp_after"]) >= 0:
 			pts_s = "%d PTS" % int(r["rp_after"])

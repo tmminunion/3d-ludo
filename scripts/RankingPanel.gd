@@ -574,6 +574,7 @@ class HexOuterFrame extends PanelContainer:
 	func _init() -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
 		var emp := StyleBoxEmpty.new()
 		emp.content_margin_left = 14
 		emp.content_margin_right = 14
@@ -715,6 +716,7 @@ class CyberRowFrame extends PanelContainer:
 		glow_strong = strong
 		custom_minimum_size = Vector2(0, min_h)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var emp := StyleBoxEmpty.new()
 		emp.content_margin_left = 12
 		emp.content_margin_right = 12
@@ -745,6 +747,7 @@ class StatCapsule extends PanelContainer:
 	func _init(col: Color, pad_x: int = 12) -> void:
 		accent = col
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var emp := StyleBoxEmpty.new()
 		emp.content_margin_left = pad_x
 		emp.content_margin_right = pad_x
@@ -884,10 +887,15 @@ func _build_ui() -> void:
 	var sc := ScrollContainer.new()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.scroll_deadzone = 12
+	sc.mouse_filter = Control.MOUSE_FILTER_PASS
 	list_card.add_child(sc)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.mouse_filter = Control.MOUSE_FILTER_PASS
 	_list_box.add_theme_constant_override("separation", 8)
 	sc.add_child(_list_box)
 
@@ -1006,103 +1014,152 @@ func _render_active_tab() -> void:
 	else:
 		_render_history()
 
+func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_override: String = "") -> void:
+	var row_pid: String = String(d.get("player_id", "")).strip_edges()
+	var nm: String = String(d.get("nickname", row_pid if row_pid != "" else "Player"))
+	var tr: String = String(d.get("tier", "Pemula"))
+	var rp: int = int(d.get("rank_points", 100))
+	var w: int = int(d.get("wins", 0))
+	var m_cnt: int = int(d.get("matches_played", 0))
+	var xp: int = int(d.get("total_xp", 0))
+	var m_idx: int = CyberPageKit.major_index_for_rp(rp)
+
+	var row_col: Color = GOLD if (rank_num == 1 or is_me) else (SILVER if rank_num == 2 else (BRONZE if rank_num == 3 else NEON))
+	var card := CyberRowFrame.new(row_col, (rank_num > 0 and rank_num <= 3) or is_me, 66.0)
+	_list_box.add_child(card)
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 12)
+	card.add_child(hb)
+
+	# 1. Medali Peringkat Heksagon
+	if badge_override != "":
+		hb.add_child(HexRankBadge.new(0, badge_override, GOLD if is_me else row_col))
+	else:
+		hb.add_child(HexRankBadge.new(rank_num, "", GOLD if is_me else Color(0, 0, 0, 0)))
+
+	# 2. Avatar Bingkai Neon
+	var av_id: String = String(d.get("avatar_id", "av_01"))
+	var fr_id: String = String(d.get("frame_id", "cyan"))
+	var av_ring := PanelContainer.new()
+	av_ring.custom_minimum_size = Vector2(44, 44)
+	av_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	av_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var av_sb := StyleBoxFlat.new()
+	av_sb.bg_color = Color(0.05, 0.10, 0.22)
+	av_sb.set_corner_radius_all(22)
+	av_sb.border_color = AvatarCatalog.frame_color(fr_id)
+	av_sb.set_border_width_all(2)
+	av_ring.add_theme_stylebox_override("panel", av_sb)
+	hb.add_child(av_ring)
+	var av_tex := TextureRect.new()
+	av_tex.texture = AvatarCatalog.load_avatar(av_id)
+	av_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	av_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	av_ring.add_child(av_tex)
+
+	# 3. Emblem Rank PNG
+	var emb_ico := TextureRect.new()
+	emb_ico.texture = CyberPageKit.rank_texture(m_idx)
+	emb_ico.custom_minimum_size = Vector2(40, 40)
+	emb_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	emb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(emb_ico)
+
+	# 4. Nama & Tier
+	var nv := VBoxContainer.new()
+	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nv.alignment = BoxContainer.ALIGNMENT_CENTER
+	nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.add_theme_constant_override("separation", 1)
+	hb.add_child(nv)
+
+	var nm_display: String = ("%s  ★ KAMU" % nm) if is_me else nm
+	var nm_col: Color = GOLD if is_me else Color(0.98, 0.99, 1.0)
+	var name_l := UiTheme.label(nm_display, 16, nm_col, 4)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.add_child(name_l)
+
+	var role_txt: String = "  ·  AKUN KAMU" if is_me else ""
+	var tier_l := UiTheme.label("%s  ·  %d★%s" % [tr, m_idx + 1, role_txt], 12, row_col.lightened(0.20), 2)
+	tier_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tier_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nv.add_child(tier_l)
+
+	# 5. Pil Statistik Kanan
+	var cap := StatCapsule.new(row_col, 12)
+	hb.add_child(cap)
+	var sv := VBoxContainer.new()
+	sv.alignment = BoxContainer.ALIGNMENT_CENTER
+	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.add_theme_constant_override("separation", 0)
+	cap.add_child(sv)
+
+	var rp_l := UiTheme.label("%d PTS" % rp, 14, GOLD, 3)
+	LobbyKit.slant(rp_l)
+	rp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.add_child(rp_l)
+	var rchg: int = int(d.get("rank_change", 0))
+	var chg_txt: String = ("  ·  ▲+%d" % rchg) if rchg > 0 else (("  ·  ▼%d" % absi(rchg)) if rchg < 0 else "")
+	var sub_col: Color = EMERALD if rchg > 0 else (CRIMSON.lightened(0.15) if rchg < 0 else Color(0.72, 0.92, 1.0))
+	var sub_l := UiTheme.label("%dW/%dM · %d XP%s" % [w, m_cnt, xp, chg_txt], 11, sub_col, 2)
+	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sv.add_child(sub_l)
+
 func _render_leaderboard() -> void:
-	if _last_lb_rows.is_empty():
-		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, Color(0.65, 0.76, 0.92), 3)
-		_list_box.add_child(empty_l)
-		return
 	var rc_me: Node = get_node_or_null("/root/RankingClient")
 	var my_pid: String = String(rc_me.player_id) if (rc_me != null and "player_id" in rc_me) else ""
-	for i in range(_last_lb_rows.size()):
-		var r: Variant = _last_lb_rows[i]
-		if not (r is Dictionary):
-			continue
-		var d: Dictionary = r as Dictionary
-		var rank_num: int = int(d.get("rank", i + 1))
-		var row_pid: String = String(d.get("player_id", "")).strip_edges()
-		var is_ai: bool = bool(d.get("is_ai", false)) or row_pid.begins_with("ai-bot-")
-		var is_me: bool = (my_pid != "" and row_pid == my_pid)
-		var nm: String = String(d.get("nickname", row_pid if row_pid != "" else "Player"))
-		var tr: String = String(d.get("tier", "Pemula"))
-		var rp: int = int(d.get("rank_points", 100))
-		var w: int = int(d.get("wins", 0))
-		var m_cnt: int = int(d.get("matches_played", 0))
-		var xp: int = int(d.get("total_xp", 0))
-		var m_idx: int = CyberPageKit.major_index_for_rp(rp)
+	var me_found: bool = false
 
-		var row_col: Color = GOLD if (rank_num == 1 or is_me) else (SILVER if rank_num == 2 else (BRONZE if rank_num == 3 else (PURPLE if is_ai else NEON)))
-		var card := CyberRowFrame.new(row_col, rank_num <= 3 or is_me, 66.0)
-		_list_box.add_child(card)
+	if _last_lb_rows.is_empty():
+		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, Color(0.65, 0.76, 0.92), 3)
+		empty_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_list_box.add_child(empty_l)
+	else:
+		for i in range(_last_lb_rows.size()):
+			var r: Variant = _last_lb_rows[i]
+			if not (r is Dictionary):
+				continue
+			var d: Dictionary = r as Dictionary
+			var rank_num: int = int(d.get("rank", i + 1))
+			var row_pid: String = String(d.get("player_id", "")).strip_edges()
+			var is_me: bool = (my_pid != "" and row_pid == my_pid)
+			if is_me:
+				me_found = true
+			_add_leaderboard_row(d, rank_num, is_me)
 
-		var hb := HBoxContainer.new()
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 12)
-		card.add_child(hb)
-
-		# 1. Medali Peringkat Heksagon
-		hb.add_child(HexRankBadge.new(rank_num))
-
-		# 2. Avatar Bingkai Neon
-		var av_id: String = String(d.get("avatar_id", "av_01"))
-		var fr_id: String = String(d.get("frame_id", "cyan"))
-		var av_ring := PanelContainer.new()
-		av_ring.custom_minimum_size = Vector2(44, 44)
-		av_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-		var av_sb := StyleBoxFlat.new()
-		av_sb.bg_color = Color(0.05, 0.10, 0.22)
-		av_sb.set_corner_radius_all(22)
-		av_sb.border_color = AvatarCatalog.frame_color(fr_id)
-		av_sb.set_border_width_all(2)
-		av_ring.add_theme_stylebox_override("panel", av_sb)
-		hb.add_child(av_ring)
-		var av_tex := TextureRect.new()
-		av_tex.texture = AvatarCatalog.load_avatar(av_id)
-		av_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		av_ring.add_child(av_tex)
-
-		# 3. Emblem Rank PNG
-		var emb_ico := TextureRect.new()
-		emb_ico.texture = CyberPageKit.rank_texture(m_idx)
-		emb_ico.custom_minimum_size = Vector2(40, 40)
-		emb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		emb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		hb.add_child(emb_ico)
-
-		# 4. Nama & Tier
-		var nv := VBoxContainer.new()
-		nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nv.alignment = BoxContainer.ALIGNMENT_CENTER
-		nv.add_theme_constant_override("separation", 1)
-		hb.add_child(nv)
-
-		var nm_display: String = ("%s  ★ KAMU" % nm) if is_me else nm
-		var nm_col: Color = GOLD if is_me else Color(0.98, 0.99, 1.0)
-		var name_l := UiTheme.label(nm_display, 16, nm_col, 4)
-		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		nv.add_child(name_l)
-
-		var role_txt: String = "  ·  BOT RANKED" if is_ai else ("  ·  AKUN KAMU" if is_me else "")
-		var tier_l := UiTheme.label("%s  ·  %d★%s" % [tr, m_idx + 1, role_txt], 12, row_col.lightened(0.20), 2)
-		tier_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		nv.add_child(tier_l)
-
-		# 5. Pil Statistik Kanan
-		var cap := StatCapsule.new(row_col, 12)
-		hb.add_child(cap)
-		var sv := VBoxContainer.new()
-		sv.alignment = BoxContainer.ALIGNMENT_CENTER
-		sv.add_theme_constant_override("separation", 0)
-		cap.add_child(sv)
-
-		var rp_l := UiTheme.label("%d PTS" % rp, 14, GOLD, 3)
-		LobbyKit.slant(rp_l)
-		sv.add_child(rp_l)
-		var rchg: int = int(d.get("rank_change", 0))
-		var chg_txt: String = ("  ·  ▲+%d" % rchg) if rchg > 0 else (("  ·  ▼%d" % absi(rchg)) if rchg < 0 else "")
-		var sub_col: Color = EMERALD if rchg > 0 else (CRIMSON.lightened(0.15) if rchg < 0 else Color(0.72, 0.92, 1.0))
-		sv.add_child(UiTheme.label("%dW/%dM · %d XP%s" % [w, m_cnt, xp, chg_txt], 11, sub_col, 2))
+	# Jika peringkat pemain sendiri belum tampil di daftar atas (mis. Unranked atau di bawah batas tampil), tampilkan di paling bawah
+	if not me_found and rc_me != null:
+		if not _last_lb_rows.is_empty():
+			var div_l := UiTheme.label("· · ·  POSISI KAMU  · · ·", 11, GOLD.lightened(0.15), 2)
+			div_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			div_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_list_box.add_child(div_l)
+		var my_nm: String = String(rc_me.nickname).strip_edges() if ("nickname" in rc_me) else ""
+		if my_nm == "":
+			my_nm = PlayerProfile.player_name()
+		var my_tier: String = String(rc_me.tier) if ("tier" in rc_me) else "Unranked"
+		var my_row: Dictionary = {
+			"player_id": my_pid,
+			"nickname": my_nm,
+			"avatar_id": String(rc_me.avatar_id) if ("avatar_id" in rc_me) else PlayerProfile.avatar_id(),
+			"frame_id": String(rc_me.frame_id) if ("frame_id" in rc_me) else PlayerProfile.frame_id(),
+			"rank_points": int(rc_me.rank_points) if ("rank_points" in rc_me) else 0,
+			"tier": my_tier,
+			"wins": int(rc_me.local_wins) if ("local_wins" in rc_me) else 0,
+			"matches_played": int(rc_me.local_matches) if ("local_matches" in rc_me) else 0,
+			"total_xp": int(rc_me.local_xp) if ("local_xp" in rc_me) else 0,
+			"rank_change": 0,
+		}
+		var is_unranked: bool = (my_tier.to_lower() == "unranked")
+		var fallback_rank: int = _last_lb_rows.size() + 1
+		_add_leaderboard_row(my_row, 0 if is_unranked else fallback_rank, true, "--" if is_unranked else ("#%d" % fallback_rank))
 
 func _render_missions() -> void:
 	if _last_missions.is_empty():
