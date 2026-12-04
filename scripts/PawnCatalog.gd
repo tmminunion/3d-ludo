@@ -382,6 +382,19 @@ const CORE_PAWNS: Array = [
 		"is_buddy": false,
 	},
 
+	{
+		"id": "mak_lampir",
+		"name": "Mak Lampir",
+		"desc": "Pion nenek sihir berambut putih, tongkat hijau, dan lesung.",
+		"rarity": "LEGEND",
+		"source": "core",
+		"glb_path": "res://assets/pawns/mak_lampir.glb",
+		"thumb_path": "res://assets/avatars/av_19.png",
+		"scale": 1.06,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
+
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene
