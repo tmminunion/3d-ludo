@@ -324,9 +324,10 @@ func pick_match_ai_opponents(count: int = 3) -> Array:
 		if not (acc is Dictionary):
 			continue
 		var d: Dictionary = (acc as Dictionary).duplicate(true)
-		var rp_diff: float = float(absi(int(d.get("rank_points", 100)) - rank_points)) * 0.45
-		var jitter: float = float(randi_range(0, 450))
-		scored.append({"score": rp_diff + jitter, "acc": d})
+		# Utamakan AI berpoin rendah dengan acak ringan (0..180) agar lawan tetap variatif
+		var ai_rp: float = float(int(d.get("rank_points", 100)))
+		var jitter: float = float(randi_range(0, 180))
+		scored.append({"score": ai_rp + jitter, "acc": d})
 	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["score"]) < float(b["score"])
 	)
