@@ -83,16 +83,16 @@ jobs:
               if mt:
                   max_tag_code = max(max_tag_code, int(mt.group(1)))
 
+          next_code = max(cur_code, max_tag_code) + 1
           bump = os.environ.get("BUMP_KIND", "patch").strip()
           if bump == "major":
-              maj, min_, pat = maj + 1, 0, 0
+              maj, min_, pat = maj + 1, 0, next_code
           elif bump == "minor":
-              min_, pat = min_ + 1, 0
+              min_, pat = min_ + 1, next_code
           else:
-              pat += 1
+              pat = next_code
 
           next_ver = f"{maj}.{min_}.{pat}"
-          next_code = max(cur_code, max_tag_code) + 1
           rel_tag = f"play-v{next_ver}+{next_code}"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:

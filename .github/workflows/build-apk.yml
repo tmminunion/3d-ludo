@@ -96,7 +96,7 @@ jobs:
             fi
             VER_CODE=$(( BASE_CODE + 1 ))
             IFS='.' read -r MAJ MIN PAT <<< "$CUR_NAME"
-            PAT=$(( ${PAT:-0} + 1 ))
+            PAT="$VER_CODE"
             VER_NAME="${MAJ:-1}.${MIN:-0}.${PAT}"
             REL_TAG="play-v${VER_NAME}+${VER_CODE}"
           fi
