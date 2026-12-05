@@ -7,13 +7,9 @@ const DLC_DIR: String = "user://dlc/ludo"
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const Loc = preload("res://scripts/Loc.gd")
 
-# 3 map starter terbuka gratis; 4 map lanjutan memakai sistem Hybrid (gratis di level target ATAU buka cepat pakai VP)
-const BUILTIN_UNLOCK_RULES: Dictionary = {
-	"rumah_adat": {"min_level": 3, "cost_vp": 300},
-	"candi_nusantara": {"min_level": 5, "cost_vp": 600},
-	"royal_gold": {"min_level": 8, "cost_vp": 1200},
-	"neon_nexus": {"min_level": 12, "cost_vp": 2000},
-}
+# Default semua map bawaan Lobby Utama terbuka gratis.
+# Status kunci/buka per map dapat diatur secara live dari Admin Panel (paket config `board_<id>` atau `ludo` `<id>` di server DLC).
+const BUILTIN_UNLOCK_RULES: Dictionary = {}
 
 const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "candi_nusantara", "royal_gold", "neon_nexus"]
 const DEFAULT_BOARD_ID: String = "candy_lollipop"
@@ -386,16 +382,27 @@ static func get_thumb_texture(board_id: String) -> Texture2D:
 static func get_lock_info(board_id: String) -> Dictionary:
 	var bid: String = board_id.strip_edges().to_lower()
 	if not is_dlc_board(bid):
+		if PlayerProfile.is_board_unlocked(bid):
+			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""}
+		var rc: Node = _get_singleton("RankingClient")
+		if rc != null and rc.has_method("is_cosmetic_owned") and (bool(rc.call("is_cosmetic_owned", "board_" + bid)) or bool(rc.call("is_cosmetic_owned", "dlc_board_" + bid))):
+			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""}
+		# Cek override kunci/buka dari Admin Panel (server DLC: `board_<id>` atau `<id>`)
+		var dlc_ov: Node = _get_singleton("DlcManager")
+		if dlc_ov != null and dlc_ov.has_method("get_package") and dlc_ov.has_method("get_lock_info"):
+			for cand_id in ["board_" + bid, bid]:
+				var ov_pkg: Dictionary = dlc_ov.call("get_package", cand_id) as Dictionary
+				if not ov_pkg.is_empty():
+					var ov_info: Dictionary = (dlc_ov.call("get_lock_info", cand_id) as Dictionary).duplicate()
+					ov_info["buy_id"] = "dlc_" + cand_id
+					return ov_info
 		if not BUILTIN_UNLOCK_RULES.has(bid):
 			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""}
 		var rule: Dictionary = BUILTIN_UNLOCK_RULES[bid] as Dictionary
 		var req_lv: int = int(rule.get("min_level", 1))
 		var cost_vp: int = int(rule.get("cost_vp", 0))
 		var cur_lv: int = PlayerProfile.level()
-		if cur_lv >= req_lv or PlayerProfile.is_board_unlocked(bid):
-			return {"unlocked": true, "unlock_type": "hybrid", "badge": "", "hint": "", "min_level": req_lv, "cost_vp": 0, "can_buy": false, "buy_id": ""}
-		var rc: Node = _get_singleton("RankingClient")
-		if rc != null and rc.has_method("is_cosmetic_owned") and bool(rc.call("is_cosmetic_owned", "board_" + bid)):
+		if cur_lv >= req_lv:
 			return {"unlocked": true, "unlock_type": "hybrid", "badge": "", "hint": "", "min_level": req_lv, "cost_vp": 0, "can_buy": false, "buy_id": ""}
 		return {
 			"unlocked": false,
