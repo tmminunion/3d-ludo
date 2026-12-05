@@ -769,6 +769,63 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					nm4.emission_energy_multiplier = 0.35
 					mi.set_surface_override_material(si, nm4)
 					found_team_slot = true
+
+	# Fallback cerdas untuk GLB tanpa nama material (mis. 11 chibi_*.glb atau ekspor Blender kustom):
+	# warnai permukaan kostum kromatik sesuai warna tim, sambil menjaga mata/kulit/emas/putih alami.
+	if not found_team_slot:
+		var meshes: Array = []
+		var q2: Array = [root_node]
+		while not q2.is_empty():
+			var cur2: Node = q2.pop_back() as Node
+			for ch2 in cur2.get_children():
+				q2.append(ch2)
+			if cur2 is MeshInstance3D and (cur2 as MeshInstance3D).mesh != null:
+				meshes.append(cur2)
+		for mi2_v in meshes:
+			var mi2 := mi2_v as MeshInstance3D
+			for si2 in range(mi2.mesh.get_surface_count()):
+				var mat2: Material = mi2.get_active_material(si2)
+				if not (mat2 is StandardMaterial3D):
+					continue
+				var sm := mat2 as StandardMaterial3D
+				var c: Color = sm.albedo_color
+				var h: float = c.h
+				var s: float = c.s
+				var v: float = c.v
+				# Lewati mata gelap, putih mutiara/mata, kulit wajah, dan emas metalik
+				if v < 0.20:
+					continue
+				if s < 0.14 and v > 0.72:
+					continue
+				if h >= 0.02 and h <= 0.11 and s >= 0.14 and s <= 0.56 and v > 0.60:
+					continue
+				if sm.metallic > 0.50 and h >= 0.07 and h <= 0.17 and s > 0.35:
+					continue
+				if s >= 0.18:
+					var nmf := sm.duplicate() as StandardMaterial3D
+					if sm.emission_enabled and sm.emission_energy_multiplier > 0.25:
+						nmf.albedo_color = pawn_gcol
+						nmf.emission = pawn_gcol
+					elif v < 0.48:
+						nmf.albedo_color = pawn_pcol
+					else:
+						nmf.albedo_color = pawn_tcol
+					mi2.set_surface_override_material(si2, nmf)
+					found_team_slot = true
+		# Jika model benar-benar monokrom (tanpa warna kromatik), warnai bagian abu-abu sedang
+		if not found_team_slot:
+			for mi3_v in meshes:
+				var mi3 := mi3_v as MeshInstance3D
+				for si3 in range(mi3.mesh.get_surface_count()):
+					var mat3: Material = mi3.get_active_material(si3)
+					if not (mat3 is StandardMaterial3D):
+						continue
+					var sm3 := mat3 as StandardMaterial3D
+					if sm3.albedo_color.v >= 0.26 and sm3.albedo_color.v <= 0.72:
+						var nmg := sm3.duplicate() as StandardMaterial3D
+						nmg.albedo_color = pawn_tcol
+						mi3.set_surface_override_material(si3, nmg)
+						found_team_slot = true
 	return found_team_slot
 
 # Pion DLC ukurannya beragam (dibuat generator berbeda), jadi diskalakan otomatis agar seukuran pion core:
