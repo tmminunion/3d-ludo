@@ -33,9 +33,6 @@ var _count_btns: Dictionary = {}
 var _format_btns: Dictionary = {}
 var _board_ids: Array = []
 var _pawn_list: Array = []
-var _pawn_scroll: ScrollContainer = null
-var _pawn_row: HBoxContainer = null
-var _pawn_btns: Dictionary = {}
 var _pawn_idx_lbl: Label = null
 var _dice_grid: GridContainer = null
 var _dice_btns: Dictionary = {}
@@ -227,9 +224,10 @@ func _build_sub_menu_view() -> Control:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 16)
 
-	# --- KOLOM KIRI: Preview 3D Karakter GLB + Pilih GLB + Pilih Warna ---
+	# --- KOLOM KIRI: Preview 3D Karakter GLB (1 panggung utama lega) + Pilih Warna ---
 	_rarity_pill = LobbyKit.pill("COMMON", ACCENT, Color(1, 1, 1))
-	var left := LobbyKit.hud_panel("KARAKTER & PION 3D", ACCENT, [_rarity_pill])
+	_pawn_idx_lbl = UiTheme.label("1 / 6", 12, GOLD, 2)
+	var left := LobbyKit.hud_panel("KARAKTER & PION 3D", ACCENT, [_pawn_idx_lbl, _rarity_pill])
 	left.size_flags_stretch_ratio = 1.0
 	body.add_child(left)
 	_team_title = left.title_label
@@ -243,18 +241,18 @@ func _build_sub_menu_view() -> Control:
 	stage_row.add_theme_constant_override("separation", 8)
 	lcol.add_child(stage_row)
 
-	var prev_p := LobbyKit.nav_btn("◀", Vector2(38, 56))
+	var prev_p := LobbyKit.nav_btn("◀", Vector2(44, 68))
 	prev_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	prev_p.pressed.connect(func(): _pick_pawn_step(-1))
 	stage_row.add_child(prev_p)
 
 	_stage_frame = LobbyKit.HexMediaFrame.new(Color(0.14, 0.84, 1.0, 0.95), 22.0, 2.5, 0.45)
-	_stage_frame.custom_minimum_size = Vector2(0, 175)
+	_stage_frame.custom_minimum_size = Vector2(0, 240)
 	stage_row.add_child(_stage_frame)
 
 	_build_3d_stage_inside(_stage_frame.content)
 
-	var next_p := LobbyKit.nav_btn("▶", Vector2(38, 56))
+	var next_p := LobbyKit.nav_btn("▶", Vector2(44, 68))
 	next_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	next_p.pressed.connect(func(): _pick_pawn_step(1))
 	stage_row.add_child(next_p)
@@ -269,67 +267,6 @@ func _build_sub_menu_view() -> Control:
 	_stage_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stage_pill.clip_text = true
 	pill_mc.add_child(_stage_pill)
-
-	# Pilihan Karakter 3D (.glb)
-	var pawn_box := PanelContainer.new()
-	pawn_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pawn_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.09, 0.22, 0.90), 14, Color(0.20, 0.80, 1.0, 0.50), 2, 0.18, 8))
-	lcol.add_child(pawn_box)
-
-	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 6)
-	pawn_box.add_child(pv)
-
-	var phdr := HBoxContainer.new()
-	phdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pv.add_child(phdr)
-	var plbl := UiTheme.label("MODEL KARAKTER 3D", 13, Color(0.72, 0.94, 1.0), 3)
-	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	phdr.add_child(plbl)
-	_pawn_idx_lbl = UiTheme.label("1 / 6", 12, GOLD, 2)
-	_pawn_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	phdr.add_child(_pawn_idx_lbl)
-
-	var pstrip := HBoxContainer.new()
-	pstrip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pstrip.add_theme_constant_override("separation", 6)
-	pv.add_child(pstrip)
-
-	var p_left := Button.new()
-	p_left.text = "◀"
-	p_left.focus_mode = Control.FOCUS_NONE
-	p_left.custom_minimum_size = Vector2(40, 50)
-	p_left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p_left.add_theme_font_size_override("font_size", 18)
-	_style_opt(p_left, false, ACCENT)
-	p_left.pressed.connect(func(): _scroll_pawn_row(-280))
-	pstrip.add_child(p_left)
-
-	_pawn_scroll = ScrollContainer.new()
-	_pawn_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pawn_scroll.custom_minimum_size = Vector2(0, 62)
-	_pawn_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_pawn_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_pawn_scroll.scroll_deadzone = 14
-	_pawn_scroll.follow_focus = false
-	_pawn_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	pstrip.add_child(_pawn_scroll)
-
-	_pawn_row = HBoxContainer.new()
-	_pawn_row.add_theme_constant_override("separation", 8)
-	_pawn_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	_pawn_scroll.add_child(_pawn_row)
-
-	var p_right := Button.new()
-	p_right.text = "▶"
-	p_right.focus_mode = Control.FOCUS_NONE
-	p_right.custom_minimum_size = Vector2(40, 50)
-	p_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p_right.add_theme_font_size_override("font_size", 18)
-	_style_opt(p_right, false, ACCENT)
-	p_right.pressed.connect(func(): _scroll_pawn_row(280))
-	pstrip.add_child(p_right)
 
 	# Pilihan Warna Pion (ringkas & lega)
 	var color_box := PanelContainer.new()
@@ -639,13 +576,7 @@ func _rebuild_board_list() -> void:
 		_board_id = String(_board_ids[0])
 
 func _rebuild_pawn_buttons() -> void:
-	if _pawn_row == null:
-		return
-	for ch in _pawn_row.get_children():
-		ch.queue_free()
-	_pawn_btns.clear()
 	_pawn_list = PawnCatalog.all_pawns()
-
 	var found_cur: bool = false
 	for p in _pawn_list:
 		if String((p as Dictionary).get("id", "")) == _pawn_id:
@@ -653,28 +584,6 @@ func _rebuild_pawn_buttons() -> void:
 			break
 	if not found_cur and not _pawn_list.is_empty():
 		_pawn_id = String((_pawn_list[0] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
-
-	for p_item in _pawn_list:
-		var info: Dictionary = p_item as Dictionary
-		var pid: String = String(info.get("id", ""))
-		var pname: String = String(info.get("name", pid))
-		var is_inst: bool = bool(info.get("installed", false))
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		b.custom_minimum_size = Vector2(132, 48)
-		b.add_theme_font_size_override("font_size", 12)
-		b.text = pname if is_inst else ("⬇ " + pname)
-		var th: Texture2D = PawnCatalog.load_thumb(info)
-		if th != null:
-			b.icon = th
-			b.expand_icon = true
-			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.add_theme_constant_override("icon_max_width", 30)
-		var cap_pid: String = pid
-		b.pressed.connect(func(): _pick_pawn(cap_pid))
-		_pawn_row.add_child(b)
-		_pawn_btns[pid] = b
 
 func _rebuild_dice_buttons() -> void:
 	if _dice_grid == null:
@@ -743,25 +652,6 @@ func _rebuild_flag_buttons() -> void:
 		_flag_btns[fid] = b
 
 # ---------------------------------------------------------------- AKSI KARAKTER GLB & WARNA
-func _scroll_pawn_row(delta: int) -> void:
-	if _pawn_scroll == null or _pawn_row == null:
-		return
-	var max_x: int = maxi(0, int(_pawn_row.size.x - _pawn_scroll.size.x))
-	var target: int = clampi(_pawn_scroll.scroll_horizontal + delta, 0, max_x)
-	var tw := create_tween()
-	tw.tween_property(_pawn_scroll, "scroll_horizontal", target, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
-func _ensure_selected_pawn_visible() -> void:
-	if _pawn_scroll == null or _pawn_row == null or not _pawn_btns.has(_pawn_id):
-		return
-	var btn: Button = _pawn_btns[_pawn_id] as Button
-	if btn == null or not is_instance_valid(btn):
-		return
-	var max_x: int = maxi(0, int(_pawn_row.size.x - _pawn_scroll.size.x))
-	var target: int = clampi(int(btn.position.x + btn.size.x * 0.5 - _pawn_scroll.size.x * 0.5), 0, max_x)
-	var tw := create_tween()
-	tw.tween_property(_pawn_scroll, "scroll_horizontal", target, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
 func _pick_pawn_step(dir: int) -> void:
 	if _pawn_list.is_empty():
 		return
@@ -980,8 +870,6 @@ func _refresh_option_buttons() -> void:
 		_style_opt(_count_btns[k] as Button, int(k) == _player_count, Color(0.12, 0.56, 0.88))
 	for k in _format_btns.keys():
 		_style_opt(_format_btns[k] as Button, int(k) == _pawns_per_player, Color(0.14, 0.68, 0.42))
-	for k in _pawn_btns.keys():
-		_style_opt(_pawn_btns[k] as Button, String(k) == _pawn_id, ACCENT)
 	for k in _dice_btns.keys():
 		_style_opt(_dice_btns[k] as Button, String(k) == _dice_id, Color(0.56, 0.24, 0.84))
 	for k in _flag_btns.keys():
@@ -994,7 +882,6 @@ func _refresh_option_buttons() -> void:
 				p_idx = i
 				break
 		_pawn_idx_lbl.text = "%d / %d" % [p_idx + 1, maxi(1, _pawn_list.size())]
-	call_deferred("_ensure_selected_pawn_visible")
 
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	var unlocked: bool = bool(li.get("unlocked", true))
