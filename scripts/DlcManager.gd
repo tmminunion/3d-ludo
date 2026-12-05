@@ -242,6 +242,7 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 			var raw_list: Variant = pd.get("packages", [])
 			if raw_list is Array:
 				packages = raw_list as Array
+				_prune_removed_packages()
 				last_debug_status = "DLC manifest OK (%d)" % packages.size()
 				_save_local_manifest()
 				for item in packages:
@@ -328,6 +329,13 @@ func _pump_downloads() -> void:
 		return
 	var job: Dictionary = _dl_queue.pop_front() as Dictionary
 	_dl_active = job
+	var pkg_info: Dictionary = job.get("pkg", {}) as Dictionary
+	var pkg_kind: String = String(pkg_info.get("kind", "")).to_lower()
+	var size_b: int = int(pkg_info.get("size_bytes", 0))
+	if not bool(job.get("is_thumb", false)) and (pkg_kind == "pck" or size_b > 2000000):
+		_http_dl.timeout = clampf(30.0 + float(size_b) / 100000.0, 60.0, 180.0)
+	else:
+		_http_dl.timeout = 25.0
 	var err: int = _http_dl.request(String(job.get("url", "")))
 	if err != OK:
 		_dl_active = {}
@@ -641,6 +649,40 @@ func download_package(pkg_id: String) -> bool:
 				_pump_downloads()
 			return queued
 	return false
+
+
+func _prune_removed_packages() -> void:
+	var active_ids: Dictionary = {}
+	for item in packages:
+		if item is Dictionary:
+			var pd: Dictionary = item as Dictionary
+			if int(pd.get("active", 1)) == 1:
+				var sid: String = _safe_id(String(pd.get("id", "")))
+				if sid != "":
+					active_ids[sid] = true
+	var stale_ids: Array[String] = []
+	for k in _installed.keys():
+		var sid: String = String(k)
+		if not active_ids.has(sid):
+			stale_ids.append(sid)
+	if stale_ids.is_empty():
+		return
+	var cleared_map: bool = false
+	for sid in stale_ids:
+		var rec: Dictionary = _installed[sid] as Dictionary
+		var fp: String = String(rec.get("path", ""))
+		var tp: String = String(rec.get("thumb_path", ""))
+		if fp != "" and FileAccess.file_exists(fp):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(fp))
+		if tp != "" and FileAccess.file_exists(tp):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(tp))
+		if String(rec.get("kind", "")) == "map":
+			cleared_map = true
+			UiTheme.clear_dlc_thumb_cache(sid)
+		_installed.erase(sid)
+	if cleared_map:
+		MapLoader.clear_cache()
+	dlc_updated.emit()
 
 
 func remove_package(pkg_id: String) -> bool:
