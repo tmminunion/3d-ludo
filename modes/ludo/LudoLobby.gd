@@ -1127,6 +1127,7 @@ func _net_active() -> bool:
 func _toggle_mabar() -> void:
 	if _mabar_modal == null:
 		_mabar_modal = LudoMabarScript.new()
+		_mabar_modal.start_match_requested.connect(_on_start_pressed)
 		add_child(_mabar_modal)
 	if _mabar_modal.visible:
 		_mabar_modal.close()
