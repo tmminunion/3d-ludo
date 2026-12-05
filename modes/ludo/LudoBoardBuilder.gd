@@ -799,7 +799,7 @@ static func _build_yard_flag(team_col: Color, flag_def: Dictionary, yaw_rad: flo
 	cloth.material_override = cmat
 	pivot.add_child(cloth)
 
-	return {"root": holder, "pivot": pivot}
+	return {"root": holder, "pivot": pivot, "cloth_mat": cmat}
 
 # ---------------------------------------------------------------- PROPS TEMATIK 3D (STUPA, RUMAH ADAT, LOLLIPOP)
 static func _build_stupa_3d(stone_col: Color, accent_col: Color, scale_f: float = 1.0) -> Node3D:
@@ -1532,6 +1532,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		emb_mat.emission_energy_multiplier = 0.14
 		emb_mi.material_override = emb_mat
 		root.add_child(emb_mi)
+		(yard_neons[ti] as Dictionary)["emb_mat"] = emb_mat
 
 		# Tangga 3 anak tangga turun dari podium markas menuju petak START
 		if yard_elev > 0.08:

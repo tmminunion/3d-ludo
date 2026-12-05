@@ -13,7 +13,7 @@ const LudoNetScript = preload("res://scripts/LudoNet.gd")
 
 signal peer_left_team(team_idx: int, peer_name: String)
 signal connection_lost
-signal peer_skin_received(team_idx: int, pawn_id: String, dice_id: String)
+signal peer_skin_received(team_idx: int, pawn_id: String, dice_id: String, flag_id: String)
 signal peer_emote_received(team_idx: int, kind: String)
 
 var _net = null                          # LudoNet (RefCounted)
@@ -335,13 +335,13 @@ func _on_status_changed(_txt: String, connected: bool) -> void:
 		drop_to_offline()
 		connection_lost.emit()
 
-func _on_net_skin_received(team_idx: int, pawn_id: String, dice_id: String) -> void:
-	peer_skin_received.emit(team_idx, pawn_id, dice_id)
+func _on_net_skin_received(team_idx: int, pawn_id: String, dice_id: String, flag_id: String = "") -> void:
+	peer_skin_received.emit(team_idx, pawn_id, dice_id, flag_id)
 
-func broadcast_my_skin(pawn_id: String, dice_id: String) -> bool:
+func broadcast_my_skin(pawn_id: String, dice_id: String, flag_id: String = "") -> bool:
 	if not is_online() or _my_team < 0:
 		return false
-	return bool(_net.send_skin(_my_team, pawn_id, dice_id))
+	return bool(_net.send_skin(_my_team, pawn_id, dice_id, flag_id))
 
 func _on_net_emote_received(team_idx: int, kind: String) -> void:
 	peer_emote_received.emit(team_idx, kind)

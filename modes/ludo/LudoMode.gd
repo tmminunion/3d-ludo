@@ -989,7 +989,7 @@ func _setup_players_and_pawns() -> void:
 			})
 		_pawns[ti] = plist
 	if online_mabar:
-		_sync.broadcast_my_skin(PlayerProfile.pawn_id(), _dice_id)
+		_sync.broadcast_my_skin(PlayerProfile.pawn_id(), _dice_id, _flag_id)
 
 func _panel_sb(bg: Color, border: Color, rad: int = 12, pad: int = 8) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -3058,32 +3058,73 @@ func _process(delta: float) -> void:
 		_dice_node.rotate_y(delta * 0.65)
 
 
-func _on_sync_peer_skin(team_idx: int, pawn_id: String, _dice_id_remote: String) -> void:
-	var clean_pid: String = pawn_id.strip_edges()
-	if clean_pid == "" or team_idx == _human_team or not _pawns.has(team_idx):
+func _on_sync_peer_skin(team_idx: int, pawn_id: String, dice_id_remote: String, flag_id_remote: String = "") -> void:
+	if team_idx == _human_team or team_idx < 0 or team_idx >= _team_colors.size():
 		return
-	var plist: Array = _pawns[team_idx] as Array
 	var tc: Color = _team_colors[team_idx] as Color
-	for pi in range(plist.size()):
-		var pinfo: Dictionary = plist[pi] as Dictionary
-		var old_node: Node3D = pinfo.get("node", null) as Node3D
-		if old_node == null or not is_instance_valid(old_node):
-			continue
-		var old_pos: Vector3 = old_node.position
-		var old_rot: Vector3 = old_node.rotation
-		var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, {}, pi + 1, clean_pid)
-		var new_node: Node3D = built_p["root"] as Node3D
-		new_node.position = old_pos
-		new_node.rotation = old_rot
-		add_child(new_node)
-		var sb: StaticBody3D = built_p["body"] as StaticBody3D
-		sb.set_meta("team", team_idx)
-		sb.set_meta("pawn", pi)
-		old_node.queue_free()
-		pinfo["node"] = new_node
-		pinfo["ring"] = built_p["ring"]
-		pinfo["callout"] = built_p["callout"]
-		pinfo["idle"] = built_p.get("idle", null)
+
+	# 1. Sinkronkan pion 3D lawan
+	var clean_pid: String = pawn_id.strip_edges()
+	if clean_pid != "" and _pawns.has(team_idx):
+		var plist: Array = _pawns[team_idx] as Array
+		for pi in range(plist.size()):
+			var pinfo: Dictionary = plist[pi] as Dictionary
+			var old_node: Node3D = pinfo.get("node", null) as Node3D
+			if old_node == null or not is_instance_valid(old_node):
+				continue
+			var old_pos: Vector3 = old_node.position
+			var old_rot: Vector3 = old_node.rotation
+			var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, {}, pi + 1, clean_pid)
+			var new_node: Node3D = built_p["root"] as Node3D
+			new_node.position = old_pos
+			new_node.rotation = old_rot
+			add_child(new_node)
+			var sb: StaticBody3D = built_p["body"] as StaticBody3D
+			sb.set_meta("team", team_idx)
+			sb.set_meta("pawn", pi)
+			old_node.queue_free()
+			pinfo["node"] = new_node
+			pinfo["ring"] = built_p["ring"]
+			pinfo["callout"] = built_p["callout"]
+			pinfo["idle"] = built_p.get("idle", null)
+
+	# 2. Sinkronkan skin dadu 3D lawan
+	var clean_did: String = dice_id_remote.strip_edges().to_lower()
+	if clean_did != "" and _team_dice_nodes.has(team_idx):
+		var old_dn: Node3D = _team_dice_nodes[team_idx] as Node3D
+		var was_active: bool = (old_dn == _dice_node)
+		var d_def: Dictionary = LudoCatalog.load_dice_def(clean_did)
+		var new_dn: Node3D = LudoBoardBuilder.create_dice_mesh(d_def)
+		new_dn.scale = Vector3(0.86, 0.86, 0.86)
+		new_dn.position = old_dn.position if old_dn != null else _yard_hover_pos(team_idx)
+		new_dn.quaternion = old_dn.quaternion if old_dn != null else Quaternion.IDENTITY
+		new_dn.visible = was_active
+		add_child(new_dn)
+		if old_dn != null and is_instance_valid(old_dn):
+			old_dn.queue_free()
+		_team_dice_nodes[team_idx] = new_dn
+		_team_dice_ids[team_idx] = clean_did
+		if was_active:
+			_dice_node = new_dn
+
+	# 3. Sinkronkan bendera sudut + emblem esport lantai benteng lawan
+	var clean_fid: String = flag_id_remote.strip_edges().to_lower()
+	if clean_fid != "":
+		var f_def: Dictionary = LudoCatalog.load_flag_def(clean_fid)
+		if team_idx < _yard_flags.size() and _yard_flags[team_idx] is Dictionary:
+			var cmat: StandardMaterial3D = (_yard_flags[team_idx] as Dictionary).get("cloth_mat", null) as StandardMaterial3D
+			if cmat != null:
+				var ftex: Texture2D = LudoBoardBuilder._generate_flag_texture(f_def, tc)
+				cmat.albedo_texture = ftex
+				if cmat.emission_enabled:
+					cmat.emission_texture = ftex
+		if _yard_neons.has(team_idx) and _yard_neons[team_idx] is Dictionary:
+			var emat: StandardMaterial3D = (_yard_neons[team_idx] as Dictionary).get("emb_mat", null) as StandardMaterial3D
+			if emat != null:
+				var etex: Texture2D = LudoBoardBuilder._generate_emblem_texture(f_def, tc)
+				emat.albedo_texture = etex
+				if emat.emission_enabled:
+					emat.emission_texture = etex
 		plist[pi] = pinfo
 	_pawns[team_idx] = plist
 

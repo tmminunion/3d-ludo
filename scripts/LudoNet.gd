@@ -22,7 +22,7 @@ extends RefCounted
 #   ludo_end       host -> semua  {placements: [team,...]}
 
 signal ludo_packet(pkt: Dictionary)
-signal skin_received(team_idx: int, pawn_id: String, dice_id: String)
+signal skin_received(team_idx: int, pawn_id: String, dice_id: String, flag_id: String)
 signal emote_received(team_idx: int, kind: String)
 
 const ROOM_CODE_LEN: int = 6   # kode room = 6 angka (sama dengan TDM); room Ludo dibedakan server lewat `mode=ludo`
@@ -131,8 +131,8 @@ func send_end(placements: Array) -> bool:
 func send_emote(team: int, kind: String) -> bool:
 	return _send({"t": T_EMOTE, "team": team, "kind": kind.strip_edges().substr(0, 32)})
 
-func send_skin(team: int, pawn_id: String, dice_id: String) -> bool:
-	return _send({"t": T_SKIN, "team": team, "pawn_id": pawn_id.strip_edges().substr(0, 48), "dice_id": dice_id.strip_edges().substr(0, 48)})
+func send_skin(team: int, pawn_id: String, dice_id: String, flag_id: String = "") -> bool:
+	return _send({"t": T_SKIN, "team": team, "pawn_id": pawn_id.strip_edges().substr(0, 48), "dice_id": dice_id.strip_edges().substr(0, 48), "flag_id": flag_id.strip_edges().substr(0, 48)})
 
 func _send(pkt: Dictionary) -> bool:
 	if not is_online():
@@ -210,7 +210,7 @@ func _on_packet(pkt: Dictionary) -> void:
 		dropped_invalid += 1
 		return
 	if t == T_SKIN:
-		skin_received.emit(int(pkt.get("team", -1)), String(pkt.get("pawn_id", "")), String(pkt.get("dice_id", "")))
+		skin_received.emit(int(pkt.get("team", -1)), String(pkt.get("pawn_id", "")), String(pkt.get("dice_id", "")), String(pkt.get("flag_id", "")))
 		return
 	if t == T_EMOTE:
 		emote_received.emit(int(pkt.get("team", -1)), String(pkt.get("kind", "")))
