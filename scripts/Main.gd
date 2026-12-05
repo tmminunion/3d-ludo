@@ -185,21 +185,63 @@ func _show_sub_lobby(board_id: String) -> void:
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(wrap)
 
+	# Latar cerah estetik (gradien langit biru-cyan-lavender + gambar map bercahaya tanpa penutup hitam pekat)
+	var sky_grad := Gradient.new()
+	sky_grad.colors = PackedColorArray([
+		Color(0.24, 0.66, 0.98, 1.0),
+		Color(0.36, 0.78, 1.00, 1.0),
+		Color(0.42, 0.56, 0.96, 1.0),
+	])
+	sky_grad.offsets = PackedFloat32Array([0.0, 0.52, 1.0])
+	var sky_gt := GradientTexture2D.new()
+	sky_gt.gradient = sky_grad
+	sky_gt.fill = GradientTexture2D.FILL_LINEAR
+	sky_gt.fill_from = Vector2(0.0, 0.0)
+	sky_gt.fill_to = Vector2(0.25, 1.0)
+	var sky_tr := TextureRect.new()
+	sky_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sky_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky_tr.stretch_mode = TextureRect.STRETCH_SCALE
+	sky_tr.texture = sky_gt
+	sky_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(sky_tr)
+
 	var bg := TextureRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.modulate = Color(1.18, 1.18, 1.22, 0.86)
 	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % board_id
 	if ResourceLoader.exists(bg_path):
 		bg.texture = load(bg_path) as Texture2D
+	else:
+		var dlc_thumb: Texture2D = LudoCatalog.get_thumb_texture(board_id)
+		if dlc_thumb != null:
+			bg.texture = dlc_thumb
+		elif ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+			bg.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
 	wrap.add_child(bg)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.04, 0.10, 0.68)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(dim)
+	var wash_grad := Gradient.new()
+	wash_grad.colors = PackedColorArray([
+		Color(0.32, 0.78, 1.00, 0.20),
+		Color(0.20, 0.46, 0.88, 0.16),
+		Color(0.14, 0.24, 0.56, 0.28),
+	])
+	wash_grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var wash_gt := GradientTexture2D.new()
+	wash_gt.gradient = wash_grad
+	wash_gt.fill = GradientTexture2D.FILL_LINEAR
+	wash_gt.fill_from = Vector2(0.0, 0.0)
+	wash_gt.fill_to = Vector2(0.0, 1.0)
+	var wash := TextureRect.new()
+	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash.stretch_mode = TextureRect.STRETCH_SCALE
+	wash.texture = wash_gt
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(wash)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

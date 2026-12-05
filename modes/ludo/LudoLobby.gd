@@ -383,9 +383,24 @@ func _build_sub_menu_view() -> Control:
 	return body
 
 func _build_3d_stage_inside(parent_ctrl: Control) -> void:
-	var bg_grad := ColorRect.new()
+	# Latar panggung 3D cerah dengan radial spotlight cyan-biru pastel agar pion tampil menonjol & segar
+	var sg := Gradient.new()
+	sg.colors = PackedColorArray([
+		Color(0.56, 0.90, 1.00, 0.96),
+		Color(0.24, 0.62, 0.96, 0.96),
+		Color(0.14, 0.34, 0.72, 0.96),
+	])
+	sg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var sgt := GradientTexture2D.new()
+	sgt.gradient = sg
+	sgt.fill = GradientTexture2D.FILL_RADIAL
+	sgt.fill_from = Vector2(0.5, 0.42)
+	sgt.fill_to = Vector2(0.5, 1.05)
+	var bg_grad := TextureRect.new()
 	bg_grad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_grad.color = Color(0.03, 0.08, 0.20, 0.92)
+	bg_grad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_grad.stretch_mode = TextureRect.STRETCH_SCALE
+	bg_grad.texture = sgt
 	bg_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent_ctrl.add_child(bg_grad)
 
@@ -412,7 +427,7 @@ func _build_3d_stage_inside(parent_ctrl: Control) -> void:
 
 	var key_l := DirectionalLight3D.new()
 	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
-	key_l.light_energy = 1.65
+	key_l.light_energy = 1.95
 	stage.add_child(key_l)
 
 	var rim_l := DirectionalLight3D.new()
