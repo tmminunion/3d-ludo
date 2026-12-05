@@ -1,18 +1,11 @@
-name: Deploy 3D Ludo Studio to GitHub Pages
+name: Deploy 3D Ludo HTML5 & Studio (GitHub Pages)
 
 on:
   push:
     branches: ["main"]
-    paths:
-      - "web-studio/**"
-      - "assets/pawns/**"
-      - "assets/models/**"
-      - "assets/avatars/**"
-      - "assets/ludo/**"
-      - "modes/ludo/boards/**"
-      - "scripts/PawnCatalog.gd"
-      - "tools/export_studio_manifest.py"
-      - ".github/workflows/deploy-studio.yml"
+    paths-ignore:
+      - "dlc/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +16,10 @@ permissions:
 concurrency:
   group: "pages"
   cancel-in-progress: false
+
+env:
+  GODOT_VERSION: 4.5.2-stable
+  GODOT_TEMPLATE_DIR: 4.5.2.stable
 
 jobs:
   build-and-deploy:
@@ -39,11 +36,48 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Cache Godot Export Templates (Web)
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-web-templates-v1
+
+      - name: Download Godot Headless & Web Export Templates
+        run: |
+          mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          if [ ! -x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64 ]; then
+            curl -fSL -o /tmp/godot.zip \
+              "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+            unzip -qo /tmp/godot.zip -d /tmp/godot-bin
+            chmod +x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+            rm -f /tmp/godot.zip
+          fi
+
+          if [ ! -f ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/web_nothreads_release.zip ]; then
+            curl -fSL -o /tmp/templates.tpz \
+              "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+            unzip -qo /tmp/templates.tpz -d /tmp/templates_raw
+            cp -r /tmp/templates_raw/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+            rm -rf /tmp/templates.tpz /tmp/templates_raw
+          fi
+
+      - name: Import Resources & Export 3D Ludo HTML5 (Web)
+        run: |
+          GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          mkdir -p build/web
+          "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          ls -lh build/web
+
       - name: Rebuild Studio Manifest
         run: python3 tools/export_studio_manifest.py
 
-      - name: Stage GitHub Pages Site
+      - name: Stage GitHub Pages Site (PIN-Locked HTML5 + Studio)
         run: |
+          rm -rf _site
           mkdir -p _site/assets _site/modes/ludo
           touch _site/.nojekyll
           cp -r web-studio _site/web-studio
@@ -55,20 +89,8 @@ jobs:
           if [ -d "modes/ludo/boards" ]; then
             cp -r modes/ludo/boards _site/modes/ludo/boards
           fi
-          cat << 'HTML' > _site/index.html
-          <!DOCTYPE html>
-          <html lang="id">
-          <head>
-            <meta charset="UTF-8" />
-            <meta http-equiv="refresh" content="0; url=./web-studio/" />
-            <title>3D Ludo Studio</title>
-          </head>
-          <body style="background:#0b111b;color:#f8fafc;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0">
-            <p>Membuka <a href="./web-studio/" style="color:#38bdf8">3D Ludo Studio</a>...</p>
-            <script>location.replace("./web-studio/");</script>
-          </body>
-          </html>
-          HTML
+          python3 tools/build_pin_gate.py
+          ls -lh _site _site/play
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
