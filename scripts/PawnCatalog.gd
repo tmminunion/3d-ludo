@@ -569,6 +569,18 @@ const CORE_PAWNS: Array = [
 		"rot_y": 0.0,
 		"is_buddy": false,
 	},
+	{
+		"id": "black_peach_americano",
+		"name": "Black Peach",
+		"desc": "Pion gelas es kopi Black Peach Americano chibi berlapis espresso, sirup peach, buah peach segar, dan sedotan hitam miring.",
+		"rarity": "EPIC",
+		"source": "core",
+		"glb_path": "res://assets/pawns/black_peach_americano.glb",
+		"thumb_path": "res://assets/pawns/thumbs/black_peach_americano.jpg",
+		"scale": 1.03,
+		"rot_y": 0.0,
+		"is_buddy": false,
+	},
 ]
 
 static var _packed_cache: Dictionary = {}   # path -> PackedScene

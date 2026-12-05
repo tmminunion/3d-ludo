@@ -1,14 +1,14 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-05T08:19:08.183433+00:00",
+  "generated_at": "2026-12-05T11:27:10.272376+00:00",
   "project": "3D Ludo",
   "summary": {
-    "total_pawns": 47,
-    "total_glbs_on_disk": 47,
+    "total_pawns": 48,
+    "total_glbs_on_disk": 48,
     "unregistered_glbs": [],
-    "total_glb_mb": 6.56,
-    "qa_ok": 26,
-    "qa_warn": 21,
+    "total_glb_mb": 6.87,
+    "qa_ok": 28,
+    "qa_warn": 20,
     "total_avatars": 50,
     "total_dlc": 7,
     "lightest_pawn": "ondel_mini",
@@ -469,7 +469,7 @@
       "desc": "Pion penjaga langit ber-halo emas & sayap mutiara.",
       "rarity": "LEGEND",
       "source": "core",
-      "scale": 0.73,
+      "scale": 0.96,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/malaikat_langit.glb",
@@ -488,15 +488,13 @@
         "ymax": 1.414
       },
       "bbox_effective": {
-        "w": 0.841,
-        "h": 1.032,
-        "d": 0.584,
+        "w": 1.106,
+        "h": 1.357,
+        "d": 0.768,
         "ymin": 0.0
       },
-      "qa_status": "WARN",
-      "qa_notes": [
-        "Tinggi efektif 1.032 (target 1.35)"
-      ]
+      "qa_status": "OK",
+      "qa_notes": []
     },
     {
       "id": "karakter",
@@ -1605,6 +1603,39 @@
         "h": 1.35,
         "d": 0.811,
         "ymin": -0.0
+      },
+      "qa_status": "OK",
+      "qa_notes": []
+    },
+    {
+      "id": "black_peach_americano",
+      "name": "Black Peach",
+      "desc": "Pion gelas es kopi Black Peach Americano chibi berlapis espresso, sirup peach, buah peach segar, dan sedotan hitam miring.",
+      "rarity": "EPIC",
+      "source": "core",
+      "scale": 1.03,
+      "rot_y": 0.0,
+      "is_buddy": false,
+      "glb_rel": "assets/pawns/black_peach_americano.glb",
+      "glb_url": "../assets/pawns/black_peach_americano.glb",
+      "thumb_rel": "assets/pawns/thumbs/black_peach_americano.jpg",
+      "thumb_url": "../assets/pawns/thumbs/black_peach_americano.jpg",
+      "size_kb": 323.9,
+      "triangles": 13320,
+      "meshes": 1,
+      "materials": 13,
+      "bbox_raw": {
+        "w": 0.84,
+        "h": 1.305,
+        "d": 0.622,
+        "ymin": 0.0,
+        "ymax": 1.305
+      },
+      "bbox_effective": {
+        "w": 0.865,
+        "h": 1.344,
+        "d": 0.641,
+        "ymin": 0.0
       },
       "qa_status": "OK",
       "qa_notes": []
