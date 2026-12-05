@@ -547,40 +547,17 @@ static func get_dice_lock_info(dice_id: String) -> Dictionary:
 	if DICE_LEGACY_ALIASES.has(did):
 		did = String(DICE_LEGACY_ALIASES[did])
 	if not is_dlc_dice(did):
-		var ddef: Dictionary = BUILTIN_DICE[did] as Dictionary
-		var utype: String = String(ddef.get("unlock_type", "free"))
-		if utype == "free":
-			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
-		var rc: Node = _get_singleton("RankingClient")
-		if utype == "rank":
-			var req_rp: int = int(ddef.get("min_rp", 300))
-			var cur_rp: int = int(rc.get("rank_points")) if rc != null else 0
-			if cur_rp >= req_rp:
-				return {"unlocked": true, "unlock_type": "rank", "badge": "", "hint": "", "cost_vp": 0, "min_rp": req_rp, "can_buy": false, "buy_id": ""}
-			return {
-				"unlocked": false,
-				"unlock_type": "rank",
-				"badge": "RANK %d PTS" % req_rp,
-				"hint": "Capai %d PTS (%d/%d)" % [req_rp, cur_rp, req_rp],
-				"cost_vp": 0,
-				"min_rp": req_rp,
-				"can_buy": false,
-				"buy_id": "",
-			}
-		var cost_v: int = int(ddef.get("cost_vp", 0))
-		var owned_ok: bool = (rc != null and rc.has_method("is_cosmetic_owned") and bool(rc.call("is_cosmetic_owned", "dice_" + did)))
-		if owned_ok or cost_v <= 0:
-			return {"unlocked": true, "unlock_type": "vp", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
-		return {
-			"unlocked": false,
-			"unlock_type": "vp",
-			"badge": "%d VP" % cost_v,
-			"hint": "Buka dengan %d VP" % cost_v,
-			"cost_vp": cost_v,
-			"min_rp": 0,
-			"can_buy": true,
-			"buy_id": "dice_" + did,
-		}
+		# Cek override kunci/buka dari Admin Panel (server DLC: `dice_<id>` atau `<id>`)
+		var dlc_ov: Node = _get_singleton("DlcManager")
+		if dlc_ov != null and dlc_ov.has_method("get_package") and dlc_ov.has_method("get_lock_info"):
+			for cand_id in ["dice_" + did, did]:
+				var ov_pkg: Dictionary = dlc_ov.call("get_package", cand_id) as Dictionary
+				if not ov_pkg.is_empty():
+					var ov_info: Dictionary = (dlc_ov.call("get_lock_info", cand_id) as Dictionary).duplicate()
+					ov_info["buy_id"] = "dlc_" + cand_id
+					return ov_info
+		# Default semua skin dadu bawaan FREE/terbuka (bisa dikunci kapan saja lewat Admin Panel)
+		return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "min_rp": 0, "can_buy": false, "buy_id": ""}
 	var dlc: Node = _get_singleton("DlcManager")
 	if dlc != null and dlc.has_method("get_lock_info"):
 		var info: Dictionary = (dlc.call("get_lock_info", did) as Dictionary).duplicate()

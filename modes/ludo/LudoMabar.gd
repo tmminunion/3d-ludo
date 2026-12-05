@@ -8,6 +8,8 @@ const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const LudoNetScript = preload("res://scripts/LudoNet.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 
 signal closed
 signal start_match_requested
@@ -22,6 +24,8 @@ var color_idx: int = 0      # warna pilihan pemain (diisi lobi saat open)
 var board_id: String = ""   # papan terpilih (dikirim sebagai metadata room)
 var player_count: int = 4   # 2 (1v1 diagonal) | 4
 
+var _header_avatar: TextureRect = null
+var _header_avatar_frame: PanelContainer = null
 var _name_in: LineEdit = null
 var _code_in: LineEdit = null
 var _status: Label = null
@@ -61,6 +65,7 @@ func open(pc: int, board: String, count: int, auto_match: bool = false) -> void:
 		_build()
 	visible = true
 	_stop_mm_countdown()
+	_refresh_header_avatar()
 	_refresh_view_mode()
 	_on_roster(MabarNet.peers, MabarNet.spectator_count)
 	if auto_match and not (MabarNet.is_online() and MabarNet.room_mode == "ludo"):
@@ -142,6 +147,18 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	vb.add_child(top)
+
+	_header_avatar_frame = PanelContainer.new()
+	_header_avatar_frame.custom_minimum_size = Vector2(40, 40)
+	_header_avatar_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.10, 0.24, 0.96), 20, AvatarCatalog.frame_color(PlayerProfile.frame_id()), 2, 0.30, 3))
+	top.add_child(_header_avatar_frame)
+
+	_header_avatar = TextureRect.new()
+	_header_avatar.custom_minimum_size = Vector2(32, 32)
+	_header_avatar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_header_avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_header_avatar.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	_header_avatar_frame.add_child(_header_avatar)
 
 	top.add_child(UiTheme.label("NAMA:", 13, GOLD, 3))
 	_name_in = LineEdit.new()
@@ -339,7 +356,7 @@ func _build() -> void:
 		var sc := PanelContainer.new()
 		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		sc.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.18, 0.92), 16, Color(tc.r, tc.g, tc.b, 0.45), 2, 0.18, 12))
+		sc.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.18, 0.92), 18, Color(tc.r, tc.g, tc.b, 0.45), 2, 0.18, 12))
 		seats_row.add_child(sc)
 
 		var sv := VBoxContainer.new()
@@ -347,28 +364,48 @@ func _build() -> void:
 		sv.add_theme_constant_override("separation", 8)
 		sc.add_child(sv)
 
-		var team_lbl := UiTheme.label(TeamColors.color_name(seat_i).to_upper(), 13, tc.lightened(0.25), 3)
-		team_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sv.add_child(team_lbl)
+		var team_pill_wrap := CenterContainer.new()
+		sv.add_child(team_pill_wrap)
+		var team_pill := LobbyKit.pill("TIM %s" % TeamColors.color_name(seat_i).to_upper(), tc.lightened(0.15), Color(0.04, 0.06, 0.12))
+		team_pill_wrap.add_child(team_pill)
 
-		var av_lbl := UiTheme.label("🤖", 38, Color(1, 1, 1), 3)
-		av_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sv.add_child(av_lbl)
+		# Bingkai Foto Profil / Buddy Avatar Estetik
+		var av_center := CenterContainer.new()
+		sv.add_child(av_center)
 
-		var nm_lbl := UiTheme.label("Slot AI", 15, Color(0.75, 0.85, 0.95), 3)
+		var av_frame := PanelContainer.new()
+		av_frame.custom_minimum_size = Vector2(92, 92)
+		av_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.10, 0.24, 0.96), 46, tc.lightened(0.25), 3, 0.38, 6))
+		av_center.add_child(av_frame)
+
+		var av_tex := TextureRect.new()
+		av_tex.custom_minimum_size = Vector2(78, 78)
+		av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		av_tex.texture = _buddy_avatar_for_seed(seat_i + 1)
+		av_frame.add_child(av_tex)
+
+		var nm_lbl := UiTheme.label("Bot %s" % TeamColors.color_name(seat_i), 16, Color(0.86, 0.93, 1.0), 3)
 		nm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm_lbl.clip_text = true
 		sv.add_child(nm_lbl)
 
-		var badge_lbl := UiTheme.label("MENUNGGU", 11, UiTheme.COL_MUTED, 2)
+		var badge_wrap := CenterContainer.new()
+		sv.add_child(badge_wrap)
+		var badge_box := PanelContainer.new()
+		badge_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.05, 0.12, 0.26, 0.90), 10, Color(tc.r, tc.g, tc.b, 0.50), 1, 0.12, 5))
+		badge_wrap.add_child(badge_box)
+		var badge_lbl := UiTheme.label("OTOMATIS BOT", 11, Color(0.72, 0.86, 0.98), 2)
 		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sv.add_child(badge_lbl)
+		badge_box.add_child(badge_lbl)
 
 		_seat_cards.append({
 			"panel": sc,
 			"color": tc,
-			"avatar": av_lbl,
+			"avatar_frame": av_frame,
+			"avatar_tex": av_tex,
 			"name": nm_lbl,
+			"badge_box": badge_box,
 			"badge": badge_lbl,
 		})
 
@@ -427,6 +464,22 @@ func _build() -> void:
 	_mm_timer.one_shot = false
 	_mm_timer.timeout.connect(_on_mm_tick)
 	add_child(_mm_timer)
+
+func _refresh_header_avatar() -> void:
+	if _header_avatar != null:
+		_header_avatar.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	if _header_avatar_frame != null:
+		_header_avatar_frame.add_theme_stylebox_override(
+			"panel",
+			LobbyKit.neon_box(Color(0.04, 0.10, 0.24, 0.96), 20, AvatarCatalog.frame_color(PlayerProfile.frame_id()), 2, 0.30, 3)
+		)
+
+func _buddy_avatar_for_seed(seed_val: int) -> Texture2D:
+	var pool: Array = AvatarCatalog.default_unlocked_ids()
+	if pool.is_empty():
+		return AvatarCatalog.load_avatar(PlayerProfile.DEFAULT_AVATAR)
+	var idx: int = absi(seed_val) % pool.size()
+	return AvatarCatalog.load_avatar(String(pool[idx]))
 
 func _set_status(txt: String) -> void:
 	if _status != null:
@@ -533,15 +586,20 @@ func _on_roster(peers: Array, _specs: int) -> void:
 		var sc_d: Dictionary = _seat_cards[seat_i] as Dictionary
 		var panel: PanelContainer = sc_d["panel"] as PanelContainer
 		var tc: Color = sc_d["color"] as Color
-		var av_l: Label = sc_d["avatar"] as Label
+		var av_frame: PanelContainer = sc_d["avatar_frame"] as PanelContainer
+		var av_tex: TextureRect = sc_d["avatar_tex"] as TextureRect
 		var nm_l: Label = sc_d["name"] as Label
+		var bg_box: PanelContainer = sc_d["badge_box"] as PanelContainer
 		var bg_l: Label = sc_d["badge"] as Label
 
 		var inactive_2p: bool = (player_count <= 2 and not active_2p.has(seat_i))
 		if inactive_2p:
-			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.02, 0.04, 0.09, 0.65), 16, Color(0.25, 0.30, 0.42, 0.35), 1, 0.05, 12))
-			av_l.text = "—"
+			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.02, 0.04, 0.09, 0.65), 18, Color(0.25, 0.30, 0.42, 0.35), 1, 0.05, 12))
+			av_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.05, 0.10, 0.70), 46, Color(0.28, 0.34, 0.46, 0.40), 2, 0.06, 6))
+			av_tex.texture = _buddy_avatar_for_seed(seat_i + 1)
+			av_tex.modulate = Color(0.45, 0.50, 0.60, 0.35)
 			nm_l.text = "Nonaktif"
+			bg_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.06, 0.12, 0.75), 10, Color(0.30, 0.36, 0.48, 0.45), 1, 0.05, 5))
 			bg_l.text = "MODE 1v1"
 			bg_l.add_theme_color_override("font_color", UiTheme.COL_MUTED)
 		elif by_team.has(seat_i):
@@ -549,17 +607,32 @@ func _on_roster(peers: Array, _specs: int) -> void:
 			var pid: int = int(p.get("peerId", 0))
 			var is_h: bool = bool(p.get("isHost", false))
 			var is_me: bool = (pid == MabarNet.peer_id)
-			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(tc.r * 0.22 + 0.04, tc.g * 0.22 + 0.06, tc.b * 0.22 + 0.12, 0.96), 16, tc.lightened(0.30), 3, 0.45, 12))
-			av_l.text = "👑" if is_h else ("⭐" if is_me else "🎮")
-			nm_l.text = String(p.get("name", "Pemain"))
-			bg_l.text = "HOST · KAMU" if (is_h and is_me) else ("HOST" if is_h else ("KAMU · SIAP" if is_me else "SIAP"))
-			bg_l.add_theme_color_override("font_color", GOLD if is_h else EMERALD)
+			var pname: String = String(p.get("name", "Pemain"))
+			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(tc.r * 0.22 + 0.04, tc.g * 0.22 + 0.06, tc.b * 0.22 + 0.12, 0.96), 18, tc.lightened(0.32), 3, 0.48, 12))
+			var frame_col: Color = AvatarCatalog.frame_color(PlayerProfile.frame_id()) if is_me else (GOLD if is_h else tc.lightened(0.35))
+			av_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.05, 0.12, 0.28, 0.98), 46, frame_col, 3, 0.50, 6))
+			var peer_av_id: String = String(p.get("avatar_id", "")).strip_edges()
+			if is_me:
+				av_tex.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+			elif peer_av_id != "":
+				av_tex.texture = AvatarCatalog.load_avatar(peer_av_id)
+			else:
+				av_tex.texture = _buddy_avatar_for_seed(pid + pname.hash())
+			av_tex.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			nm_l.text = ("%s (Lv.%d)" % [pname, PlayerProfile.level()]) if is_me else pname
+			var b_col: Color = GOLD if is_h else EMERALD
+			bg_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(b_col.r * 0.18, b_col.g * 0.18, b_col.b * 0.18, 0.92), 10, b_col, 1, 0.26, 5))
+			bg_l.text = "👑 HOST · KAMU" if (is_h and is_me) else ("👑 HOST" if is_h else ("⭐ KAMU · SIAP" if is_me else "✓ SIAP"))
+			bg_l.add_theme_color_override("font_color", b_col.lightened(0.25))
 		else:
-			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.18, 0.86), 16, Color(tc.r, tc.g, tc.b, 0.40), 2, 0.12, 12))
-			av_l.text = "🤖"
-			nm_l.text = "Slot AI"
-			bg_l.text = "OTOMATIS BOT"
-			bg_l.add_theme_color_override("font_color", Color(0.65, 0.78, 0.92))
+			panel.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.18, 0.88), 18, Color(tc.r, tc.g, tc.b, 0.42), 2, 0.15, 12))
+			av_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.09, 0.20, 0.92), 46, Color(tc.r, tc.g, tc.b, 0.55), 2, 0.20, 6))
+			av_tex.texture = _buddy_avatar_for_seed(seat_i + 3)
+			av_tex.modulate = Color(0.76, 0.88, 1.0, 0.78)
+			nm_l.text = "Bot %s" % TeamColors.color_name(seat_i)
+			bg_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.05, 0.12, 0.26, 0.86), 10, Color(0.32, 0.68, 0.96, 0.55), 1, 0.14, 5))
+			bg_l.text = "🤖 SLOT AI"
+			bg_l.add_theme_color_override("font_color", Color(0.70, 0.88, 1.0))
 
 	if _wait_hint_lbl != null and _mm_countdown < 0:
 		if too_many(peers, player_count):
