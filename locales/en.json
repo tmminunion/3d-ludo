@@ -127,7 +127,9 @@
     "GABUNG »": "JOIN »",
     "SALIN": "COPY",
     "KELUAR": "LEAVE",
-    "KEMBALI": "BACK"
+    "KEMBALI": "BACK",
+    "MULAI MAIN »": "PLAY NOW »",
+    "Pilih Map": "Choose Map"
   },
   "_tokens": [
     [

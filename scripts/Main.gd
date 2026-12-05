@@ -255,9 +255,9 @@ func _show_sub_lobby(board_id: String) -> void:
 
 	var wash_grad := Gradient.new()
 	wash_grad.colors = PackedColorArray([
-		Color(0.32, 0.78, 1.00, 0.20),
-		Color(0.20, 0.46, 0.88, 0.16),
-		Color(0.14, 0.24, 0.56, 0.28),
+		Color(0.40, 0.82, 1.00, 0.16),
+		Color(0.30, 0.58, 0.96, 0.10),
+		Color(0.20, 0.38, 0.84, 0.16),
 	])
 	wash_grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	var wash_gt := GradientTexture2D.new()
@@ -289,6 +289,8 @@ func _show_sub_lobby(board_id: String) -> void:
 	_sub_lobby.connect("start_mode_requested", Callable(self, "_on_start_ludo"))
 	if _sub_lobby.has_signal("change_map_requested"):
 		_sub_lobby.connect("change_map_requested", Callable(self, "_show_main_lobby"))
+	if _sub_lobby.has_signal("rank_requested"):
+		_sub_lobby.connect("rank_requested", Callable(self, "_show_rank_page"))
 	call_deferred("_translate_ui")
 
 func _on_sub_state_changed(st: Dictionary) -> void:

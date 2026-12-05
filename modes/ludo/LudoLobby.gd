@@ -1,7 +1,8 @@
 extends VBoxContainer
 # LudoLobby.gd — Sub-menu persiapan pertandingan 3D Ludo:
 # Kiri: Preview 3D karakter pion (.glb) live + pilihan karakter GLB + warna pion.
-# Kanan: Banner map aktif + 2 tab rapi (Pertandingan & Dadu/Bendera) + tombol START.
+# Kanan: Banner map aktif + dropdown Mode/Pemain/Format + tombol MULAI MAIN.
+# Gaya toon cerah (ToonKit): panel biru bingkai emas, pita judul, tombol 3D, dropdown bulat.
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
@@ -10,15 +11,20 @@ const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoMabarScript = preload("res://modes/ludo/LudoMabar.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
+const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 
 const ACCENT: Color = Color(0.24, 0.88, 1.0)
 const GOLD: Color = Color(1.0, 0.84, 0.20)
-const START_TXT: String = "START LUDO 3D »"
+const START_TXT: String = "MULAI MAIN »"
 
 signal back_requested
 signal state_changed(state: Dictionary)
 signal start_mode_requested(mode_id: String, options: Dictionary)
 signal change_map_requested
+signal rank_requested
 
 var _state: Dictionary = {"map": "sky_island", "diff": "normal", "pc": 0, "ec": 1}
 var _player_count: int = 4     # 2 (1v1 Diagonal) | 4 (4 Pemain)
@@ -29,14 +35,14 @@ var _flag_id: String = LudoCatalog.DEFAULT_FLAG_ID
 var _pawn_id: String = PawnCatalog.DEFAULT_PAWN_ID
 
 var _swatches: Dictionary = {}
-var _count_btns: Dictionary = {}
-var _format_btns: Dictionary = {}
+var _mode_opt: OptionButton = null
+var _count_opt: OptionButton = null
+var _format_opt: OptionButton = null
 var _board_ids: Array = []
 var _pawn_list: Array = []
 var _pawn_idx_lbl: Label = null
 
 var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
-var _mode_btns: Dictionary = {}
 var _online_box: PanelContainer = null
 var _online_idle_box: VBoxContainer = null
 var _online_room_box: VBoxContainer = null
@@ -48,9 +54,9 @@ var _tab_match_box: VBoxContainer = null
 
 # Panggung 3D live di kiri (karakter .glb + warna pion)
 var _team_title: Label = null
-var _rarity_pill: Label = null
-var _stage_frame: LobbyKit.HexMediaFrame = null
-var _stage_pill: Label = null
+var _rarity_pill: ToonKit.ToonPill = null
+var _stage_frame: ToonKit.ToonStage = null
+var _stage_pill: ToonKit.ToonPill = null
 var _preview_cam: Camera3D = null
 var _preview_pivot: Node3D = null
 var _preview_pedestal_mat: StandardMaterial3D = null
@@ -60,6 +66,15 @@ var _preview_last_key: String = ""
 var _board_title_lbl: Label = null
 var _board_sub_lbl: Label = null
 var _board_idx_lbl: Label = null
+var _board_thumb: TextureRect = null
+var _thumb_key: String = ""
+
+# HUD profil di header
+var _hud_avatar: TextureRect = null
+var _hud_name: Label = null
+var _hud_lv: Label = null
+var _hud_vp: Label = null
+var _hud_pts: Label = null
 
 var _summary_lbl: Label = null
 var _start_btn: Button = null
@@ -112,6 +127,8 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 12)
 	_pawn_id = PlayerProfile.pawn_id()
 	_build_ui()
+	_refresh_profile_hud()
+	_connect_profile_signals()
 	if _preview_cam != null and _preview_cam.is_inside_tree():
 		_preview_cam.look_at(Vector3(0.0, 0.70, 0.0), Vector3.UP)
 	MabarNet.status_changed.connect(_on_mabar_changed)
@@ -135,7 +152,20 @@ func _process(delta: float) -> void:
 	if _preview_pivot != null and is_instance_valid(_preview_pivot):
 		_preview_pivot.rotation.y += delta * 0.75
 
+func _connect_profile_signals() -> void:
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	if rc == null:
+		return
+	for sn in ["profile_synced", "profile_bootstrapped"]:
+		if rc.has_signal(sn) and not rc.is_connected(sn, _on_profile_signal):
+			rc.connect(sn, _on_profile_signal)
+
 func _exit_tree() -> void:
+	var rc_x: Node = get_node_or_null("/root/RankingClient")
+	if rc_x != null:
+		for sn in ["profile_synced", "profile_bootstrapped"]:
+			if rc_x.has_signal(sn) and rc_x.is_connected(sn, _on_profile_signal):
+				rc_x.disconnect(sn, _on_profile_signal)
 	if MabarNet.status_changed.is_connected(_on_mabar_changed):
 		MabarNet.status_changed.disconnect(_on_mabar_changed)
 	if MabarNet.roster_updated.is_connected(_on_mabar_roster):
@@ -158,109 +188,171 @@ func _on_dlc_updated() -> void:
 	_refresh_3d_preview(true)
 	_refresh_option_buttons()
 
-# ---------------------------------------------------------------- HEADER BERSIH (TANPA TABRAKAN)
+# ---------------------------------------------------------------- HEADER (profil · dompet · logo · aksi)
 func _build_ui() -> void:
-	add_child(_build_clean_header())
+	add_child(_build_toon_header())
 	add_child(_build_sub_menu_view())
 
-func _build_clean_header() -> Control:
-	var head := HBoxContainer.new()
+func _build_toon_header() -> Control:
+	var head := Control.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.custom_minimum_size = Vector2(0, 62)
-	head.add_theme_constant_override("separation", 12)
-	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.custom_minimum_size = Vector2(0, 78)
 
-	var back := LobbyKit.cyber_back("KEMBALI", Color(0.18, 0.88, 1.0), Vector2(142, 46))
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): back_requested.emit())
-	head.add_child(back)
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.add_theme_constant_override("separation", 12)
+	head.add_child(row)
 
-	var ph := LobbyKit.profile_hud()
-	ph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(ph)
+	# Kiri: profil + dompet
+	var left := HBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left.alignment = BoxContainer.ALIGNMENT_BEGIN
+	left.add_theme_constant_override("separation", 8)
+	row.add_child(left)
+	left.add_child(_build_profile_pill())
+	left.add_child(_build_wallet_pill("coin"))
+	left.add_child(_build_wallet_pill("gem"))
 
-	var sp_l := Control.new()
-	sp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(sp_l)
+	# Kanan: peringkat · teman/Mabar · kembali
+	var right := HBoxContainer.new()
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right.alignment = BoxContainer.ALIGNMENT_END
+	right.add_theme_constant_override("separation", 10)
+	row.add_child(right)
 
-	var title_lbl := UiTheme.label("LUDO 3D", 24, GOLD, 5)
-	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(title_lbl)
+	var rank_b := ToonKit.ToonIconBtn.new("trophy", 52.0)
+	rank_b.pressed.connect(func(): rank_requested.emit())
+	right.add_child(rank_b)
 
-	var sp_r := Control.new()
-	sp_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(sp_r)
+	var friends_b := ToonKit.ToonIconBtn.new("friends", 52.0)
+	friends_b.pressed.connect(_toggle_mabar)
+	right.add_child(friends_b)
 
-	var ph_r := Control.new()
-	ph_r.custom_minimum_size = Vector2(138, 46)
-	ph_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(ph_r)
+	var exit_b := ToonKit.ToonIconBtn.new("exit", 52.0)
+	exit_b.pressed.connect(func(): back_requested.emit())
+	right.add_child(exit_b)
 
+	# Logo selalu tepat di tengah layar (lapisan terpisah, tidak menghalangi sentuhan)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.add_child(ToonKit.logo(40))
+	head.add_child(cc)
 	return head
 
-# ---------------------------------------------------------------- BODY SUB-MENU (2 KOLOM LEGA)
+func _build_profile_pill() -> Control:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.07, 0.22, 0.62, 0.96), 32, ToonStyle.GOLD, 3, 4, 6), 6.0, 4.0, 20.0, 6.0))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	pc.add_child(hb)
+
+	var ring := PanelContainer.new()
+	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.GOLD, 32, ToonStyle.GOLD_DK, 2, 2), 3.0, 3.0, 3.0, 3.0))
+	hb.add_child(ring)
+	_hud_avatar = ToonKit.round_tex_rect(AvatarCatalog.load_avatar(PlayerProfile.avatar_id()), Vector2(46, 46), 23.0)
+	ring.add_child(_hud_avatar)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vb.add_theme_constant_override("separation", -2)
+	hb.add_child(vb)
+	_hud_name = UiTheme.label("", 18, Color(1, 1, 1), 5)
+	_hud_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vb.add_child(_hud_name)
+	_hud_lv = UiTheme.label("", 14, GOLD, 4)
+	_hud_lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vb.add_child(_hud_lv)
+	return pc
+
+func _build_wallet_pill(kind: String) -> Control:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.07, 0.22, 0.62, 0.96), 26, Color(0.04, 0.14, 0.44), 3, 4, 5), 8.0, 4.0, 16.0, 6.0))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	pc.add_child(hb)
+	var ic := LobbyKit.HudIcon.new(kind)
+	ic.custom_minimum_size = Vector2(26, 26)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(ic)
+	var lb := UiTheme.label("", 17, Color(1, 1, 1), 5)
+	hb.add_child(lb)
+	if kind == "coin":
+		_hud_vp = lb
+	else:
+		_hud_pts = lb
+	return pc
+
+func _refresh_profile_hud() -> void:
+	if _hud_avatar != null:
+		_hud_avatar.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+	if _hud_name != null:
+		_hud_name.text = PlayerProfile.player_name()
+	if _hud_lv != null:
+		_hud_lv.text = "★ Lv. %d" % PlayerProfile.level()
+	if _hud_vp != null:
+		_hud_vp.text = "%s VP" % PlayerWallet.fmt(PlayerProfile.vp_total())
+	if _hud_pts != null:
+		_hud_pts.text = "%s PTS" % PlayerWallet.fmt(PlayerProfile.rank_points())
+
+func _on_profile_signal(_ok: bool, _player: Dictionary) -> void:
+	_refresh_profile_hud()
+
+# ---------------------------------------------------------------- BODY SUB-MENU (2 PANEL BIRU BINGKAI EMAS)
 func _build_sub_menu_view() -> Control:
 	var body := HBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 20)
 
-	# --- KOLOM KIRI: Preview 3D Karakter GLB (1 panggung utama lega) + Pilih Warna ---
-	_rarity_pill = LobbyKit.pill("COMMON", ACCENT, Color(1, 1, 1))
-	_pawn_idx_lbl = UiTheme.label("1 / 6", 12, GOLD, 2)
-	var left := LobbyKit.hud_panel("KARAKTER & PION 3D", ACCENT, [_pawn_idx_lbl, _rarity_pill])
+	# --- KOLOM KIRI: panggung 3D karakter + nama + warna pion ---
+	_rarity_pill = ToonKit.ToonPill.new("COMMON", Color(0.24, 0.56, 0.78), Color(1, 1, 1), 12)
+	_pawn_idx_lbl = UiTheme.label("1 / 6", 13, GOLD, 3)
+	var left := ToonKit.ToonPanel.new("KARAKTER & PION 3D", [_pawn_idx_lbl, _rarity_pill])
 	left.size_flags_stretch_ratio = 1.0
 	body.add_child(left)
 	_team_title = left.title_label
 	var lcol: VBoxContainer = left.body
 	lcol.add_theme_constant_override("separation", 10)
 
-	# Baris panggung 3D live dengan tombol geser karakter GLB
 	var stage_row := HBoxContainer.new()
 	stage_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage_row.add_theme_constant_override("separation", 8)
 	lcol.add_child(stage_row)
 
-	var prev_p := LobbyKit.nav_btn("◀", Vector2(44, 68))
-	prev_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var prev_p := ToonKit.ToonIconBtn.new("chevron_l", 50.0)
 	prev_p.pressed.connect(func(): _pick_pawn_step(-1))
 	stage_row.add_child(prev_p)
 
-	_stage_frame = LobbyKit.HexMediaFrame.new(Color(0.14, 0.84, 1.0, 0.95), 22.0, 2.5, 0.45)
-	_stage_frame.custom_minimum_size = Vector2(0, 240)
+	_stage_frame = ToonKit.ToonStage.new()
+	_stage_frame.custom_minimum_size = Vector2(0, 220)
 	stage_row.add_child(_stage_frame)
+	_build_3d_stage_inside(_stage_frame)
 
-	_build_3d_stage_inside(_stage_frame.content)
-
-	var next_p := LobbyKit.nav_btn("▶", Vector2(44, 68))
-	next_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var next_p := ToonKit.ToonIconBtn.new("chevron_r", 50.0)
 	next_p.pressed.connect(func(): _pick_pawn_step(1))
 	stage_row.add_child(next_p)
 
-	# Pill nama karakter + warna aktif
-	var pill_mc := MarginContainer.new()
-	pill_mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pill_mc.add_theme_constant_override("margin_left", 44)
-	pill_mc.add_theme_constant_override("margin_right", 44)
-	lcol.add_child(pill_mc)
-	_stage_pill = LobbyKit.pill("★ BUDDY KLASIK · BIRU", UiTheme.COL_GOLD, Color(1, 1, 1))
-	_stage_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stage_pill.clip_text = true
-	pill_mc.add_child(_stage_pill)
+	# Pil nama karakter + warna aktif
+	_stage_pill = ToonKit.ToonPill.new("★ BUDDY KLASIK · BIRU", ToonStyle.PANEL_DEEP, Color(1, 1, 1), 18)
+	_stage_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	lcol.add_child(_stage_pill)
 
-	# Pilihan Warna Pion (ringkas & lega)
+	# Pilihan warna pion
 	var color_box := PanelContainer.new()
 	color_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.09, 0.22, 0.90), 14, Color(0.14, 0.78, 1.0, 0.50), 2, 0.18, 8))
+	color_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.05, 0.17, 0.52, 0.80), 20, Color(0.50, 0.76, 1.0, 0.55), 2), 10.0, 8.0, 10.0, 10.0))
 	lcol.add_child(color_box)
 
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 6)
 	color_box.add_child(cv)
-	var clbl := UiTheme.label("WARNA PION KAMU", 13, Color(0.72, 0.94, 1.0), 3)
+	var clbl := UiTheme.label("WARNA PION KAMU", 14, ToonStyle.TEXT_SOFT, 4)
 	clbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	cv.add_child(clbl)
 
@@ -272,7 +364,7 @@ func _build_sub_menu_view() -> Control:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 48)
+		b.custom_minimum_size = Vector2(0, 52)
 		var p_tex: Texture2D = _load_pawn_color_icon(i)
 		if p_tex != null:
 			b.icon = p_tex
@@ -283,132 +375,122 @@ func _build_sub_menu_view() -> Control:
 		b.pressed.connect(func(): _pick_color(cap_i))
 		bar.add_child(b)
 		_swatches[i] = b
+		ToonKit.style_team_btn(b, i, false, TeamColors.short_name(i).to_upper())
 
-	# --- KOLOM KANAN: Map Aktif + 2 Tab (Pertandingan | Dadu & Bendera) + START ---
-	var right := LobbyKit.hud_panel("PENGATURAN MAIN", GOLD)
+	# --- KOLOM KANAN: map aktif + dropdown Mode/Pemain/Format + MULAI MAIN ---
+	var right := ToonKit.ToonPanel.new("PENGATURAN MAIN")
 	right.size_flags_stretch_ratio = 1.12
 	body.add_child(right)
 	var rcol: VBoxContainer = right.body
 	rcol.add_theme_constant_override("separation", 12)
 
-	# 1. Banner Map Aktif (tetap di atas, bersih)
+	# 1. Baris map aktif: thumbnail · nama · GANTI MAP
 	var map_bar := HBoxContainer.new()
 	map_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_bar.add_theme_constant_override("separation", 10)
 	rcol.add_child(map_bar)
 
-	var map_info_box := PanelContainer.new()
-	map_info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_info_box.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.11, 0.24), 14, GOLD, 2, 12, 8))
-	map_bar.add_child(map_info_box)
+	var map_box := PanelContainer.new()
+	map_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.14, 0.44, 0.92), 22, Color(0.50, 0.76, 1.0, 0.45), 2), 10.0, 8.0, 14.0, 8.0))
+	map_bar.add_child(map_box)
+
+	var mrow := HBoxContainer.new()
+	mrow.add_theme_constant_override("separation", 12)
+	map_box.add_child(mrow)
+
+	var thumb_ring := PanelContainer.new()
+	thumb_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	thumb_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.GOLD, 16, ToonStyle.GOLD_DK, 2, 2), 3.0, 3.0, 3.0, 3.0))
+	mrow.add_child(thumb_ring)
+	_board_thumb = ToonKit.round_tex_rect(null, Vector2(88, 62), 13.0)
+	thumb_ring.add_child(_board_thumb)
 
 	var miv := VBoxContainer.new()
-	miv.add_theme_constant_override("separation", 3)
-	map_info_box.add_child(miv)
+	miv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	miv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	miv.add_theme_constant_override("separation", 0)
+	mrow.add_child(miv)
+
+	var pick_lbl := UiTheme.label("Pilih Map", 13, ToonStyle.TEXT_SOFT, 3)
+	pick_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	miv.add_child(pick_lbl)
 
 	var mt_row := HBoxContainer.new()
 	mt_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mt_row.add_theme_constant_override("separation", 8)
 	miv.add_child(mt_row)
 
-	_board_title_lbl = UiTheme.label("CANDY LOLLIPOP", 16, Color(1, 1, 1), 4)
+	_board_title_lbl = UiTheme.label("CANDY LOLLIPOP", 20, GOLD, 5)
 	_board_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_board_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_board_title_lbl.clip_text = true
 	mt_row.add_child(_board_title_lbl)
 
-	_board_idx_lbl = UiTheme.label("1 / 7", 12, GOLD, 2)
+	_board_idx_lbl = UiTheme.label("1 / 7", 13, ToonStyle.TEXT_SOFT, 3)
 	_board_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	mt_row.add_child(_board_idx_lbl)
 
-	_board_sub_lbl = UiTheme.label("Panggung 3D Ludo", 12, Color(0.80, 0.92, 1.0), 2)
+	_board_sub_lbl = UiTheme.label("Panggung 3D Ludo", 12, ToonStyle.TEXT_SOFT, 2)
 	_board_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_board_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_board_sub_lbl.clip_text = true
+	_board_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	miv.add_child(_board_sub_lbl)
 
-	# 3A. Tab PERTANDINGAN (lega, 4 baris rapi tanpa scrollbar)
+	var change_b := ToonKit.btn("◀ GANTI MAP", "orange", 17, Vector2(150, 56))
+	change_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	change_b.pressed.connect(func(): change_map_requested.emit())
+	map_bar.add_child(change_b)
+
+	# 2. Dropdown Mode · Pemain · Format
 	_tab_match_box = VBoxContainer.new()
 	_tab_match_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_match_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tab_match_box.add_theme_constant_override("separation", 14)
 	rcol.add_child(_tab_match_box)
 
-	var mdr := _seg_row("MODE", ACCENT)
-	_tab_match_box.add_child(mdr[0])
-	for entry in [["offline", "OFFLINE · VS AI"], ["online", "ONLINE · MABAR"]]:
-		var mid: String = String(entry[0])
-		var mb := _seg_btn(String(entry[1]))
-		mb.pressed.connect(func(): _set_play_mode(mid))
-		(mdr[1] as HBoxContainer).add_child(mb)
-		_mode_btns[mid] = mb
+	_mode_opt = ToonKit.dropdown([[0, "OFFLINE · VS AI"], [1, "ONLINE · MABAR"]])
+	_mode_opt.item_selected.connect(func(i: int): _set_play_mode("online" if _mode_opt.get_item_id(i) == 1 else "offline"))
+	_tab_match_box.add_child(ToonKit.form_row("friends", "MODE", _mode_opt))
 
-	var cnt := _seg_row("PEMAIN", UiTheme.COL_GOLD)
-	_tab_match_box.add_child(cnt[0])
-	for entry in [[2, "2P · 1v1"], [4, "4P · vs 3 AI"]]:
-		var n_p: int = int(entry[0])
-		var b := _seg_btn(String(entry[1]))
-		b.pressed.connect(func():
-			_player_count = n_p
-			_refresh_option_buttons()
-		)
-		(cnt[1] as HBoxContainer).add_child(b)
-		_count_btns[n_p] = b
+	_count_opt = ToonKit.dropdown([[2, "2P · 1v1"], [4, "4P · vs 3 AI"]])
+	_count_opt.item_selected.connect(func(i: int):
+		_player_count = _count_opt.get_item_id(i)
+		_refresh_option_buttons()
+	)
+	_tab_match_box.add_child(ToonKit.form_row("friends", "PEMAIN", _count_opt))
 
-	var fmt := _seg_row("FORMAT", UiTheme.COL_GOLD)
-	_tab_match_box.add_child(fmt[0])
-	for entry in [[4, "KLASIK (4 PION)"], [2, "CEPAT (2 PION)"]]:
-		var n_pw: int = int(entry[0])
-		var b := _seg_btn(String(entry[1]))
-		b.pressed.connect(func():
-			_pawns_per_player = n_pw
-			_refresh_option_buttons()
-		)
-		(fmt[1] as HBoxContainer).add_child(b)
-		_format_btns[n_pw] = b
+	_format_opt = ToonKit.dropdown([[4, "KLASIK (4 PION)"], [2, "CEPAT (2 PION)"]])
+	_format_opt.item_selected.connect(func(i: int):
+		_pawns_per_player = _format_opt.get_item_id(i)
+		_refresh_option_buttons()
+	)
+	_tab_match_box.add_child(ToonKit.form_row("gear", "FORMAT", _format_opt))
 
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
 	_tab_match_box.add_child(_online_box)
 
-	# 4. Ringkasan singkat + tombol START di bawah
-	_summary_lbl = UiTheme.label("4P · 4 Pion · Buddy Klasik · Candy Lollipop", 12, Color(0.76, 0.94, 1.0), 3)
+	# 3. Ringkasan + tombol MULAI MAIN
+	_summary_lbl = UiTheme.label("4P · 4 Pion · Buddy Klasik · Candy Lollipop", 13, ToonStyle.TEXT_SOFT, 3)
 	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rcol.add_child(_summary_lbl)
 
-	_start_btn = LobbyKit.cta(START_TXT, ACCENT, 64.0, 24)
+	_start_btn = ToonKit.cta(START_TXT, 66.0, 30)
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_btn.pressed.connect(_on_start_pressed)
 	rcol.add_child(_start_btn)
 
 	return body
 
-func _build_3d_stage_inside(parent_ctrl: Control) -> void:
-	# Latar panggung 3D cerah dengan radial spotlight cyan-biru pastel agar pion tampil menonjol & segar
-	var sg := Gradient.new()
-	sg.colors = PackedColorArray([
-		Color(0.56, 0.90, 1.00, 0.96),
-		Color(0.24, 0.62, 0.96, 0.96),
-		Color(0.14, 0.34, 0.72, 0.96),
-	])
-	sg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	var sgt := GradientTexture2D.new()
-	sgt.gradient = sg
-	sgt.fill = GradientTexture2D.FILL_RADIAL
-	sgt.fill_from = Vector2(0.5, 0.42)
-	sgt.fill_to = Vector2(0.5, 1.05)
-	var bg_grad := TextureRect.new()
-	bg_grad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_grad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_grad.stretch_mode = TextureRect.STRETCH_SCALE
-	bg_grad.texture = sgt
-	bg_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent_ctrl.add_child(bg_grad)
-
+func _build_3d_stage_inside(stage: ToonKit.ToonStage) -> void:
+	# Latar (gradien langit + sorot + bintang) digambar ToonStage; di sini hanya dunia 3D transparan
 	var svc := SubViewportContainer.new()
 	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent_ctrl.add_child(svc)
+	stage.add_content(svc)
 
 	var svp := SubViewport.new()
 	svp.transparent_bg = true
@@ -417,33 +499,34 @@ func _build_3d_stage_inside(parent_ctrl: Control) -> void:
 	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	svc.add_child(svp)
 
-	var stage := Node3D.new()
-	svp.add_child(stage)
+	var stage_root := Node3D.new()
+	svp.add_child(stage_root)
 
 	_preview_cam = Camera3D.new()
 	_preview_cam.position = Vector3(0.0, 1.12, 2.65)
 	_preview_cam.fov = 38.0
-	stage.add_child(_preview_cam)
+	stage_root.add_child(_preview_cam)
 
 	var key_l := DirectionalLight3D.new()
 	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
 	key_l.light_energy = 1.95
-	stage.add_child(key_l)
+	stage_root.add_child(key_l)
 
 	var rim_l := DirectionalLight3D.new()
 	rim_l.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
 	rim_l.light_color = Color(0.45, 0.88, 1.0)
 	rim_l.light_energy = 0.95
-	stage.add_child(rim_l)
+	stage_root.add_child(rim_l)
 
 	var env := Environment.new()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.58, 0.68, 0.88)
+	env.ambient_light_color = Color(0.62, 0.72, 0.92)
 	env.ambient_light_energy = 0.95
 	var we := WorldEnvironment.new()
 	we.environment = env
-	stage.add_child(we)
+	stage_root.add_child(we)
 
+	# Podium bercahaya (cincin warna tim lewat emission)
 	var ped := MeshInstance3D.new()
 	var pcm := CylinderMesh.new()
 	pcm.top_radius = 0.62
@@ -452,44 +535,26 @@ func _build_3d_stage_inside(parent_ctrl: Control) -> void:
 	ped.mesh = pcm
 	ped.position = Vector3(0.0, -0.05, 0.0)
 	_preview_pedestal_mat = StandardMaterial3D.new()
-	_preview_pedestal_mat.albedo_color = Color(0.08, 0.18, 0.36)
-	_preview_pedestal_mat.metallic = 0.55
-	_preview_pedestal_mat.roughness = 0.25
+	_preview_pedestal_mat.albedo_color = Color(0.80, 0.88, 1.0)
+	_preview_pedestal_mat.metallic = 0.35
+	_preview_pedestal_mat.roughness = 0.30
 	_preview_pedestal_mat.emission_enabled = true
 	_preview_pedestal_mat.emission = Color(0.18, 0.75, 1.0)
 	_preview_pedestal_mat.emission_energy_multiplier = 0.55
 	ped.material_override = _preview_pedestal_mat
-	stage.add_child(ped)
+	stage_root.add_child(ped)
 
 	_preview_pivot = Node3D.new()
-	stage.add_child(_preview_pivot)
+	stage_root.add_child(_preview_pivot)
 
-func _seg_row(label_txt: String, label_col: Color) -> Array:
-	var row := HBoxContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 12)
-	var l := UiTheme.label(label_txt, 13, label_col, 4)
-	l.custom_minimum_size = Vector2(88, 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	row.add_child(l)
-	var seg := PanelContainer.new()
-	seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seg.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.05, 0.10, 0.22), 16, UiTheme.COL_OUTLINE, 2, 4, 4))
-	row.add_child(seg)
-	var hb := HBoxContainer.new()
-	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_theme_constant_override("separation", 6)
-	seg.add_child(hb)
-	return [row, hb]
-
-func _seg_btn(txt: String) -> Button:
-	var b := Button.new()
-	b.text = txt
-	b.focus_mode = Control.FOCUS_NONE
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(84, 42)
-	b.add_theme_font_size_override("font_size", 14)
-	return b
+func _board_thumb_tex(board_id: String) -> Texture2D:
+	var p: String = "res://assets/ludo/poster_%s.jpg" % board_id
+	if ResourceLoader.exists(p):
+		return load(p) as Texture2D
+	p = "res://assets/ludo/bg_%s.jpg" % board_id
+	if ResourceLoader.exists(p):
+		return load(p) as Texture2D
+	return LudoCatalog.get_thumb_texture(board_id)
 
 # ---------------------------------------------------------------- DAFTAR PAPAN / PION GLB / DADU / BENDERA
 func _rebuild_board_list() -> void:
@@ -560,29 +625,19 @@ func _refresh_3d_preview(force: bool = false) -> void:
 	var pname: String = String(info.get("name", "Buddy Klasik")).to_upper()
 	var rar: String = String(info.get("rarity", "COMMON")).to_upper()
 	if _rarity_pill != null:
-		_rarity_pill.text = rar
-		if _rarity_pill is LobbyKit.HexPill:
-			var rhp := _rarity_pill as LobbyKit.HexPill
-			if rar == "LEGEND":
-				rhp.hex_col = GOLD
-				rhp.fg_col = Color(0.10, 0.08, 0.02)
-			elif rar == "EPIC":
-				rhp.hex_col = Color(0.74, 0.30, 0.96)
-				rhp.fg_col = Color(1, 1, 1)
-			elif rar == "RARE":
-				rhp.hex_col = ACCENT
-				rhp.fg_col = Color(0.04, 0.10, 0.18)
-			else:
-				rhp.hex_col = Color(0.24, 0.56, 0.78)
-				rhp.fg_col = Color(1, 1, 1)
-			rhp.queue_redraw()
+		_rarity_pill.label.text = rar
+		var rbg: Color = Color(0.24, 0.56, 0.78)
+		if rar == "LEGEND":
+			rbg = GOLD
+		elif rar == "EPIC":
+			rbg = Color(0.74, 0.30, 0.96)
+		elif rar == "RARE":
+			rbg = Color(0.18, 0.74, 0.98)
+		_rarity_pill.set_colors(rbg, ToonStyle.contrast_text(rbg))
 	if _stage_pill != null:
-		_stage_pill.text = "★ %s · %s" % [pname, TeamColors.color_name(pc).to_upper()]
-		if _stage_pill is LobbyKit.HexPill:
-			var hp := _stage_pill as LobbyKit.HexPill
-			hp.hex_col = pal["main"]
-			hp.fg_col = Color(1, 1, 1)
-			hp.queue_redraw()
+		_stage_pill.label.text = "★ %s · %s" % [pname, TeamColors.color_name(pc).to_upper()]
+		var tcc: Color = ToonStyle.team_btn_color(pc)
+		_stage_pill.set_colors(tcc, ToonStyle.contrast_text(tcc))
 
 func _pick_color(idx: int) -> void:
 	if _net_active():
@@ -706,25 +761,20 @@ func sync_state(st: Dictionary) -> void:
 	_refresh_color_swatches()
 	_refresh_option_buttons()
 
-func _style_opt(b: Button, active: bool, col: Color) -> void:
-	LobbyKit.style_segment(b, active, col)
-
 func _refresh_option_buttons() -> void:
 	if _net_active():
 		_play_mode = "online"
-	for k in _mode_btns.keys():
-		var m_col: Color = Color(0.14, 0.72, 0.48) if String(k) == "offline" else Color(0.10, 0.68, 0.96)
-		_style_opt(_mode_btns[k] as Button, String(k) == _play_mode, m_col)
-	if _count_btns.has(4):
-		(_count_btns[4] as Button).text = "4P · ONLINE" if _play_mode == "online" else "4P · vs 3 AI"
+	if _count_opt != null:
+		var i4: int = _count_opt.get_item_index(4)
+		if i4 >= 0:
+			_count_opt.set_item_text(i4, "4P · ONLINE" if _play_mode == "online" else "4P · vs 3 AI")
 	if _online_box != null:
 		_online_box.visible = (_play_mode == "online")
 	_refresh_online_inline_panel()
 
-	for k in _count_btns.keys():
-		_style_opt(_count_btns[k] as Button, int(k) == _player_count, Color(0.12, 0.56, 0.88))
-	for k in _format_btns.keys():
-		_style_opt(_format_btns[k] as Button, int(k) == _pawns_per_player, Color(0.14, 0.68, 0.42))
+	ToonKit.select_id(_mode_opt, 1 if _play_mode == "online" else 0)
+	ToonKit.select_id(_count_opt, _player_count)
+	ToonKit.select_id(_format_opt, _pawns_per_player)
 	_dice_id = PlayerProfile.dice_id()
 	_flag_id = PlayerProfile.flag_id()
 
@@ -749,6 +799,9 @@ func _refresh_option_buttons() -> void:
 		_board_title_lbl.text = ttl
 	if _board_sub_lbl != null:
 		_board_sub_lbl.text = _board_blurb(_board_id)
+	if _board_thumb != null and _thumb_key != _board_id:
+		_thumb_key = _board_id
+		_board_thumb.texture = _board_thumb_tex(_board_id)
 	if _board_idx_lbl != null:
 		_board_idx_lbl.text = "%d / %d" % [maxi(0, _board_ids.find(_board_id)) + 1, maxi(1, _board_ids.size())]
 
@@ -788,7 +841,7 @@ func _refresh_option_buttons() -> void:
 func _build_online_inline_panel() -> PanelContainer:
 	var box := PanelContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.10, 0.22, 0.94), 16, ACCENT, 2, 0.24, 12))
+	box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.05, 0.17, 0.52, 0.88), 22, Color(0.50, 0.76, 1.0, 0.60), 2), 12.0, 10.0, 12.0, 10.0))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -801,7 +854,7 @@ func _build_online_inline_panel() -> PanelContainer:
 	var hdr_row := HBoxContainer.new()
 	hdr_row.add_theme_constant_override("separation", 8)
 	_online_idle_box.add_child(hdr_row)
-	hdr_row.add_child(LobbyKit.pill("⚡ ONLINE MABAR", Color(0.16, 0.90, 0.56), Color(0.02, 0.12, 0.08)))
+	hdr_row.add_child(ToonKit.ToonPill.new("⚡ ONLINE MABAR", Color(0.16, 0.80, 0.50), Color(0.02, 0.12, 0.08), 13))
 	var hdr_lbl := UiTheme.label("Matchmaking Cepat atau Room Bareng Teman", 12, Color(0.82, 0.94, 1.0), 2)
 	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_lbl.clip_text = true
@@ -811,12 +864,12 @@ func _build_online_inline_panel() -> PanelContainer:
 	btn_row.add_theme_constant_override("separation", 8)
 	_online_idle_box.add_child(btn_row)
 
-	var qm_b := LobbyKit.cta("⚡ MAIN CEPAT", Color(0.16, 0.90, 0.56), 44.0, 14)
+	var qm_b := ToonKit.btn("⚡ MAIN CEPAT", "green", 15, Vector2(0, 46))
 	qm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	qm_b.pressed.connect(_start_quick_match)
 	btn_row.add_child(qm_b)
 
-	var hub_b := LobbyKit.cta("🏠 LOBI MABAR & ROOM", GOLD, 44.0, 14)
+	var hub_b := ToonKit.btn("🏠 LOBI MABAR & ROOM", "gold", 15, Vector2(0, 46))
 	hub_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hub_b.pressed.connect(_toggle_mabar)
 	btn_row.add_child(hub_b)
@@ -835,11 +888,11 @@ func _build_online_inline_panel() -> PanelContainer:
 	_online_room_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r_top.add_child(_online_room_title)
 
-	var wait_b := LobbyKit.hex_btn("RUANG TUNGGU", ACCENT, 12, Vector2(124, 34))
+	var wait_b := ToonKit.btn("RUANG TUNGGU", "blue", 13, Vector2(124, 36))
 	wait_b.pressed.connect(_toggle_mabar)
 	r_top.add_child(wait_b)
 
-	var copy_b := LobbyKit.hex_btn("SALIN", GOLD, 12, Vector2(72, 34))
+	var copy_b := ToonKit.btn("SALIN", "gold", 13, Vector2(72, 36))
 	copy_b.pressed.connect(func():
 		if MabarNet.room_code != "":
 			DisplayServer.clipboard_set(MabarNet.room_code)
@@ -848,7 +901,7 @@ func _build_online_inline_panel() -> PanelContainer:
 	)
 	r_top.add_child(copy_b)
 
-	var leave_b := LobbyKit.hex_btn("KELUAR", Color(0.90, 0.28, 0.30), 12, Vector2(78, 34))
+	var leave_b := ToonKit.btn("KELUAR", "red", 13, Vector2(78, 36))
 	leave_b.pressed.connect(func():
 		MabarNet.disconnect_room()
 		_refresh_option_buttons()
@@ -967,7 +1020,6 @@ func _refresh_color_swatches() -> void:
 	for k in _swatches.keys():
 		var idx: int = int(k)
 		var b: Button = _swatches[k] as Button
-		var ip: Dictionary = TeamColors.palette(idx)
 		var base_lbl: String = TeamColors.short_name(idx).to_upper()
 		if online:
 			var owner: Dictionary = _mabar_color_owner(idx)
@@ -975,15 +1027,15 @@ func _refresh_color_swatches() -> void:
 				var oname: String = String(owner.get("name", "Pemain")).substr(0, 9)
 				b.disabled = true
 				b.modulate = Color(0.58, 0.60, 0.68, 0.78)
-				LobbyKit.style_swatch(b, ip["main"], false, "%s\n🔒 %s" % [base_lbl, oname])
+				ToonKit.style_team_btn(b, idx, false, "%s\n🔒 %s" % [base_lbl, oname])
 			else:
 				b.disabled = false
 				b.modulate = Color(1, 1, 1, 1)
-				LobbyKit.style_swatch(b, ip["main"], idx == pc, ("%s ★" % base_lbl) if idx == pc else base_lbl)
+				ToonKit.style_team_btn(b, idx, idx == pc, ("%s ★" % base_lbl) if idx == pc else base_lbl)
 		else:
 			b.disabled = false
 			b.modulate = Color(1, 1, 1, 1)
-			LobbyKit.style_swatch(b, ip["main"], idx == pc, base_lbl)
+			ToonKit.style_team_btn(b, idx, idx == pc, ("%s ★" % base_lbl) if idx == pc else base_lbl)
 
 func _on_mabar_changed(_txt: String, connected: bool) -> void:
 	if not connected:
