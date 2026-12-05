@@ -43,6 +43,9 @@ var _bg_tex: TextureRect = null
 var _bg_next_tex: TextureRect = null
 var _bg_tween: Tween = null
 var _bg_current_id: String = ""
+var _bg_atmo: Control = null
+var _bg_kb_t: float = 0.0
+var _bg_parallax_x: float = 0.0
 
 # Header refs
 var _avatar_ring: PanelContainer = null
@@ -715,6 +718,113 @@ class MapPosterArt extends Control:
 		draw_polyline(closed, core_col, 3.0 if is_selected else 2.2, true)
 
 
+
+class DynamicBgAtmosphere extends Control:
+	var _style: String = "cyber"
+	var _t: float = 0.0
+	var _parts: Array = []
+	var _tod_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
+
+	func _init() -> void:
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_init_time_tint()
+		_seed_particles()
+
+	func _init_time_tint() -> void:
+		var h: int = int(Time.get_time_dict_from_system().get("hour", 12))
+		if h >= 5 and h <= 10:
+			_tod_tint = Color(0.18, 0.52, 0.90, 0.07)   # Pagi cerah
+		elif h >= 16 and h <= 18:
+			_tod_tint = Color(0.95, 0.45, 0.14, 0.09)   # Sore senja hangat
+		elif h >= 19 or h <= 4:
+			_tod_tint = Color(0.06, 0.04, 0.22, 0.12)   # Malam neon pekat
+		else:
+			_tod_tint = Color(0.0, 0.0, 0.0, 0.0)
+
+	func _seed_particles() -> void:
+		_parts.clear()
+		for i in range(34):
+			_parts.append({
+				"x": randf(),
+				"y": randf(),
+				"r": randf_range(1.6, 5.2),
+				"spd": randf_range(0.014, 0.048),
+				"phase": randf_range(0.0, TAU),
+				"drift": randf_range(0.008, 0.028),
+				"ci": i % 3,
+			})
+
+	func set_board_theme(bid: String) -> void:
+		var s: String = bid.strip_edges().to_lower()
+		if s in ["candi_nusantara", "rumah_adat", "pulau_senja"]:
+			_style = "firefly"
+		elif s in ["candy_lollipop"]:
+			_style = "bubbles"
+		elif s in ["copper_lab", "royal_gold"]:
+			_style = "embers"
+		elif s in ["kutub_kristal"]:
+			_style = "snow"
+		else:
+			_style = "cyber"
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_t += delta
+		for p_v in _parts:
+			var p: Dictionary = p_v as Dictionary
+			if _style == "snow":
+				p["y"] = float(p["y"]) + float(p["spd"]) * delta
+				p["x"] = float(p["x"]) + sin(_t * 1.1 + float(p["phase"])) * float(p["drift"]) * delta
+				if float(p["y"]) > 1.05:
+					p["y"] = -0.05
+					p["x"] = randf()
+			else:
+				p["y"] = float(p["y"]) - float(p["spd"]) * delta
+				p["x"] = float(p["x"]) + sin(_t * 0.9 + float(p["phase"])) * float(p["drift"]) * delta
+				if float(p["y"]) < -0.05:
+					p["y"] = 1.05
+					p["x"] = randf()
+			if float(p["x"]) < -0.05:
+				p["x"] = 1.05
+			elif float(p["x"]) > 1.05:
+				p["x"] = -0.05
+		queue_redraw()
+
+	func _draw() -> void:
+		var sz: Vector2 = size
+		if sz.x <= 2.0 or sz.y <= 2.0:
+			return
+		if _tod_tint.a > 0.001:
+			draw_rect(Rect2(Vector2.ZERO, sz), _tod_tint)
+		for p_v in _parts:
+			var p: Dictionary = p_v as Dictionary
+			var pos := Vector2(float(p["x"]) * sz.x, float(p["y"]) * sz.y)
+			var r: float = float(p["r"])
+			var pulse: float = 0.55 + 0.45 * sin(_t * 2.4 + float(p["phase"]))
+			var ci: int = int(p["ci"])
+			if _style == "firefly":
+				var c := Color(1.0, 0.86, 0.34, 0.18 * pulse) if ci != 2 else Color(1.0, 0.64, 0.24, 0.16 * pulse)
+				draw_circle(pos, r * 2.6, c)
+				draw_circle(pos, r * 0.72, Color(1.0, 0.96, 0.72, 0.78 * pulse))
+			elif _style == "bubbles":
+				var bc := Color(1.0, 0.62, 0.86, 0.22) if ci == 0 else (Color(0.55, 0.92, 1.0, 0.22) if ci == 1 else Color(1.0, 0.92, 0.56, 0.22))
+				draw_circle(pos, r * 2.1, bc)
+				draw_arc(pos, r * 2.1, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.42 * pulse), 1.2)
+				draw_circle(pos + Vector2(-r * 0.7, -r * 0.7), maxf(1.0, r * 0.45), Color(1.0, 1.0, 1.0, 0.55))
+			elif _style == "embers":
+				var ec := Color(1.0, 0.54, 0.14, 0.24 * pulse) if ci != 2 else Color(1.0, 0.84, 0.26, 0.24 * pulse)
+				draw_circle(pos, r * 2.0, ec)
+				draw_circle(pos, r * 0.65, Color(1.0, 0.92, 0.65, 0.82 * pulse))
+			elif _style == "snow":
+				draw_circle(pos, r * 1.4, Color(0.84, 0.96, 1.0, 0.18 * pulse))
+				draw_circle(pos, r * 0.75, Color(1.0, 1.0, 1.0, 0.68 * pulse))
+			else:
+				var sc := Color(0.24, 0.88, 1.0, 0.20 * pulse) if ci == 0 else (Color(0.68, 0.46, 1.0, 0.20 * pulse) if ci == 1 else Color(0.95, 0.98, 1.0, 0.18 * pulse))
+				draw_circle(pos, r * 2.2, sc)
+				draw_circle(pos, r * 0.65, Color(0.92, 0.98, 1.0, 0.76 * pulse))
+
 # ---------------------------------------------------------------- LIFECYCLE
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -966,9 +1076,12 @@ func _build_ui() -> void:
 
 	var scrim := ColorRect.new()
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.02, 0.04, 0.12, 0.34)
+	scrim.color = Color(0.02, 0.04, 0.12, 0.32)
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scrim)
+
+	_bg_atmo = DynamicBgAtmosphere.new()
+	add_child(_bg_atmo)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1670,7 +1783,25 @@ func _resolve_board_bg_tex(bid: String) -> Texture2D:
 		return load("res://assets/submenu_bg.jpg") as Texture2D
 	return null
 
+func _process(delta: float) -> void:
+	if not visible or _bg_tex == null:
+		return
+	_bg_kb_t += delta
+	var breath: float = 1.055 + 0.024 * sin(_bg_kb_t * 0.28)
+	var target_px: float = clampf(float(_selected_idx - 3) * -4.5, -18.0, 18.0)
+	_bg_parallax_x = lerpf(_bg_parallax_x, target_px, minf(1.0, delta * 3.2))
+	var drift_x: float = sin(_bg_kb_t * 0.19) * 8.0 + _bg_parallax_x
+	var drift_y: float = cos(_bg_kb_t * 0.15) * 5.0
+	for tr in [_bg_tex, _bg_next_tex]:
+		if tr != null:
+			var tnode: TextureRect = tr as TextureRect
+			tnode.pivot_offset = tnode.size * 0.5
+			tnode.scale = Vector2(breath, breath)
+			tnode.position = Vector2(drift_x, drift_y)
+
 func _update_lobby_bg(bid: String, animate: bool) -> void:
+	if _bg_atmo != null and _bg_atmo.has_method("set_board_theme"):
+		_bg_atmo.call("set_board_theme", bid)
 	if _bg_tex == null or bid == "" or bid == _bg_current_id:
 		return
 	var target_tex: Texture2D = _resolve_board_bg_tex(bid)

@@ -68,6 +68,8 @@ var _cam_touches: Dictionary = {}
 var _cam_pinch_prev_dist: float = 0.0
 var _ludo_env: Environment = null
 var _backdrop_quad: MeshInstance3D = null
+var _backdrop_base_col: Color = Color(1, 1, 1)
+var _backdrop_pulse_tw: Tween = null
 var _backdrop_mode: String = "quad"
 var _http_bg: HTTPRequest = null
 var _saved_parent_env: Environment = null
@@ -715,6 +717,8 @@ func _setup_backdrop() -> void:
 			LudoBoardBuilder.apply_panorama_to_env(_ludo_env, tex)
 	else:
 		_backdrop_quad = LudoBoardBuilder.create_camera_backdrop(_cam, tex, tint_c, bright)
+		if _backdrop_quad != null and _backdrop_quad.material_override is StandardMaterial3D:
+			_backdrop_base_col = (_backdrop_quad.material_override as StandardMaterial3D).albedo_color
 		_fit_backdrop()
 
 	# Jika JSON DLC menyediakan URL gambar backdrop eksternal yang belum tersimpan lokal, unduh & cache otomatis
@@ -754,6 +758,17 @@ func _fit_backdrop() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		LudoBoardBuilder.fit_camera_backdrop(_backdrop_quad, _cam, vp.get_visible_rect().size)
+
+func _pulse_backdrop(accent: Color, strength: float = 0.28) -> void:
+	if _backdrop_quad == null or not (_backdrop_quad.material_override is StandardMaterial3D):
+		return
+	var mat: StandardMaterial3D = _backdrop_quad.material_override as StandardMaterial3D
+	if _backdrop_pulse_tw != null and _backdrop_pulse_tw.is_valid():
+		_backdrop_pulse_tw.kill()
+	var flash: Color = _backdrop_base_col.lerp(accent.lightened(0.25), clampf(strength, 0.08, 0.55))
+	_backdrop_pulse_tw = create_tween()
+	_backdrop_pulse_tw.tween_property(mat, "albedo_color", flash, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_backdrop_pulse_tw.tween_property(mat, "albedo_color", _backdrop_base_col, 0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func _apply_camera_pose() -> void:
 	if _cam == null:
@@ -1557,6 +1572,7 @@ func _on_roll_finished() -> void:
 		if _dice_node != null:
 			_spawn_shockwave(_dice_node.position, GOLD, 2.4)
 			_spawn_vfx_burst(_dice_node.position + Vector3(0.0, 0.35, 0.0), GOLD, 10, 1.3, 1.4)
+		_pulse_backdrop(GOLD, 0.22)
 		if not bool(pd.get("is_ai", false)) or randf() < 0.45:
 			_trigger_team_emote(cur_t, "cheer")
 	else:
@@ -2081,6 +2097,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 								_execute_rich_emote(other_t, "angry" if randf() < 0.6 else "annoyed", team_idx)
 							_spawn_shockwave(onode.position, Color(1.0, 0.32, 0.24), 2.2)
 							_spawn_vfx_burst(onode.position + Vector3(0.0, 0.6, 0.0), GOLD, 14, 1.5, 1.8)
+							_pulse_backdrop(_team_colors[team_idx] as Color, 0.34)
 							if _bonus_on_capture:
 								bonus_turn = true
 							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
@@ -2089,6 +2106,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 	# Cek pion masuk Mahkota Emas Tengah
 	if final_st >= 56:
 		pd["finished"] = int(pd["finished"]) + 1
+		_pulse_backdrop(GOLD, 0.40)
 		_play_sfx("victory", 1.5)
 		_trigger_team_emote(team_idx, "dance")
 		_spawn_shockwave(Vector3(0.0, _tile_h + 0.65, 0.0), GOLD, 3.2)
