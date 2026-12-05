@@ -130,6 +130,12 @@ var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
 var _emote_panel: PanelContainer = null
 var _emote_cooldown_until: int = 0
+var _emote_grid: GridContainer = null
+var _gift_grid: GridContainer = null
+var _gift_target_box: VBoxContainer = null
+var _gift_target_row: HBoxContainer = null
+var _emote_tab_btns: Array = []
+var _gift_target: int = -1
 var _last_attacker_team: int = -1
 var _pawn_bar: GridContainer = null
 var _minimap: Control = null
@@ -1277,25 +1283,57 @@ func _build_hud() -> void:
 	_emote_panel = PanelContainer.new()
 	_emote_panel.anchor_left = 0.0; _emote_panel.anchor_top = 1.0
 	_emote_panel.anchor_right = 0.0; _emote_panel.anchor_bottom = 1.0
-	_emote_panel.offset_left = 18; _emote_panel.offset_top = -318
-	_emote_panel.offset_right = 434; _emote_panel.offset_bottom = -92
+	_emote_panel.offset_left = 18; _emote_panel.offset_top = -558
+	_emote_panel.offset_right = 546; _emote_panel.offset_bottom = -92
 	_emote_panel.z_index = 45
 	_emote_panel.visible = false
 	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.85), 20, 10)
 	_emote_panel.add_theme_stylebox_override("panel", esb)
 	root.add_child(_emote_panel)
+	var em_vb := VBoxContainer.new()
+	em_vb.add_theme_constant_override("separation", 10)
+	_emote_panel.add_child(em_vb)
+	# Dua tab: Emoticon dan Gift (objek lempar beranimasi)
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 10)
+	em_vb.add_child(tab_row)
+	_emote_tab_btns = []
+	for tab_i in 2:
+		var tb := Button.new()
+		tb.text = "😀 Emoticon" if tab_i == 0 else "🎁 Gift"
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.custom_minimum_size = Vector2(0, 64)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.add_theme_font_size_override("font_size", 24)
+		tb.pressed.connect(_show_emote_tab.bind(tab_i))
+		tab_row.add_child(tb)
+		_emote_tab_btns.append(tb)
+	# Pilihan tujuan Gift (basecamp lawan)
+	_gift_target_box = VBoxContainer.new()
+	_gift_target_box.add_theme_constant_override("separation", 6)
+	em_vb.add_child(_gift_target_box)
+	_gift_target_box.add_child(UiTheme.label("Kirim ke basecamp:", 18, GOLD, 4))
+	_gift_target_row = HBoxContainer.new()
+	_gift_target_row.add_theme_constant_override("separation", 8)
+	_gift_target_box.add_child(_gift_target_row)
 	var em_scroll := ScrollContainer.new()
 	em_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	em_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	em_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	em_scroll.scroll_deadzone = 12
-	_emote_panel.add_child(em_scroll)
+	em_vb.add_child(em_scroll)
 	var em_grid := GridContainer.new()
-	em_grid.columns = 6
+	em_grid.columns = 4
 	em_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	em_grid.add_theme_constant_override("h_separation", 6)
-	em_grid.add_theme_constant_override("v_separation", 6)
-	em_scroll.add_child(em_grid)
+	em_grid.add_theme_constant_override("h_separation", 10)
+	em_grid.add_theme_constant_override("v_separation", 10)
+	var grids := VBoxContainer.new()
+	grids.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	em_scroll.add_child(grids)
+	grids.add_child(em_grid)
+	_emote_grid = em_grid
+	_gift_grid = em_grid.duplicate() as GridContainer
+	grids.add_child(_gift_grid)
 	for em_v in LudoEmoteCatalog.list_emotes():
 		var em: Dictionary = em_v as Dictionary
 		var eid: String = String(em.get("id", ""))
@@ -1316,12 +1354,12 @@ func _build_hud() -> void:
 		else:
 			eb.text = eic if e_unl else ("🔒" + eic)
 			eb.add_theme_font_override("font", emoji_font)
-			eb.add_theme_font_size_override("font_size", 26 if e_unl else 18)
+			eb.add_theme_font_size_override("font_size", 56 if e_unl else 38)
 		eb.tooltip_text = ettl
 		eb.focus_mode = Control.FOCUS_NONE
 		eb.mouse_filter = Control.MOUSE_FILTER_PASS
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		eb.custom_minimum_size = Vector2(58, 56)
+		eb.custom_minimum_size = Vector2(112, 104)
 		var acc_col: Color = GOLD if ecat == "throw" else NEON
 		if not e_unl:
 			acc_col = Color(0.45, 0.52, 0.65)
@@ -1336,14 +1374,22 @@ func _build_hud() -> void:
 			if now_ms < _emote_cooldown_until:
 				return
 			_emote_cooldown_until = now_ms + 2000
-			var tgt: int = _pick_emote_target(_human_team) if ecat == "throw" else -1
+			var tgt: int = _current_gift_target() if ecat == "throw" else -1
 			_execute_rich_emote(_human_team, eid, tgt)
 			if _is_online_mabar():
 				_sync.broadcast_my_emote("%s:%d" % [eid, tgt] if tgt >= 0 else eid)
 			if _emote_panel != null:
 				_emote_panel.visible = false
 		)
-		em_grid.add_child(eb)
+		if ecat == "throw":
+			_gift_grid.add_child(eb)
+		else:
+			em_grid.add_child(eb)
+	_emote_panel.visibility_changed.connect(func():
+		if _emote_panel.visible:
+			_refresh_gift_targets()
+	)
+	_show_emote_tab(0)
 	# Bar teks keterangan bawah sengaja ditiadakan agar layar papan tetap bersih dan fokus bermain
 	_chat_lbl = null
 
@@ -3153,6 +3199,47 @@ func _pick_emote_target(from_team: int) -> int:
 		if int(ti) != from_team:
 			return int(ti)
 	return from_team
+
+func _show_emote_tab(tab_i: int) -> void:
+	_emote_grid.visible = tab_i == 0
+	_gift_grid.visible = tab_i == 1
+	_gift_target_box.visible = tab_i == 1
+	for i in _emote_tab_btns.size():
+		LobbyKit.style_segment(_emote_tab_btns[i] as Button, i == tab_i, NEON if i == 0 else GOLD)
+	if tab_i == 1:
+		_refresh_gift_targets()
+
+func _current_gift_target() -> int:
+	if _gift_target >= 0 and _gift_target != _human_team and _active_teams.has(_gift_target):
+		return _gift_target
+	return _pick_emote_target(_human_team)
+
+func _refresh_gift_targets() -> void:
+	if _gift_target_row == null:
+		return
+	for old in _gift_target_row.get_children():
+		_gift_target_row.remove_child(old)
+		old.queue_free()
+	var sel: int = _current_gift_target()
+	for ti_v in _active_teams:
+		var ti: int = int(ti_v)
+		if ti == _human_team:
+			continue
+		var b := Button.new()
+		b.text = String((_players.get(ti, {}) as Dictionary).get("name", "Lawan"))
+		b.clip_text = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 72)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 20)
+		LobbyKit.style_segment(b, ti == sel, _team_colors[ti] as Color)
+		if ti != sel:
+			b.add_theme_color_override("font_color", (_team_colors[ti] as Color).lightened(0.35))
+		b.pressed.connect(func():
+			_gift_target = ti
+			_refresh_gift_targets.call_deferred()
+		)
+		_gift_target_row.add_child(b)
 
 func _execute_rich_emote(from_team: int, emote_id: String, target_team: int = -1) -> void:
 	var em: Dictionary = LudoEmoteCatalog.find_emote(emote_id)
