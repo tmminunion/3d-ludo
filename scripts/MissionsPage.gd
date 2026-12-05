@@ -6,6 +6,7 @@ extends VBoxContainer
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
+const CyberUiKit = preload("res://scripts/CyberUiKit.gd")
 
 const NEON: Color = Color(0.16, 0.88, 1.0)
 const AQUA: Color = Color(0.14, 0.98, 0.92)
@@ -19,10 +20,10 @@ const ELECTRIC_BLUE: Color = Color(0.12, 0.56, 1.0)
 signal back_requested
 
 var _daily_reset_pill: ClockPill = null
-var _claim_all_btn: CyberActionBtn = null
+var _claim_all_btn: CyberUiKit.CyberActionBtn = null
 var _pass_lv_lbl: Label = null
 var _pass_xp_lbl: Label = null
-var _bp_bar: NeonProgressBar = null
+var _bp_bar: CyberUiKit.NeonProgressBar = null
 var _timer_lbl: Label = null
 var _bp_scroll: ScrollContainer = null
 var _bp_nodes_row: HBoxContainer = null
@@ -46,323 +47,6 @@ const BP_TIER_STYLE: Array = [
 	{"kind": "crown",  "tag": "10x KLAIM", "col": Color(1.0, 0.82, 0.18)},
 ]
 
-
-# =========================================================================
-# HELPER VEKTOR LOKAL (Aman diakses dari semua inner class tanpa class_name)
-# =========================================================================
-class Gfx:
-	static func chamfer_poly(w: float, h: float, cut: float, inset: float = 2.0, top_pad: float = 0.0) -> PackedVector2Array:
-		var c: float = minf(cut, minf(w, h) * 0.35)
-		var l: float = inset
-		var r: float = w - inset
-		var t: float = inset + top_pad
-		var b: float = h - inset
-		return PackedVector2Array([
-			Vector2(l + c, t),
-			Vector2(r - c, t),
-			Vector2(r, t + c),
-			Vector2(r, b - c),
-			Vector2(r - c, b),
-			Vector2(l + c, b),
-			Vector2(l, b - c),
-			Vector2(l, t + c),
-		])
-
-	static func draw_star5(canvas: CanvasItem, center: Vector2, r: float, col: Color) -> void:
-		var pts := PackedVector2Array()
-		var r_in: float = r * 0.44
-		for i in range(10):
-			var ang: float = -PI * 0.5 + float(i) * (PI / 5.0)
-			var rad: float = r if (i % 2 == 0) else r_in
-			pts.append(center + Vector2(cos(ang), sin(ang)) * rad)
-		canvas.draw_colored_polygon(pts, col)
-
-	static func draw_crown(canvas: CanvasItem, center: Vector2, r: float, fill_col: Color, hi_col: Color) -> void:
-		var hw: float = r * 1.15
-		var top_y: float = center.y - r * 0.78
-		var mid_y: float = center.y + r * 0.04
-		var bot_y: float = center.y + r * 0.66
-		var body := PackedVector2Array([
-			Vector2(center.x - hw * 0.78, bot_y),
-			Vector2(center.x - hw, top_y + r * 0.28),
-			Vector2(center.x - hw * 0.40, mid_y),
-			Vector2(center.x, top_y),
-			Vector2(center.x + hw * 0.40, mid_y),
-			Vector2(center.x + hw, top_y + r * 0.28),
-			Vector2(center.x + hw * 0.78, bot_y),
-		])
-		canvas.draw_colored_polygon(body, fill_col)
-		# Faset terang di tengah-kiri untuk kesan 3D metalik
-		var facet := PackedVector2Array([
-			Vector2(center.x, top_y),
-			Vector2(center.x + hw * 0.40, mid_y),
-			Vector2(center.x, bot_y),
-			Vector2(center.x - hw * 0.40, mid_y),
-		])
-		canvas.draw_colored_polygon(facet, Color(hi_col.r, hi_col.g, hi_col.b, 0.52))
-		# Garis dasar mahkota
-		canvas.draw_line(
-			Vector2(center.x - hw * 0.78, bot_y + r * 0.14),
-			Vector2(center.x + hw * 0.78, bot_y + r * 0.14),
-			hi_col,
-			maxf(1.6, r * 0.16),
-			true
-		)
-		# Permata puncak
-		canvas.draw_circle(Vector2(center.x, top_y), maxf(1.3, r * 0.11), hi_col)
-		canvas.draw_circle(Vector2(center.x - hw, top_y + r * 0.28), maxf(1.1, r * 0.09), hi_col)
-		canvas.draw_circle(Vector2(center.x + hw, top_y + r * 0.28), maxf(1.1, r * 0.09), hi_col)
-
-	static func draw_check(canvas: CanvasItem, center: Vector2, r: float, col: Color, width: float = 2.4) -> void:
-		var p1: Vector2 = center + Vector2(-r * 0.66, r * 0.04)
-		var p2: Vector2 = center + Vector2(-r * 0.14, r * 0.56)
-		var p3: Vector2 = center + Vector2(r * 0.72, -r * 0.52)
-		canvas.draw_line(p1, p2, col, width, true)
-		canvas.draw_line(p2, p3, col, width, true)
-
-	static func draw_clock(canvas: CanvasItem, center: Vector2, r: float, col: Color) -> void:
-		canvas.draw_arc(center, r * 0.88, 0.0, TAU, 22, col, 1.8, true)
-		canvas.draw_line(center, center + Vector2(0.0, -r * 0.50), col, 1.8, true)
-		canvas.draw_line(center, center + Vector2(r * 0.40, r * 0.22), col, 1.8, true)
-		canvas.draw_circle(center, 1.5, col)
-
-	static func draw_lock(canvas: CanvasItem, center: Vector2, r: float, col: Color) -> void:
-		var bw: float = r * 1.12
-		var bh: float = r * 0.86
-		var body_rect := Rect2(Vector2(center.x - bw * 0.5, center.y - r * 0.08), Vector2(bw, bh))
-		canvas.draw_arc(
-			Vector2(center.x, center.y - r * 0.14),
-			r * 0.38,
-			PI,
-			TAU,
-			14,
-			col,
-			1.8,
-			true
-		)
-		canvas.draw_rect(body_rect, Color(col.r, col.g, col.b, 0.25), true)
-		canvas.draw_rect(body_rect, col, false, 1.6)
-		canvas.draw_circle(Vector2(center.x, center.y + r * 0.34), maxf(1.2, r * 0.14), col)
-
-	static func draw_refresh(canvas: CanvasItem, center: Vector2, r: float, col: Color) -> void:
-		var rad: float = r * 0.78
-		canvas.draw_arc(center, rad, -PI * 0.82, PI * 0.72, 20, col, 2.2, true)
-		# Kepala panah atas kanan
-		var tip: Vector2 = center + Vector2(cos(-PI * 0.82), sin(-PI * 0.82)) * rad
-		var head := PackedVector2Array([
-			tip + Vector2(-r * 0.14, -r * 0.30),
-			tip + Vector2(r * 0.34, -r * 0.04),
-			tip + Vector2(-r * 0.16, r * 0.24),
-		])
-		canvas.draw_colored_polygon(head, col)
-		# Kepala panah bawah
-		var tip2: Vector2 = center + Vector2(cos(PI * 0.72), sin(PI * 0.72)) * rad
-		canvas.draw_circle(tip2, 1.6, col)
-
-	static func draw_clipboard(canvas: CanvasItem, center: Vector2, r: float, col: Color) -> void:
-		var bw: float = r * 1.24
-		var bh: float = r * 1.56
-		var rect := Rect2(center - Vector2(bw * 0.5, bh * 0.45), Vector2(bw, bh))
-		canvas.draw_rect(rect, Color(col.r, col.g, col.b, 0.18), true)
-		canvas.draw_rect(rect, col, false, 1.8)
-		# Penjepit atas
-		var clip := Rect2(Vector2(center.x - bw * 0.26, rect.position.y - r * 0.18), Vector2(bw * 0.52, r * 0.32))
-		canvas.draw_rect(clip, col, true)
-		# 3 baris checklist
-		for i in range(3):
-			var yy: float = rect.position.y + bh * (0.34 + float(i) * 0.22)
-			canvas.draw_circle(Vector2(rect.position.x + bw * 0.24, yy), 1.5, col)
-			canvas.draw_line(
-				Vector2(rect.position.x + bw * 0.40, yy),
-				Vector2(rect.position.x + bw * 0.80, yy),
-				col,
-				1.6,
-				true
-			)
-
-	static func draw_double_chevron(canvas: CanvasItem, center: Vector2, r: float, dir: float, col: Color) -> void:
-		# dir = -1.0 untuk kiri («), +1.0 untuk kanan (»)
-		var offs: Array = [-r * 0.30, r * 0.26]
-		for ox in offs:
-			var cx: float = center.x + float(ox)
-			var p_top := Vector2(cx - dir * r * 0.28, center.y - r * 0.54)
-			var p_mid := Vector2(cx + dir * r * 0.26, center.y)
-			var p_bot := Vector2(cx - dir * r * 0.28, center.y + r * 0.54)
-			canvas.draw_line(p_top, p_mid, col, 2.6, true)
-			canvas.draw_line(p_mid, p_bot, col, 2.6, true)
-
-	static func draw_coin_star(canvas: CanvasItem, center: Vector2, r: float) -> void:
-		# Halo hangat luar
-		canvas.draw_circle(center, r * 1.18, Color(1.0, 0.78, 0.14, 0.20))
-		# Pinggiran emas gelap 3D
-		canvas.draw_circle(center, r, Color(0.76, 0.46, 0.04, 1.0))
-		# Muka koin emas terang
-		canvas.draw_circle(center, r * 0.86, Color(1.0, 0.78, 0.16, 1.0))
-		# Cincin dalam mengilap
-		canvas.draw_circle(center, r * 0.72, Color(0.94, 0.64, 0.08, 1.0))
-		canvas.draw_arc(center, r * 0.84, -PI * 0.85, -PI * 0.15, 16, Color(1.0, 0.97, 0.76, 0.85), 1.8, true)
-		# Bintang putih-emas di tengah koin
-		draw_star5(canvas, center + Vector2(0.0, 0.5), r * 0.52, Color(1.0, 0.98, 0.84, 1.0))
-
-
-# =========================================================================
-# IKON VEKTOR RINGAN UNTUK DIPASANG DI CONTAINER
-# =========================================================================
-class VectorIcon extends Control:
-	var kind: String = "star"
-	var accent: Color = Color(1.0, 1.0, 1.0)
-	var accent_hi: Color = Color(1.0, 0.96, 0.72)
-
-	func _init(icon_kind: String, col: Color, sz: Vector2 = Vector2(20, 20), hi: Color = Color(1.0, 0.96, 0.72)) -> void:
-		kind = icon_kind
-		accent = col
-		accent_hi = hi
-		custom_minimum_size = sz
-		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c: Vector2 = size * 0.5
-		var r: float = minf(size.x, size.y) * 0.44
-		if kind == "crown":
-			Gfx.draw_crown(self, c, r, accent, accent_hi)
-		elif kind == "clock":
-			Gfx.draw_clock(self, c, r, accent)
-		elif kind == "clipboard":
-			Gfx.draw_clipboard(self, c, r, accent)
-		elif kind == "check":
-			Gfx.draw_check(self, c, r, accent, 2.6)
-		elif kind == "lock":
-			Gfx.draw_lock(self, c, r, accent)
-		elif kind == "refresh":
-			Gfx.draw_refresh(self, c, r, accent)
-		elif kind == "back":
-			draw_circle(c, r * 0.98, Color(accent.r, accent.g, accent.b, 0.22))
-			draw_arc(c, r * 0.98, 0.0, TAU, 22, Color(accent.r, accent.g, accent.b, 0.85), 1.6, true)
-			Gfx.draw_double_chevron(self, c, r * 0.62, -1.0, Color(0.96, 0.99, 1.0))
-		elif kind == "coin_star":
-			Gfx.draw_coin_star(self, c, r * 0.94)
-		else:
-			Gfx.draw_star5(self, c, r, accent)
-
-
-# =========================================================================
-# TOMBOL AKSI CYBER CHAMFERED (KEMBALI / REFRESH / KLAIM SEMUA / KLAIM)
-# =========================================================================
-class CyberActionBtn extends Button:
-	var accent: Color = Color(0.16, 0.88, 1.0)
-	var fill_top: Color = Color(0.06, 0.28, 0.64, 0.92)
-	var icon_kind: String = ""
-	var label_text: String = ""
-	var font_sz: int = 14
-	var muted_mode: bool = false
-	var _lbl: Label = null
-	var _ico: VectorIcon = null
-
-	func _init(
-		txt: String,
-		col: Color,
-		ico: String = "",
-		sz: Vector2 = Vector2(126, 44),
-		fsize: int = 14,
-		is_muted: bool = false
-	) -> void:
-		label_text = txt
-		accent = col
-		icon_kind = ico
-		font_sz = fsize
-		muted_mode = is_muted
-		custom_minimum_size = sz
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		text = ""
-
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
-
-		var hb := HBoxContainer.new()
-		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 7)
-		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(hb)
-
-		if icon_kind != "":
-			var ic_col: Color = Color(0.60, 0.72, 0.86) if muted_mode else (accent.lightened(0.45) if icon_kind == "back" else Color(0.96, 0.99, 1.0))
-			var ic_sz: Vector2 = Vector2(24, 24) if icon_kind == "back" else (Vector2(18, 18) if icon_kind == "refresh" else Vector2(16, 16))
-			_ico = VectorIcon.new(icon_kind, ic_col, ic_sz)
-			hb.add_child(_ico)
-
-		_lbl = UiTheme.label(label_text, font_sz, Color(0.62, 0.74, 0.88) if muted_mode else Color(0.98, 0.99, 1.0), 4)
-		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hb.add_child(_lbl)
-
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-		button_down.connect(queue_redraw)
-		button_up.connect(queue_redraw)
-
-	func set_caption(txt: String) -> void:
-		label_text = txt
-		if _lbl != null:
-			_lbl.text = txt
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 10.0 or h < 10.0:
-			return
-		var hov: bool = is_hovered() and not disabled
-		var prs: bool = button_pressed and not disabled
-		var cut: float = minf(12.0, h * 0.28)
-		var poly := Gfx.chamfer_poly(w, h, cut, 2.0, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-
-		var bg: Color
-		var bd: Color
-		if muted_mode or disabled:
-			bg = Color(0.05, 0.11, 0.24, 0.82)
-			bd = Color(0.24, 0.44, 0.70, 0.56)
-		else:
-			var base_bg := Color(accent.r * 0.16 + 0.03, accent.g * 0.28 + 0.06, accent.b * 0.44 + 0.14, 0.94)
-			bg = base_bg.lightened(0.16 if prs else (0.10 if hov else 0.0))
-			bd = accent.lightened(0.25 if hov else 0.08)
-
-		# Bloom neon luar
-		if not (muted_mode or disabled):
-			draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.36 if hov else 0.22), 7.5 if hov else 5.5, true)
-
-		draw_colored_polygon(poly, bg)
-
-		# Kilau atas cyber-glass
-		if not (muted_mode or disabled):
-			var sheen := PackedVector2Array([
-				Vector2(2.0 + cut, 3.0),
-				Vector2(w - 2.0 - cut, 3.0),
-				Vector2(w - 4.0, h * 0.44),
-				Vector2(4.0, h * 0.44),
-			])
-			draw_colored_polygon(sheen, Color(1.0, 1.0, 1.0, 0.12 if hov else 0.08))
-
-		draw_polyline(loop, bd, 2.2 if not (muted_mode or disabled) else 1.5, true)
-
-		# Garis aksen terang di tengah bawah
-		if not (muted_mode or disabled):
-			draw_line(
-				Vector2(w * 0.24, h - 2.0),
-				Vector2(w * 0.76, h - 2.0),
-				Color(1.0, 1.0, 1.0, 0.72),
-				1.6,
-				true
-			)
-
-
 # =========================================================================
 # BANNER HEADER TENGAH: BATTLE PASS & MISI BERMAHKOTA EMAS
 # =========================================================================
@@ -385,7 +69,7 @@ class BpHeaderBanner extends Control:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(row)
 
-		var crown_ic := VectorIcon.new("crown", GOLD, Vector2(34, 30), Color(1.0, 0.96, 0.74))
+		var crown_ic := CyberUiKit.VectorIcon.new("crown", GOLD, Vector2(34, 30), Color(1.0, 0.96, 0.74))
 		row.add_child(crown_ic)
 
 		var title_lbl := UiTheme.label("BATTLE PASS & MISI", 27, Color(0.97, 0.99, 1.0), 6)
@@ -487,7 +171,7 @@ class ClockPill extends PanelContainer:
 		hb.add_theme_constant_override("separation", 6)
 		add_child(hb)
 
-		hb.add_child(VectorIcon.new("clock", Color(0.84, 0.96, 1.0), Vector2(16, 16)))
+		hb.add_child(CyberUiKit.VectorIcon.new("clock", Color(0.84, 0.96, 1.0), Vector2(16, 16)))
 		_lbl = UiTheme.label(initial_text, fsize, Color(0.92, 0.98, 1.0), 3)
 		hb.add_child(_lbl)
 
@@ -500,76 +184,12 @@ class ClockPill extends PanelContainer:
 		var h: float = size.y
 		if w < 12.0 or h < 12.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 8.0, 1.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 8.0, 1.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 		draw_colored_polygon(poly, Color(0.03, 0.09, 0.22, 0.84))
 		draw_polyline(loop, Color(_accent.r, _accent.g, _accent.b, 0.22), 4.5, true)
 		draw_polyline(loop, Color(_accent.r, _accent.g, _accent.b, 0.78), 1.5, true)
-
-
-# =========================================================================
-# PROGRESS BAR NEON KUSTOM DENGAN CAHAYA & FLARE UJUNG
-# =========================================================================
-class NeonProgressBar extends Control:
-	var fill_col: Color = AQUA
-	var fill_end: Color = NEON
-	var ratio: float = 0.0
-
-	func _init(bar_h: float = 14.0, c_start: Color = AQUA, c_end: Color = NEON) -> void:
-		fill_col = c_start
-		fill_end = c_end
-		custom_minimum_size = Vector2(80, bar_h)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func set_progress(cur: float, max_v: float) -> void:
-		ratio = clampf(cur / maxf(1.0, max_v), 0.0, 1.0)
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 10.0 or h < 6.0:
-			return
-		var cut: float = minf(5.0, h * 0.42)
-		var track := Gfx.chamfer_poly(w, h, cut, 1.0, 0.0)
-		var t_loop := track.duplicate()
-		t_loop.append(track[0])
-		draw_colored_polygon(track, Color(0.02, 0.06, 0.16, 0.92))
-		draw_polyline(t_loop, Color(fill_end.r, fill_end.g, fill_end.b, 0.45), 1.3, true)
-
-		if ratio <= 0.005:
-			return
-
-		var fw: float = maxf(h * 0.8, (w - 4.0) * ratio)
-		var fill_poly := PackedVector2Array([
-			Vector2(2.0 + cut * 0.6, 2.0),
-			Vector2(2.0 + fw, 2.0),
-			Vector2(2.0 + fw, h - 2.0),
-			Vector2(2.0 + cut * 0.6, h - 2.0),
-			Vector2(2.0, h * 0.5),
-		])
-		# Bloom luar lembut
-		draw_rect(
-			Rect2(Vector2(2.0, 0.0), Vector2(fw, h)),
-			Color(fill_col.r, fill_col.g, fill_col.b, 0.22),
-			true
-		)
-		draw_colored_polygon(fill_poly, fill_col)
-		# Kilau putih-cerah di sisi atas bar
-		draw_line(
-			Vector2(4.0, 3.6),
-			Vector2(maxf(5.0, fw - 1.0), 3.6),
-			Color(1.0, 1.0, 1.0, 0.62),
-			maxf(1.6, h * 0.18),
-			true
-		)
-		# Flare titik terang di ujung progres
-		var tip := Vector2(2.0 + fw - 1.0, h * 0.5)
-		draw_circle(tip, h * 0.52, Color(fill_col.r, fill_col.g, fill_col.b, 0.40))
-		draw_circle(tip, h * 0.26, Color(1.0, 1.0, 1.0, 0.92))
-
 
 # =========================================================================
 # BINGKAI TRACK BATTLE PASS (CYAN KIRI -> MAGENTA KANAN BAWAH)
@@ -589,7 +209,7 @@ class BpTrackFrame extends PanelContainer:
 		var h: float = size.y
 		if w < 24.0 or h < 24.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 14.0, 2.0, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 14.0, 2.0, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 		draw_colored_polygon(poly, Color(0.02, 0.07, 0.19, 0.80))
@@ -639,7 +259,7 @@ class TrackArrowBtn extends Button:
 		var w: float = size.x
 		var h: float = size.y
 		var hov: bool = is_hovered()
-		var poly := Gfx.chamfer_poly(w, h, 8.0, 1.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 8.0, 1.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 		draw_colored_polygon(poly, Color(0.04, 0.12, 0.28, 0.92 if hov else 0.78))
@@ -673,7 +293,7 @@ class BpLevelCard extends PanelContainer:
 		var h: float = size.y
 		if w < 20.0 or h < 20.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 14.0, 2.0, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 14.0, 2.0, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
@@ -754,7 +374,7 @@ class OctagonBadge extends Control:
 		var ic: Color = Color(1.0, 0.99, 0.94) if lit else Color(0.84, 0.90, 0.98, 0.86)
 		var ir: float = r * 0.52
 		if kind == "star":
-			Gfx.draw_star5(self, c, ir, ic)
+			CyberUiKit.Gfx.draw_star5(self, c, ir, ic)
 		elif kind == "tri":
 			var pts := PackedVector2Array([
 				c + Vector2(0.0, -ir * 0.96),
@@ -772,7 +392,7 @@ class OctagonBadge extends Control:
 			draw_colored_polygon(pts, ic)
 			draw_line(c + Vector2(0.0, -ir), c + Vector2(0.0, ir), Color(col.r, col.g, col.b, 0.45), 1.4, true)
 		elif kind == "crown":
-			Gfx.draw_crown(self, c, ir * 0.84, ic, Color(1.0, 0.98, 0.80))
+			CyberUiKit.Gfx.draw_crown(self, c, ir * 0.84, ic, Color(1.0, 0.98, 0.80))
 		elif kind == "shield":
 			var sh := PackedVector2Array([
 				c + Vector2(0.0, -ir * 0.92),
@@ -787,7 +407,7 @@ class OctagonBadge extends Control:
 			sh_loop.append(sh[0])
 			draw_polyline(sh_loop, ic, 2.0, true)
 		else:
-			Gfx.draw_star5(self, c, ir * 0.9, ic)
+			CyberUiKit.Gfx.draw_star5(self, c, ir * 0.9, ic)
 
 
 # =========================================================================
@@ -813,9 +433,9 @@ class TierStatusPill extends PanelContainer:
 		add_child(hb)
 
 		if mode == "locked":
-			hb.add_child(VectorIcon.new("lock", Color(0.66, 0.80, 0.96), Vector2(12, 12)))
+			hb.add_child(CyberUiKit.VectorIcon.new("lock", Color(0.66, 0.80, 0.96), Vector2(12, 12)))
 		else:
-			hb.add_child(VectorIcon.new("check", Color(1.0, 1.0, 1.0), Vector2(12, 12)))
+			hb.add_child(CyberUiKit.VectorIcon.new("check", Color(1.0, 1.0, 1.0), Vector2(12, 12)))
 
 		var fg: Color = Color(1.0, 1.0, 1.0) if mode != "locked" else Color(0.72, 0.84, 0.98)
 		var lb := UiTheme.label(txt, 11, fg, 3)
@@ -826,7 +446,7 @@ class TierStatusPill extends PanelContainer:
 		var h: float = size.y
 		if w < 10.0 or h < 10.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 7.0, 1.0, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 7.0, 1.0, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 		if mode == "passed":
@@ -870,7 +490,7 @@ class BpTierCard extends PanelContainer:
 		if w < 14.0 or h < 14.0:
 			return
 		var top_pad: float = 6.0
-		var poly := Gfx.chamfer_poly(w, h, 12.0, 2.0, top_pad)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 12.0, 2.0, top_pad)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
@@ -974,7 +594,7 @@ class MissionsOuterFrame extends PanelContainer:
 		var h: float = size.y
 		if w < 40.0 or h < 40.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 16.0, 2.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 16.0, 2.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
@@ -1035,7 +655,7 @@ class MissionIconBox extends Control:
 		var w: float = size.x
 		var h: float = size.y
 		var c: Vector2 = size * 0.5
-		var poly := Gfx.chamfer_poly(w, h, 9.0, 2.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 9.0, 2.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
@@ -1047,7 +667,7 @@ class MissionIconBox extends Control:
 		var r: float = minf(w, h) * 0.27
 		var ic := Color(1.0, 0.99, 0.94)
 		if kind == "star":
-			Gfx.draw_star5(self, c, r * 1.08, ic)
+			CyberUiKit.Gfx.draw_star5(self, c, r * 1.08, ic)
 		elif kind == "spark":
 			var sp := PackedVector2Array([
 				c + Vector2(0.0, -r * 1.12),
@@ -1075,7 +695,7 @@ class MissionIconBox extends Control:
 			# Pin kalender atas
 			draw_line(Vector2(c.x - r * 0.44, box.position.y - 3.0), Vector2(c.x - r * 0.44, box.position.y + 3.0), ic, 2.2, true)
 			draw_line(Vector2(c.x + r * 0.44, box.position.y - 3.0), Vector2(c.x + r * 0.44, box.position.y + 3.0), ic, 2.2, true)
-			Gfx.draw_check(self, c + Vector2(0.0, r * 0.24), r * 0.56, ic, 2.2)
+			CyberUiKit.Gfx.draw_check(self, c + Vector2(0.0, r * 0.24), r * 0.56, ic, 2.2)
 		else:
 			var gem := PackedVector2Array([
 				c + Vector2(0.0, -r * 1.04),
@@ -1111,7 +731,7 @@ class MissionRowFrame extends PanelContainer:
 		var h: float = size.y
 		if w < 24.0 or h < 20.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 12.0, 1.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 12.0, 1.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
@@ -1149,7 +769,7 @@ class RewardCoinPill extends PanelContainer:
 		hb.add_theme_constant_override("separation", 8)
 		add_child(hb)
 
-		hb.add_child(VectorIcon.new("coin_star", GOLD, Vector2(30, 30)))
+		hb.add_child(CyberUiKit.VectorIcon.new("coin_star", GOLD, Vector2(30, 30)))
 
 		var tv := VBoxContainer.new()
 		tv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1169,7 +789,7 @@ class RewardCoinPill extends PanelContainer:
 		var h: float = size.y
 		if w < 12.0 or h < 12.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 10.0, 1.5, 0.0)
+		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 10.0, 1.5, 0.0)
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 		draw_colored_polygon(poly, Color(0.04, 0.11, 0.26, 0.94))
@@ -1220,7 +840,7 @@ func _build_ui() -> void:
 	head.add_theme_constant_override("separation", 10)
 	add_child(head)
 
-	var back_btn := CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(138, 46), 14, false)
+	var back_btn := CyberUiKit.CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(138, 46), 14, false)
 	back_btn.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_btn)
 
@@ -1235,12 +855,12 @@ func _build_ui() -> void:
 	_daily_reset_pill = ClockPill.new("Reset dalam: --j --m", NEON, 12)
 	right_hb.add_child(_daily_reset_pill)
 
-	_claim_all_btn = CyberActionBtn.new("KLAIM SEMUA", EMERALD, "check", Vector2(142, 44), 13, false)
+	_claim_all_btn = CyberUiKit.CyberActionBtn.new("KLAIM SEMUA", EMERALD, "check", Vector2(142, 44), 13, false)
 	_claim_all_btn.visible = false
 	_claim_all_btn.pressed.connect(_on_claim_all_pressed)
 	right_hb.add_child(_claim_all_btn)
 
-	var sync_b := CyberActionBtn.new("REFRESH", NEON, "refresh", Vector2(124, 46), 14, false)
+	var sync_b := CyberUiKit.CyberActionBtn.new("REFRESH", NEON, "refresh", Vector2(124, 46), 14, false)
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -1286,7 +906,7 @@ func _build_ui() -> void:
 	tag_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	tag_hb.add_theme_constant_override("separation", 5)
 	lv_vb.add_child(tag_hb)
-	tag_hb.add_child(VectorIcon.new("crown", GOLD, Vector2(18, 16), Color(1.0, 0.96, 0.72)))
+	tag_hb.add_child(CyberUiKit.VectorIcon.new("crown", GOLD, Vector2(18, 16), Color(1.0, 0.96, 0.72)))
 	var bp_tag := UiTheme.label("SEASON BATTLE PASS", 12, Color(1.0, 0.95, 0.80), 4)
 	LobbyKit.slant(bp_tag)
 	tag_hb.add_child(bp_tag)
@@ -1295,7 +915,7 @@ func _build_ui() -> void:
 	LobbyKit.slant(_pass_lv_lbl)
 	lv_vb.add_child(_pass_lv_lbl)
 
-	_bp_bar = NeonProgressBar.new(12.0, GOLD, AMBER)
+	_bp_bar = CyberUiKit.NeonProgressBar.new(12.0, GOLD, AMBER)
 	lv_vb.add_child(_bp_bar)
 
 	_pass_xp_lbl = UiTheme.label("0 / 100 XP (0%)", 12, Color(0.96, 0.98, 1.0), 3)
@@ -1305,7 +925,7 @@ func _build_ui() -> void:
 	st_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	st_hb.add_theme_constant_override("separation", 4)
 	lv_vb.add_child(st_hb)
-	st_hb.add_child(VectorIcon.new("crown", GOLD, Vector2(14, 13), Color(1.0, 0.96, 0.72)))
+	st_hb.add_child(CyberUiKit.VectorIcon.new("crown", GOLD, Vector2(14, 13), Color(1.0, 0.96, 0.72)))
 	_timer_lbl = UiTheme.label("Super Pass Sudah Aktif", 11, Color(1.0, 0.88, 0.44), 3)
 	st_hb.add_child(_timer_lbl)
 
@@ -1350,7 +970,7 @@ func _build_ui() -> void:
 	tab_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	tab_hb.add_theme_constant_override("separation", 8)
 	tab_pn.add_child(tab_hb)
-	tab_hb.add_child(VectorIcon.new("clipboard", Color(0.86, 0.97, 1.0), Vector2(20, 20)))
+	tab_hb.add_child(CyberUiKit.VectorIcon.new("clipboard", Color(0.86, 0.97, 1.0), Vector2(20, 20)))
 	_missions_hdr_lbl = UiTheme.label("MISI HARIAN AKTIF", 17, Color(1.0, 1.0, 1.0), 5)
 	LobbyKit.slant(_missions_hdr_lbl)
 	tab_hb.add_child(_missions_hdr_lbl)
@@ -1608,7 +1228,7 @@ func _render_list() -> void:
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		vb.add_child(tl)
 
-		var m_bar := NeonProgressBar.new(13.0, AQUA if done else NEON, NEON)
+		var m_bar := CyberUiKit.NeonProgressBar.new(13.0, AQUA if done else NEON, NEON)
 		m_bar.set_progress(float(mini(prog, tgt)), float(tgt))
 		vb.add_child(m_bar)
 
@@ -1622,7 +1242,7 @@ func _render_list() -> void:
 			var sl := UiTheme.label("SELESAI", 15, EMERALD, 4)
 			LobbyKit.slant(sl)
 			st_hb.add_child(sl)
-			st_hb.add_child(VectorIcon.new("check", EMERALD, Vector2(16, 16)))
+			st_hb.add_child(CyberUiKit.VectorIcon.new("check", EMERALD, Vector2(16, 16)))
 		else:
 			var pl := UiTheme.label("%d / %d" % [prog, tgt], 15, GOLD, 4)
 			LobbyKit.slant(pl)
@@ -1633,12 +1253,12 @@ func _render_list() -> void:
 
 		# Kanan: Tombol Pelat KLAIM Cyber
 		if claimed:
-			var cl_b := CyberActionBtn.new("KLAIM", Color(0.24, 0.44, 0.70), "check", Vector2(118, 44), 14, true)
+			var cl_b := CyberUiKit.CyberActionBtn.new("KLAIM", Color(0.24, 0.44, 0.70), "check", Vector2(118, 44), 14, true)
 			cl_b.disabled = true
 			hb.add_child(cl_b)
 		elif done:
 			var mid_cap: String = mid
-			var claim_b := CyberActionBtn.new("KLAIM", EMERALD, "check", Vector2(118, 44), 14, false)
+			var claim_b := CyberUiKit.CyberActionBtn.new("KLAIM", EMERALD, "check", Vector2(118, 44), 14, false)
 			claim_b.pressed.connect(func():
 				var rc: Node = get_node_or_null("/root/RankingClient")
 				if rc != null and rc.has_method("claim_mission"):
@@ -1646,7 +1266,7 @@ func _render_list() -> void:
 			)
 			hb.add_child(claim_b)
 		else:
-			var pr_b := CyberActionBtn.new("%d%%" % pct, Color(0.24, 0.44, 0.70), "", Vector2(118, 44), 14, true)
+			var pr_b := CyberUiKit.CyberActionBtn.new("%d%%" % pct, Color(0.24, 0.44, 0.70), "", Vector2(118, 44), 14, true)
 			pr_b.disabled = true
 			hb.add_child(pr_b)
 		_make_scroll_friendly(card)

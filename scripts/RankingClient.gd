@@ -40,9 +40,7 @@ var vp_total: int = 0        # Victory Point musim ini (server yang menentukan; 
 var streak: int = 0          # menang beruntun
 var best_streak: int = 0
 const VP_MODE_BASE: Dictionary = {
-	"tdm": 20, "br": 30, "racing": 15, "survival": 20, "bomb": 20,
-	"flags": 20, "kill": 20, "koth": 20, "zombie": 20,
-	"bossraid": 25, "tank": 20, "cupball": 20, "ludo": 20, "ranked": 25, "tournament": 30,
+	"ludo": 20, "ranked": 25, "tournament": 30,
 }
 const AI_ID_PREFIX: String = "ai-bot-"
 
@@ -365,7 +363,7 @@ func _simulate_local_background_ai_matches(exclude_ids: Dictionary, match_count:
 			var won_bg: bool = (placement_bg == 1)
 			var k_bg: int = randi_range(3, 7) if placement_bg == 1 else (randi_range(1, 5) if placement_bg == 2 else (randi_range(0, 3) if placement_bg == 3 else randi_range(0, 2)))
 			var b_bg: int = randi_range(1, 2) if placement_bg == 1 else (randi_range(0, 1) if placement_bg == 2 else 0)
-			var delta: Dictionary = _compute_ai_match_delta("tdm", won_bg, placement_bg, k_bg, b_bg, 1.0, false)
+			var delta: Dictionary = _compute_ai_match_delta("ludo", won_bg, placement_bg, k_bg, b_bg, 1.0, false)
 			var next_rp: int = maxi(0, int(acc.get("rank_points", 100)) + int(delta["rp_delta"]))
 			acc["rank_points"] = next_rp
 			acc["tier"] = _compute_tier(next_rp)
@@ -575,8 +573,8 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	var kills: int = maxi(0, int(report.get("kills", 0)))
 	var bases_destroyed: int = maxi(0, int(report.get("bases_destroyed", 0)))
 	var boss_kills: int = maxi(0, int(report.get("boss_kills", 0)))
-	var mode_s: String = String(report.get("mode", "tdm")).strip_edges().to_lower()
-	var map_s: String = String(report.get("map_id", "island"))
+	var mode_s: String = String(report.get("mode", "ludo")).strip_edges().to_lower()
+	var map_s: String = String(report.get("map_id", "candy_lollipop"))
 	var diff_s: String = String(report.get("difficulty", "normal"))
 	var duration_s: int = maxi(0, int(report.get("duration_s", 0)))
 	var placement: int = maxi(0, int(report.get("placement", 0)))
@@ -655,26 +653,12 @@ func record_match_result(report: Dictionary) -> Dictionary:
 				mode_filter = mid.substr(5)
 			elif mid.begins_with("win_") and mid != "win_any":
 				mode_filter = mid.substr(4)
-			elif mid.begins_with("br_"):
-				mode_filter = "br"
-			elif mid.begins_with("racing_"):
-				mode_filter = "racing"
-			elif mid.begins_with("cupball_"):
-				mode_filter = "cupball"
-			elif mid.begins_with("survival_"):
-				mode_filter = "survival"
-			elif mid.begins_with("flags_"):
-				mode_filter = "flags"
-			elif mid.begins_with("bomb_"):
-				mode_filter = "bomb"
-			elif mid.begins_with("fortress_"):
-				mode_filter = "fortress"
-			elif mid.begins_with("tank_"):
-				mode_filter = "tank"
-			elif mid.begins_with("bossraid_"):
-				mode_filter = "bossraid"
-			elif mid.begins_with("koth_"):
-				mode_filter = "koth"
+			elif mid.begins_with("ludo_"):
+				mode_filter = "ludo"
+			elif mid.begins_with("ranked_"):
+				mode_filter = "ranked"
+			elif mid.begins_with("tournament_"):
+				mode_filter = "tournament"
 		if mode_filter != "" and mode_filter != mode_s:
 			continue
 		var metric: String = String(m.get("metric", "")).strip_edges().to_lower()
