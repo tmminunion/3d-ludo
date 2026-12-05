@@ -1344,18 +1344,8 @@ func _build_hud() -> void:
 				_emote_panel.visible = false
 		)
 		em_grid.add_child(eb)
-	var chat_box := PanelContainer.new()
-	chat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chat_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chat_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var csb := _panel_sb(Color(0.03, 0.09, 0.22, 0.86), Color(NEON.r, NEON.g, NEON.b, 0.55), 20, 9)
-	csb.content_margin_left = 14; csb.content_margin_right = 14
-	chat_box.add_theme_stylebox_override("panel", csb)
-	chat_row.add_child(chat_box)
-	_chat_lbl = UiTheme.label("Selamat bermain Ludo 3D!", 13, Color(0.90, 0.97, 1.0), 2)
-	_chat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_chat_lbl.clip_text = true
-	chat_box.add_child(_chat_lbl)
+	# Bar teks keterangan bawah sengaja ditiadakan agar layar papan tetap bersih dan fokus bermain
+	_chat_lbl = null
 
 	# --- KANAN (DI ATAS TOMBOL ROLL): Tombol Pilihan Unit Besar (1 / 2 / 3 / 4) untuk satu jempol ---
 	_pawn_bar = GridContainer.new()
