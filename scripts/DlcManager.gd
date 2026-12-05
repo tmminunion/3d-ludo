@@ -22,7 +22,8 @@ var packages: Array = []
 var last_debug_status: String = ""
 var _server_time_offset: int = 0
 
-var _installed: Dictionary = {}        # pkg_id -> {version, sha256, kind, path, thumb_path}
+var _installed: Dictionary = {}
+var _thumb_tex_cache: Dictionary = {}        # pkg_id -> {version, sha256, kind, path, thumb_path}
 var _mounted_pcks: Dictionary = {}     # pkg_id -> true
 var _http_manifest: HTTPRequest = null
 var _http_dl: HTTPRequest = null
@@ -250,7 +251,8 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 						var p: Dictionary = item as Dictionary
 						var is_req: bool = int(p.get("required", 1)) == 1
 						var is_act: bool = int(p.get("active", 1)) == 1
-						if is_req and is_act:
+						var k_s: String = String(p.get("kind", "")).strip_edges().to_lower()
+						if is_act and (is_req or k_s == "ludo"):
 							_enqueue_pkg_if_needed(p, false)
 		else:
 			last_debug_status = "DLC ERR manifest parse (b=%d)" % body.size()
@@ -455,6 +457,7 @@ func _on_dl_done(result: int, code: int, _headers: PackedStringArray, body: Pack
 				var rec: Dictionary = (_installed.get(pid, {}) as Dictionary).duplicate()
 				if is_thumb:
 					rec["thumb_path"] = dest
+					_thumb_tex_cache.erase(_safe_id(pid))
 					rec["thumb_url"] = String(job.get("url", ""))
 					_installed[pid] = rec
 					_save_local_manifest()
@@ -783,3 +786,37 @@ func get_thumb_path(pkg_id: String) -> String:
 	if rec is Dictionary:
 		return String((rec as Dictionary).get("thumb_path", ""))
 	return ""
+
+func get_thumb_texture(pkg_id: String) -> Texture2D:
+	var sid: String = _safe_id(pkg_id)
+	if sid == "":
+		return null
+	if _thumb_tex_cache.has(sid):
+		var cached: Variant = _thumb_tex_cache[sid]
+		if cached is Texture2D:
+			return cached as Texture2D
+	var p: String = get_thumb_path(pkg_id)
+	if p == "" or not FileAccess.file_exists(p):
+		p = _thumb_path_for(sid)
+	if p == "" or not FileAccess.file_exists(p):
+		return null
+	var f := FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		return null
+	var buf: PackedByteArray = f.get_buffer(f.get_length())
+	f.close()
+	if buf.size() < 8:
+		return null
+	var img := Image.new()
+	var err: int = ERR_FILE_UNRECOGNIZED
+	if buf[0] == 0x89 and buf[1] == 0x50 and buf[2] == 0x4E and buf[3] == 0x47:
+		err = img.load_png_from_buffer(buf)
+	elif buf[0] == 0xFF and buf[1] == 0xD8:
+		err = img.load_jpg_from_buffer(buf)
+	elif buf.size() >= 12 and buf[0] == 0x52 and buf[1] == 0x49 and buf[2] == 0x46 and buf[3] == 0x46 and buf[8] == 0x57 and buf[9] == 0x45 and buf[10] == 0x42 and buf[11] == 0x50:
+		err = img.load_webp_from_buffer(buf)
+	if err != OK:
+		return null
+	var tex: Texture2D = ImageTexture.create_from_image(img)
+	_thumb_tex_cache[sid] = tex
+	return tex
