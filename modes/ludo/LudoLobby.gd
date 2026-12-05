@@ -46,9 +46,6 @@ var _online_roster_lbl: Label = null
 # Tab panel kanan: "match" (Pertandingan) | "cosmetic" (Dadu & Bendera)
 var _tab_match_box: VBoxContainer = null
 
-# Sub-menu controls
-var _sub_back_btn: Button = null
-
 # Panggung 3D live di kiri (karakter .glb + warna pion)
 var _team_title: Label = null
 var _rarity_pill: Label = null
@@ -327,11 +324,6 @@ func _build_sub_menu_view() -> Control:
 	_board_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_board_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	miv.add_child(_board_sub_lbl)
-
-	_sub_back_btn = LobbyKit.hex_btn("◀ GANTI MAP", GOLD, 13, Vector2(134, 48))
-	_sub_back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_sub_back_btn.pressed.connect(func(): change_map_requested.emit())
-	map_bar.add_child(_sub_back_btn)
 
 	# 3A. Tab PERTANDINGAN (lega, 4 baris rapi tanpa scrollbar)
 	_tab_match_box = VBoxContainer.new()

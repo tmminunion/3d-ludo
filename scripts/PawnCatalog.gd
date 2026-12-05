@@ -169,7 +169,7 @@ const CORE_PAWNS: Array = [
 		"source": "core",
 		"glb_path": "res://assets/pawns/malaikat_langit.glb",
 		"thumb_path": "res://assets/avatars/av_48.png",
-		"scale": 0.73,
+		"scale": 0.96,
 		"rot_y": 0.0,
 		"is_buddy": false,
 	},
