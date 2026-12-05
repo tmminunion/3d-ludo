@@ -129,7 +129,7 @@ func send_end(placements: Array) -> bool:
 	return _send({"t": T_END, "placements": placements})
 
 func send_emote(team: int, kind: String) -> bool:
-	return _send({"t": T_EMOTE, "team": team, "kind": kind.strip_edges().substr(0, 16)})
+	return _send({"t": T_EMOTE, "team": team, "kind": kind.strip_edges().substr(0, 32)})
 
 func send_skin(team: int, pawn_id: String, dice_id: String) -> bool:
 	return _send({"t": T_SKIN, "team": team, "pawn_id": pawn_id.strip_edges().substr(0, 48), "dice_id": dice_id.strip_edges().substr(0, 48)})

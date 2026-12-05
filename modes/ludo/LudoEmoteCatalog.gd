@@ -1,0 +1,178 @@
+extends RefCounted
+# LudoEmoteCatalog.gd — Katalog Emote & Objek Lempar 3D (Roket, Tomat, Petir, Bunga) untuk 3D Ludo.
+# Default seluruh emote bawaan GRATIS (free).
+# Status kunci/harga VP dan tambahan emote baru dikendalikan secara live dari Admin Panel (server DLC: id `emote_<slug>`).
+
+const BUILTIN_EMOTES: Array = [
+	{
+		"id": "like",
+		"icon": "👍",
+		"title": "Like",
+		"msg": "Mantap bos!",
+		"category": "emote",
+		"pawn_anim": "cheer",
+		"color": "#28dcff",
+	},
+	{
+		"id": "laugh",
+		"icon": "😂",
+		"title": "Ngakak",
+		"msg": "Wkwk ngakak!",
+		"category": "emote",
+		"pawn_anim": "dance",
+		"color": "#ffd84d",
+	},
+	{
+		"id": "angry",
+		"icon": "😡",
+		"title": "Marah",
+		"msg": "Awas ya, balas dendam!",
+		"category": "emote",
+		"pawn_anim": "taunt",
+		"color": "#ff4252",
+	},
+	{
+		"id": "annoyed",
+		"icon": "😤",
+		"title": "Sebel",
+		"msg": "Duh sebel banget!",
+		"category": "emote",
+		"pawn_anim": "dizzy",
+		"color": "#ff8a3d",
+	},
+	{
+		"id": "fire",
+		"icon": "🔥",
+		"title": "On Fire",
+		"msg": "Lagi hoki parah!",
+		"category": "emote",
+		"pawn_anim": "spin",
+		"color": "#ff9e22",
+	},
+	{
+		"id": "plead",
+		"icon": "🙏",
+		"title": "Ampun",
+		"msg": "Jangan makan pionku!",
+		"category": "emote",
+		"pawn_anim": "dizzy",
+		"color": "#9a7aff",
+	},
+	{
+		"id": "rocket",
+		"icon": "🚀",
+		"title": "Roket",
+		"msg": "Meluncurkan roket ke %s!",
+		"category": "throw",
+		"pawn_anim": "taunt",
+		"color": "#ff5522",
+	},
+	{
+		"id": "tomato",
+		"icon": "🍅",
+		"title": "Tomat",
+		"msg": "Melempar tomat ke %s!",
+		"category": "throw",
+		"pawn_anim": "taunt",
+		"color": "#e82c38",
+	},
+	{
+		"id": "bolt",
+		"icon": "⚡",
+		"title": "Petir",
+		"msg": "Menyambar %s dengan petir!",
+		"category": "throw",
+		"pawn_anim": "spin",
+		"color": "#38e8ff",
+	},
+	{
+		"id": "flower",
+		"icon": "💐",
+		"title": "Bunga",
+		"msg": "Mengirim bunga respek ke %s!",
+		"category": "throw",
+		"pawn_anim": "cheer",
+		"color": "#ff6ec7",
+	},
+]
+
+static func _get_singleton(node_name: String) -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("/root/" + node_name)
+	return null
+
+static func list_emotes() -> Array:
+	var out: Array = []
+	var seen: Dictionary = {}
+	for raw in BUILTIN_EMOTES:
+		var it: Dictionary = (raw as Dictionary).duplicate(true)
+		var eid: String = String(it["id"])
+		it["is_dlc"] = false
+		seen[eid] = true
+		out.append(it)
+
+	# Gabungkan emote/lempar baru yang ditambahkan dari Admin Panel (id: `emote_<slug>`)
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null and dlc.has_method("get_packages"):
+		var pkgs: Array = dlc.call("get_packages") as Array
+		for p_v in pkgs:
+			if typeof(p_v) != TYPE_DICTIONARY:
+				continue
+			var p: Dictionary = p_v as Dictionary
+			var pid: String = String(p.get("id", "")).strip_edges().to_lower()
+			if not pid.begins_with("emote_"):
+				continue
+			if not bool(p.get("active", true)):
+				continue
+			var slug: String = pid.trim_prefix("emote_")
+			if slug == "" or seen.has(slug):
+				continue
+			seen[slug] = true
+			var raw_title: String = String(p.get("title", slug)).strip_edges()
+			var desc: String = String(p.get("description", "")).strip_edges()
+			var parts: PackedStringArray = raw_title.split(" ", false, 1)
+			var icon_s: String = "✨"
+			var title_s: String = raw_title
+			if parts.size() >= 2 and parts[0].length() <= 6:
+				icon_s = parts[0]
+				title_s = parts[1]
+			var is_throw: bool = desc.to_lower().find("[throw]") >= 0 or desc.to_lower().find("lempar") >= 0
+			out.append({
+				"id": slug,
+				"icon": icon_s,
+				"title": title_s,
+				"msg": desc.replace("[throw]", "").replace("[THROW]", "").strip_edges() if desc != "" else ("Mengirim %s!" % title_s),
+				"category": "throw" if is_throw else "emote",
+				"pawn_anim": "taunt" if is_throw else "cheer",
+				"color": "#ff6ec7" if is_throw else "#28dcff",
+				"is_dlc": true,
+			})
+	return out
+
+static func find_emote(emote_id: String) -> Dictionary:
+	var clean: String = emote_id.strip_edges().to_lower()
+	for it_v in list_emotes():
+		var it: Dictionary = it_v as Dictionary
+		if String(it.get("id", "")) == clean:
+			return it
+	return {}
+
+static func get_lock_info(emote_id: String) -> Dictionary:
+	var eid: String = emote_id.strip_edges().to_lower()
+	var pkg_id: String = "emote_" + eid
+	var rc: Node = _get_singleton("RankingClient")
+	if rc != null and rc.has_method("is_cosmetic_owned"):
+		if bool(rc.call("is_cosmetic_owned", "dlc_" + pkg_id)) or bool(rc.call("is_cosmetic_owned", pkg_id)):
+			return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": "dlc_" + pkg_id}
+
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null and dlc.has_method("get_package") and dlc.has_method("get_lock_info"):
+		var ov_pkg: Dictionary = dlc.call("get_package", pkg_id) as Dictionary
+		if not ov_pkg.is_empty():
+			var info: Dictionary = (dlc.call("get_lock_info", pkg_id) as Dictionary).duplicate()
+			info["buy_id"] = "dlc_" + pkg_id
+			return info
+
+	# Default: semua emote & objek lempar 3D terbuka gratis
+	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": "dlc_" + pkg_id}

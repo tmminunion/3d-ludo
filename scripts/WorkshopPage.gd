@@ -6,6 +6,7 @@ const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const LudoEmoteCatalog = preload("res://modes/ludo/LudoEmoteCatalog.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
@@ -138,6 +139,7 @@ func _build_ui() -> void:
 		["dice", "DADU", Color(0.82, 0.48, 1.0)],
 		["map", "MAP", ACCENT],
 		["flag", "BENDERA", Color(1.0, 0.56, 0.28)],
+		["emotes", "EMOTE", MAGENTA],
 		["cosmetics", "KOSMETIK", EMERALD],
 	]:
 		var cid: String = String(spec[0])
@@ -620,6 +622,31 @@ func _collect_items() -> Array:
 				"unlock_type": String(dli.get("unlock_type", "free")),
 				"hint": String(dli.get("hint", "Terkunci")),
 				"accent": Color(0.80, 0.56, 1.0),
+			})
+
+	elif _active_cat == "emotes":
+		for em_v in LudoEmoteCatalog.list_emotes():
+			var em: Dictionary = em_v as Dictionary
+			var eid: String = String(em.get("id", ""))
+			var eli: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
+			var eunl: bool = bool(eli.get("unlocked", true))
+			var ecat: String = String(em.get("category", "emote"))
+			var is_dlc_e: bool = bool(em.get("is_dlc", false))
+			out.append({
+				"id": "emote_" + eid,
+				"raw_id": eid,
+				"kind": "emote",
+				"buy_id": String(eli.get("buy_id", "dlc_emote_" + eid)),
+				"title": "%s %s" % [String(em.get("icon", "✨")), String(em.get("title", eid))],
+				"sub": "Objek Lempar 3D ke Lawan" if ecat == "throw" else "Reaksi Emote Gameplay",
+				"badge": ("★ EMOTE DLC" if is_dlc_e else ("LEMPAR 3D" if ecat == "throw" else "EMOTE")),
+				"unlocked": eunl,
+				"equipped": false,
+				"can_equip": false,
+				"can_buy": (not eunl) and bool(eli.get("can_buy", false)),
+				"cost_vp": int(eli.get("cost_vp", 0)),
+				"hint": String(eli.get("hint", "Terkunci")),
+				"accent": GOLD if ecat == "throw" else MAGENTA,
 			})
 
 	elif _active_cat == "flag":

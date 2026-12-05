@@ -8,6 +8,7 @@ const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const LudoEmoteCatalog = preload("res://modes/ludo/LudoEmoteCatalog.gd")
 const LudoBoardBuilder = preload("res://modes/ludo/LudoBoardBuilder.gd")
 const LudoSyncScript = preload("res://modes/ludo/LudoSync.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
@@ -123,6 +124,8 @@ var _roll_btn: GlassCircleBtn = null
 var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
 var _emote_panel: PanelContainer = null
+var _emote_cooldown_until: int = 0
+var _last_attacker_team: int = -1
 var _pawn_bar: GridContainer = null
 var _minimap: Control = null
 var _victory_panel: Control = null
@@ -1176,48 +1179,58 @@ func _build_hud() -> void:
 	)
 	chat_row.add_child(emote_btn)
 
-	# Popover Bar 5 Emote & Gaya 3D ramah jempol di atas tombol chat
+	# Popover Grid Emote & Objek Lempar 3D (Roket, Tomat, Petir, Bunga + DLC Admin Panel) di pojok kiri bawah
 	_emote_panel = PanelContainer.new()
 	_emote_panel.anchor_left = 0.0; _emote_panel.anchor_top = 1.0
 	_emote_panel.anchor_right = 0.0; _emote_panel.anchor_bottom = 1.0
-	_emote_panel.offset_left = 14; _emote_panel.offset_top = -126
-	_emote_panel.offset_right = 560; _emote_panel.offset_bottom = -68
+	_emote_panel.offset_left = 14; _emote_panel.offset_top = -188
+	_emote_panel.offset_right = 590; _emote_panel.offset_bottom = -68
 	_emote_panel.z_index = 45
 	_emote_panel.visible = false
-	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.95), Color(NEON.r, NEON.g, NEON.b, 0.85), 18, 6)
+	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.85), 18, 8)
 	_emote_panel.add_theme_stylebox_override("panel", esb)
 	root.add_child(_emote_panel)
-	var em_hb := HBoxContainer.new()
-	em_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	em_hb.add_theme_constant_override("separation", 6)
-	_emote_panel.add_child(em_hb)
-	for espec in [
-		["cheer", "SORAK", "Ayo gaspol!"],
-		["spin",  "SALTO", "Keren kan!"],
-		["dance", "JOGET", "Joget dulu bos!"],
-		["taunt", "TENGIL", "Kejar kalau bisa!"],
-		["dizzy", "KAGET", "Waduh ampun!"],
-	]:
-		var ek: String = String(espec[0])
-		var elbl: String = String(espec[1])
-		var emsg: String = String(espec[2])
+	var em_grid := GridContainer.new()
+	em_grid.columns = 5
+	em_grid.add_theme_constant_override("h_separation", 6)
+	em_grid.add_theme_constant_override("v_separation", 6)
+	_emote_panel.add_child(em_grid)
+	for em_v in LudoEmoteCatalog.list_emotes():
+		var em: Dictionary = em_v as Dictionary
+		var eid: String = String(em.get("id", ""))
+		var eic: String = String(em.get("icon", "✨"))
+		var ettl: String = String(em.get("title", eid))
+		var ecat: String = String(em.get("category", "emote"))
+		var eli: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
+		var e_unl: bool = bool(eli.get("unlocked", true))
 		var eb := Button.new()
-		eb.text = elbl
+		eb.text = ("%s %s" % [eic, ettl]) if e_unl else ("🔒 %s %s" % [eic, ettl])
 		eb.focus_mode = Control.FOCUS_NONE
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		eb.custom_minimum_size = Vector2(0, 44)
 		eb.add_theme_font_size_override("font_size", 13)
-		LobbyKit.style_segment(eb, true, NEON)
+		var acc_col: Color = GOLD if ecat == "throw" else NEON
+		if not e_unl:
+			acc_col = Color(0.45, 0.52, 0.65)
+		LobbyKit.style_segment(eb, e_unl, acc_col)
 		eb.pressed.connect(func():
-			_trigger_team_emote(_human_team, ek)
+			var li_now: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
+			if not bool(li_now.get("unlocked", true)):
+				var cvp: int = int(li_now.get("cost_vp", 0))
+				_set_chat("🔒 Emote %s %s terkunci (%s). Buka di menu SHOP → EMOTE!" % [eic, ettl, ("%d VP" % cvp) if cvp > 0 else "Event/Misi"])
+				return
+			var now_ms: int = Time.get_ticks_msec()
+			if now_ms < _emote_cooldown_until:
+				return
+			_emote_cooldown_until = now_ms + 2000
+			var tgt: int = _pick_emote_target(_human_team) if ecat == "throw" else -1
+			_execute_rich_emote(_human_team, eid, tgt)
 			if _is_online_mabar():
-				_sync.broadcast_my_emote(ek)
-			var my_n: String = String((_players.get(_human_team, {}) as Dictionary).get("name", PlayerProfile.player_name()))
-			_set_chat("✨ %s: %s" % [my_n, emsg])
+				_sync.broadcast_my_emote("%s:%d" % [eid, tgt] if tgt >= 0 else eid)
 			if _emote_panel != null:
 				_emote_panel.visible = false
 		)
-		em_hb.add_child(eb)
+		em_grid.add_child(eb)
 	var chat_box := PanelContainer.new()
 	chat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chat_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2065,6 +2078,10 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 							var cap_em: String = "taunt" if (bool(pd.get("is_ai", false)) and randf() < 0.45) else "spin"
 							_trigger_pawn_emote(team_idx, pawn_idx, cap_em)
 							_trigger_pawn_emote(other_t, opi, "dizzy")
+							if other_t == _human_team:
+								_last_attacker_team = team_idx
+							if bool((_players.get(other_t, {}) as Dictionary).get("is_ai", false)) and randf() < 0.55:
+								_execute_rich_emote(other_t, "angry" if randf() < 0.6 else "annoyed", team_idx)
 							_spawn_shockwave(onode.position, Color(1.0, 0.32, 0.24), 2.2)
 							_spawn_vfx_burst(onode.position + Vector3(0.0, 0.6, 0.0), GOLD, 14, 1.5, 1.8)
 							if _bonus_on_capture:
@@ -2983,19 +3000,156 @@ func _trigger_team_emote(team_idx: int, kind: String) -> void:
 	for i in range(plist.size()):
 		_trigger_pawn_emote(team_idx, i, kind)
 
+func _pick_emote_target(from_team: int) -> int:
+	if _last_attacker_team >= 0 and _last_attacker_team != from_team and _active_teams.has(_last_attacker_team):
+		return _last_attacker_team
+	var cur_t: int = _cur_team()
+	if cur_t != from_team and _active_teams.has(cur_t):
+		return cur_t
+	for ti in _active_teams:
+		if int(ti) != from_team:
+			return int(ti)
+	return from_team
+
+func _execute_rich_emote(from_team: int, emote_id: String, target_team: int = -1) -> void:
+	var em: Dictionary = LudoEmoteCatalog.find_emote(emote_id)
+	var p_nm: String = String((_players.get(from_team, {}) as Dictionary).get("name", "Pemain"))
+	if em.is_empty():
+		_trigger_team_emote(from_team, emote_id)
+		_set_chat("✨ %s: %s" % [p_nm, emote_id])
+		return
+	var icon_s: String = String(em.get("icon", "✨"))
+	var title_s: String = String(em.get("title", emote_id))
+	var msg_s: String = String(em.get("msg", title_s))
+	var cat_s: String = String(em.get("category", "emote"))
+	var panim: String = String(em.get("pawn_anim", "cheer"))
+	var col: Color = Color(String(em.get("color", "#28dcff")))
+	_trigger_team_emote(from_team, panim)
+
+	if cat_s == "throw":
+		var tgt: int = target_team if (target_team >= 0 and _active_teams.has(target_team) and target_team != from_team) else _pick_emote_target(from_team)
+		var tgt_nm: String = String((_players.get(tgt, {}) as Dictionary).get("name", "Lawan"))
+		var formatted: String = (msg_s % tgt_nm) if msg_s.find("%s") >= 0 else ("%s -> %s!" % [msg_s, tgt_nm])
+		_set_chat("%s %s: %s" % [icon_s, p_nm, formatted])
+		_launch_throwable_3d(from_team, tgt, emote_id, icon_s, col)
+	else:
+		_set_chat("%s %s: %s" % [icon_s, p_nm, msg_s])
+		_spawn_emote_bubble(from_team, icon_s, title_s, col)
+
+func _spawn_emote_bubble(team_idx: int, icon_txt: String, label_txt: String, col: Color) -> void:
+	var base_pos: Vector3 = _yard_dice_center(team_idx) + Vector3(0.0, 1.85, 0.0)
+	var lbl := Label3D.new()
+	lbl.text = "%s %s" % [icon_txt, label_txt]
+	lbl.font_size = 72
+	lbl.pixel_size = 0.011
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	lbl.outline_size = 14
+	lbl.outline_modulate = col.darkened(0.55)
+	lbl.position = base_pos
+	lbl.scale = Vector3(0.25, 0.25, 0.25)
+	add_child(lbl)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector3(1.15, 1.15, 1.15), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", base_pos.y + 1.85, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(1.05)
+	tw.finished.connect(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+func _launch_throwable_3d(from_team: int, to_team: int, kind: String, icon_txt: String, col: Color) -> void:
+	var start_p: Vector3 = _yard_dice_center(from_team) + Vector3(0.0, 1.4, 0.0)
+	var end_p: Vector3 = _yard_dice_center(to_team) + Vector3(0.0, 0.9, 0.0)
+	var proj := Node3D.new()
+	proj.position = start_p
+	add_child(proj)
+
+	var mat_main := StandardMaterial3D.new()
+	mat_main.albedo_color = col
+	mat_main.emission_enabled = true
+	mat_main.emission = col
+	mat_main.emission_energy_multiplier = 1.6
+	mat_main.roughness = 0.25
+
+	if kind == "rocket":
+		var body := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.20; cm.bottom_radius = 0.24; cm.height = 0.85
+		body.mesh = cm
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(0.95, 0.96, 1.0)
+		bmat.metallic = 0.35; bmat.roughness = 0.25
+		body.material_override = bmat
+		body.rotation_degrees = Vector3(90, 0, 0)
+		proj.add_child(body)
+		var nose := MeshInstance3D.new()
+		var nm := CylinderMesh.new()
+		nm.top_radius = 0.02; nm.bottom_radius = 0.21; nm.height = 0.38
+		nose.mesh = nm
+		nose.material_override = mat_main
+		nose.position = Vector3(0.0, 0.0, -0.58)
+		nose.rotation_degrees = Vector3(90, 0, 0)
+		proj.add_child(nose)
+		var flame := MeshInstance3D.new()
+		var fm := SphereMesh.new()
+		fm.radius = 0.19; fm.height = 0.42
+		flame.mesh = fm
+		var fmat := StandardMaterial3D.new()
+		fmat.albedo_color = Color(1.0, 0.78, 0.15)
+		fmat.emission_enabled = true; fmat.emission = Color(1.0, 0.45, 0.05); fmat.emission_energy_multiplier = 3.2
+		flame.material_override = fmat
+		flame.position = Vector3(0.0, 0.0, 0.52)
+		proj.add_child(flame)
+	else:
+		var orb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.32; sm.height = 0.64
+		orb.mesh = sm
+		orb.material_override = mat_main
+		proj.add_child(orb)
+		var tag := Label3D.new()
+		tag.text = icon_txt
+		tag.font_size = 64
+		tag.pixel_size = 0.012
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.position = Vector3(0.0, 0.48, 0.0)
+		proj.add_child(tag)
+
+	var dur: float = 0.72
+	var tw := create_tween()
+	tw.tween_method(func(t: float):
+		if not is_instance_valid(proj):
+			return
+		var p_now: Vector3 = start_p.lerp(end_p, t)
+		p_now.y += sin(t * PI) * 4.2
+		var t_next: float = minf(1.0, t + 0.03)
+		var p_next: Vector3 = start_p.lerp(end_p, t_next)
+		p_next.y += sin(t_next * PI) * 4.2
+		proj.position = p_now
+		if p_next.distance_to(p_now) > 0.001:
+			proj.look_at(p_next, Vector3.UP)
+	, 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.finished.connect(func():
+		if is_instance_valid(proj):
+			proj.queue_free()
+		_spawn_shockwave(end_p, col, 2.8)
+		_spawn_vfx_burst(end_p + Vector3(0.0, 0.4, 0.0), col, 14, 1.8, 2.0)
+		_spawn_emote_bubble(to_team, icon_txt, "BOOM!" if kind == "rocket" else "KENA!", col)
+		_trigger_team_emote(to_team, "dizzy" if kind != "flower" else "cheer")
+		_play_sfx("ludo_kill" if kind == "rocket" or kind == "bolt" else "dice_hit", 1.0)
+	)
+
 func _on_sync_peer_emote(team_idx: int, kind: String) -> void:
 	if team_idx == _human_team or kind == "":
 		return
-	_trigger_team_emote(team_idx, kind)
-	var p_nm: String = String((_players.get(team_idx, {}) as Dictionary).get("name", "Pemain"))
-	var react_map: Dictionary = {
-		"cheer": "Ayo gaspol!",
-		"spin":  "Keren kan!",
-		"dance": "Joget dulu bos!",
-		"taunt": "Kejar kalau bisa!",
-		"dizzy": "Waduh ampun!",
-	}
-	_set_chat("✨ %s: %s" % [p_nm, String(react_map.get(kind, kind))])
+	var parts: PackedStringArray = kind.split(":", false, 1)
+	var eid: String = parts[0]
+	var tgt: int = int(parts[1]) if parts.size() >= 2 else -1
+	_execute_rich_emote(team_idx, eid, tgt)
 
 func _spawn_shockwave(pos: Vector3, col: Color, max_scale: float = 2.4) -> void:
 	var ring := MeshInstance3D.new()
