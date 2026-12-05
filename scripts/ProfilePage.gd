@@ -13,6 +13,7 @@ const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
+const LudoBoardBuilder = preload("res://modes/ludo/LudoBoardBuilder.gd")
 
 const NEON: Color = Color(0.16, 0.88, 1.0)
 const AQUA: Color = Color(0.14, 0.98, 0.92)
@@ -63,13 +64,15 @@ var _sec_btns: Dictionary = {}
 var _avatar_section_box: VBoxContainer = null
 var _pawn_section_box: VBoxContainer = null
 var _dice_section_box: VBoxContainer = null
+var _flag_section_box: VBoxContainer = null
 var _dice_grid: GridContainer = null
 var _flag_grid: GridContainer = null
-var _dice_btns: Dictionary = {}
-var _flag_btns: Dictionary = {}
+var _dice_cards: Dictionary = {}
+var _flag_cards: Dictionary = {}
 var _sel_dice: String = LudoCatalog.DEFAULT_DICE_ID
 var _sel_flag: String = LudoCatalog.DEFAULT_FLAG_ID
-var _cos_status_lbl: Label = null
+var _dice_status_lbl: Label = null
+var _flag_status_lbl: Label = null
 var _pawn_grid: GridContainer = null
 var _pawn_tiles: Dictionary = {}
 var _pawn_preview_cam: Camera3D = null
@@ -1830,7 +1833,7 @@ func _build_ui() -> void:
 	var sec_row := HBoxContainer.new()
 	sec_row.add_theme_constant_override("separation", 8)
 	rv.add_child(sec_row)
-	for s_spec in [["avatar", "FOTO AVATAR", NEON], ["pawn", "PION 3D", GOLD], ["dice", "DADU & BENDERA", VIOLET]]:
+	for s_spec in [["avatar", "AVATAR", NEON], ["pawn", "PION 3D", GOLD], ["dice", "DADU", VIOLET], ["flag", "BENDERA", COPPER]]:
 		var sid: String = String(s_spec[0])
 		var sb := HexTabBtn.new(String(s_spec[1]), s_spec[2] as Color)
 		sb.custom_minimum_size = Vector2(0, 50)
@@ -1928,7 +1931,7 @@ func _build_ui() -> void:
 	_avatar_grid.add_theme_constant_override("v_separation", 8)
 	_avatar_section_box.add_child(_avatar_grid)
 
-	# --- BAGIAN C: KOLEKSI DADU 3D & BENDERA MARKAS (DEFAULT LOADOUT) ---
+	# --- BAGIAN C: KOLEKSI SKIN DADU 3D (GRID KARTU BESAR 3 KOLOM) ---
 	_dice_section_box = VBoxContainer.new()
 	_dice_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dice_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1936,49 +1939,57 @@ func _build_ui() -> void:
 	_dice_section_box.visible = false
 	rv.add_child(_dice_section_box)
 
-	_cos_status_lbl = UiTheme.label("Pilih Dadu 3D & Bendera Markas default untuk setiap pertandingan.", 12, Color(0.76, 0.92, 1.0), 2)
-	_cos_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_cos_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dice_section_box.add_child(_cos_status_lbl)
+	_dice_status_lbl = UiTheme.label("Pilih skin Dadu 3D default untuk setiap pertandingan.", 12, Color(0.82, 0.78, 1.0), 2)
+	_dice_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_dice_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dice_section_box.add_child(_dice_status_lbl)
 
-	var cos_scroll := ScrollContainer.new()
-	cos_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cos_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cos_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cos_scroll.scroll_deadzone = 12
-	cos_scroll.follow_focus = false
-	cos_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	_dice_section_box.add_child(cos_scroll)
-
-	var cos_v := VBoxContainer.new()
-	cos_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cos_v.add_theme_constant_override("separation", 10)
-	cos_v.mouse_filter = Control.MOUSE_FILTER_PASS
-	cos_scroll.add_child(cos_v)
-
-	var dlbl := UiTheme.label("🎲 KOLEKSI SKIN DADU 3D", 13, Color(0.86, 0.68, 1.0), 3)
-	dlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	cos_v.add_child(dlbl)
+	var dice_scroll := ScrollContainer.new()
+	dice_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dice_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dice_scroll.scroll_deadzone = 12
+	dice_scroll.follow_focus = false
+	dice_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_dice_section_box.add_child(dice_scroll)
 
 	_dice_grid = GridContainer.new()
-	_dice_grid.columns = 2
+	_dice_grid.columns = 3
 	_dice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dice_grid.add_theme_constant_override("h_separation", 8)
-	_dice_grid.add_theme_constant_override("v_separation", 8)
+	_dice_grid.add_theme_constant_override("h_separation", 10)
+	_dice_grid.add_theme_constant_override("v_separation", 10)
 	_dice_grid.mouse_filter = Control.MOUSE_FILTER_PASS
-	cos_v.add_child(_dice_grid)
+	dice_scroll.add_child(_dice_grid)
 
-	var flbl := UiTheme.label("🚩 KOLEKSI BENDERA MARKAS", 13, Color(1.0, 0.68, 0.44), 3)
-	flbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	cos_v.add_child(flbl)
+	# --- BAGIAN D: KOLEKSI BENDERA & EMBLEM BENTENG (GRID KARTU BESAR 3 KOLOM) ---
+	_flag_section_box = VBoxContainer.new()
+	_flag_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flag_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_flag_section_box.add_theme_constant_override("separation", 8)
+	_flag_section_box.visible = false
+	rv.add_child(_flag_section_box)
+
+	_flag_status_lbl = UiTheme.label("Pilih Bendera & Emblem lantai benteng default untuk setiap pertandingan.", 12, Color(1.0, 0.84, 0.64), 2)
+	_flag_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_flag_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_flag_section_box.add_child(_flag_status_lbl)
+
+	var flag_scroll := ScrollContainer.new()
+	flag_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flag_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	flag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	flag_scroll.scroll_deadzone = 12
+	flag_scroll.follow_focus = false
+	flag_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_flag_section_box.add_child(flag_scroll)
 
 	_flag_grid = GridContainer.new()
-	_flag_grid.columns = 2
+	_flag_grid.columns = 3
 	_flag_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_flag_grid.add_theme_constant_override("h_separation", 8)
-	_flag_grid.add_theme_constant_override("v_separation", 8)
+	_flag_grid.add_theme_constant_override("h_separation", 10)
+	_flag_grid.add_theme_constant_override("v_separation", 10)
 	_flag_grid.mouse_filter = Control.MOUSE_FILTER_PASS
-	cos_v.add_child(_flag_grid)
+	flag_scroll.add_child(_flag_grid)
 
 	# --- BAGIAN B: PILIH KARAKTER PION 3D (.GLB) + LIVE PREVIEW 3D ---
 	_pawn_section_box = VBoxContainer.new()
@@ -2360,13 +2371,15 @@ func _refresh_colors() -> void:
 
 
 func _set_right_section(sec: String) -> void:
-	_right_section = sec if sec in ["avatar", "pawn", "dice"] else "avatar"
+	_right_section = sec if sec in ["avatar", "pawn", "dice", "flag"] else "avatar"
 	if _avatar_section_box != null:
 		_avatar_section_box.visible = (_right_section == "avatar")
 	if _pawn_section_box != null:
 		_pawn_section_box.visible = (_right_section == "pawn")
 	if _dice_section_box != null:
 		_dice_section_box.visible = (_right_section == "dice")
+	if _flag_section_box != null:
+		_flag_section_box.visible = (_right_section == "flag")
 	for k in _sec_btns.keys():
 		var b: HexTabBtn = _sec_btns[k]
 		if b != null:
@@ -2374,82 +2387,132 @@ func _set_right_section(sec: String) -> void:
 	if _right_section == "pawn":
 		_refresh_pawn_preview(false)
 	elif _right_section == "dice":
-		_rebuild_dice_flag_grids()
+		_rebuild_dice_cards()
+	elif _right_section == "flag":
+		_rebuild_flag_cards()
 
-func _style_cosmetic_btn(b: Button, active: bool, accent: Color) -> void:
-	var bg: Color = accent.darkened(0.45) if active else Color(0.06, 0.11, 0.24, 0.92)
-	var rim: Color = accent.lightened(0.32) if active else Color(accent.r, accent.g, accent.b, 0.36)
-	var sb := LobbyKit.neon_box(bg, 12, rim, 2 if active else 1, 0.26 if active else 0.08, 8)
-	for st in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(st, sb)
-	b.add_theme_color_override("font_color", Color(1, 1, 1) if active else Color(0.84, 0.91, 1.0))
+func _style_cosmetic_card(card: PanelContainer, active: bool, accent: Color, unlocked: bool) -> void:
+	var bg: Color = accent.darkened(0.55) if active else (Color(0.05, 0.10, 0.22, 0.94) if unlocked else Color(0.04, 0.06, 0.13, 0.85))
+	var rim: Color = accent.lightened(0.35) if active else Color(accent.r, accent.g, accent.b, 0.34 if unlocked else 0.16)
+	var sb := LobbyKit.neon_box(bg, 14, rim, 3 if active else 1, 0.30 if active else 0.08, 8)
+	card.add_theme_stylebox_override("panel", sb)
 
-func _rebuild_dice_flag_grids() -> void:
+func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, active: bool, unlocked: bool, is_dlc: bool, badge_txt: String, accent: Color, on_tap: Callable) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 142)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	_style_cosmetic_card(card, active, accent, unlocked)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(vb)
+
+	var pic_wrap := CenterContainer.new()
+	pic_wrap.custom_minimum_size = Vector2(0, img_sz.y + 6)
+	pic_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pic_wrap)
+
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = img_sz
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.texture = tex
+	tr.modulate = Color(1, 1, 1, 1.0 if unlocked else 0.45)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic_wrap.add_child(tr)
+
+	var tl := UiTheme.label(title_txt.to_upper(), 12, Color(1, 1, 1) if active else Color(0.88, 0.94, 1.0), 2)
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.clip_text = true
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(tl)
+
+	var tag_txt: String = "✓ AKTIF" if active else (badge_txt if not unlocked else ("★ DLC" if is_dlc else "GRATIS"))
+	var tag_bg: Color = accent.darkened(0.25) if active else (Color(0.26, 0.12, 0.14, 0.90) if not unlocked else Color(0.06, 0.14, 0.28, 0.90))
+	var tag_fg: Color = Color(1, 1, 1) if active else (Color(1.0, 0.72, 0.56) if not unlocked else (GOLD if is_dlc else Color(0.68, 0.88, 1.0)))
+	var pill := UiTheme.pill(tag_txt, tag_bg, tag_fg)
+	pill.add_theme_font_size_override("font_size", 10)
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pill)
+
+	# Touch tap with drag guard so scrolling never triggers accidental selection
+	var drag_state := {"down": false, "pos": Vector2.ZERO}
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			var mb := ev as InputEventMouseButton
+			if mb.pressed:
+				drag_state["down"] = true
+				drag_state["pos"] = mb.global_position
+			elif bool(drag_state["down"]):
+				drag_state["down"] = false
+				if mb.global_position.distance_to(drag_state["pos"] as Vector2) < 14.0:
+					on_tap.call()
+	)
+	return card
+
+func _rebuild_dice_cards() -> void:
 	_sel_dice = PlayerProfile.dice_id()
-	_sel_flag = PlayerProfile.flag_id()
-	if _dice_grid != null:
-		for ch in _dice_grid.get_children():
-			ch.queue_free()
-		_dice_btns.clear()
-		for did_v in LudoCatalog.list_dice_ids():
-			var did: String = String(did_v)
-			var li: Dictionary = LudoCatalog.get_dice_lock_info(did)
-			var unlocked: bool = bool(li.get("unlocked", true))
-			var badge: String = String(li.get("badge", ""))
-			var ttl: String = "🎲 " + LudoCatalog.get_dice_title(did).to_upper()
-			if not unlocked and badge != "":
-				ttl = "%s (%s)" % [ttl, badge]
-			elif LudoCatalog.is_dlc_dice(did):
-				ttl = "★ " + ttl
-			var b := Button.new()
-			b.text = ttl
-			b.focus_mode = Control.FOCUS_NONE
-			b.mouse_filter = Control.MOUSE_FILTER_PASS
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(0, 48)
-			b.clip_text = true
-			b.add_theme_font_size_override("font_size", 12)
-			var dtex: Texture2D = LudoCatalog.get_dice_thumb_texture(did)
-			if dtex != null:
-				b.icon = dtex
-				b.expand_icon = true
-				b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-				b.add_theme_constant_override("icon_max_width", 30)
-			_style_cosmetic_btn(b, did == _sel_dice, VIOLET)
-			var cap_id: String = did
-			var cap_li: Dictionary = li
-			b.pressed.connect(func(): _on_pick_dice(cap_id, cap_li))
-			_dice_grid.add_child(b)
-			_dice_btns[did] = b
+	if _dice_grid == null:
+		return
+	for ch in _dice_grid.get_children():
+		ch.queue_free()
+	_dice_cards.clear()
+	for did_v in LudoCatalog.list_dice_ids():
+		var did: String = String(did_v)
+		var li: Dictionary = LudoCatalog.get_dice_lock_info(did)
+		var unlocked: bool = bool(li.get("unlocked", true))
+		var badge: String = String(li.get("badge", "TERKUNCI"))
+		var dtex: Texture2D = LudoCatalog.get_dice_thumb_texture(did)
+		var cap_id: String = did
+		var cap_li: Dictionary = li
+		var card := _make_cosmetic_card(
+			LudoCatalog.get_dice_title(did),
+			dtex,
+			Vector2(76, 76),
+			did == _sel_dice,
+			unlocked,
+			LudoCatalog.is_dlc_dice(did),
+			badge,
+			VIOLET,
+			func(): _on_pick_dice(cap_id, cap_li)
+		)
+		_dice_grid.add_child(card)
+		_dice_cards[did] = card
 
-	if _flag_grid != null:
-		for ch in _flag_grid.get_children():
-			ch.queue_free()
-		_flag_btns.clear()
-		for fid_v in LudoCatalog.list_flag_ids():
-			var fid: String = String(fid_v)
-			var li: Dictionary = LudoCatalog.get_flag_lock_info(fid)
-			var unlocked: bool = bool(li.get("unlocked", true))
-			var badge: String = String(li.get("badge", ""))
-			var ttl: String = "🚩 " + LudoCatalog.get_flag_title(fid).to_upper()
-			if not unlocked and badge != "":
-				ttl = "%s (%s)" % [ttl, badge]
-			elif LudoCatalog.is_dlc_flag(fid):
-				ttl = "★ " + ttl
-			var b := Button.new()
-			b.text = ttl
-			b.focus_mode = Control.FOCUS_NONE
-			b.mouse_filter = Control.MOUSE_FILTER_PASS
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(0, 48)
-			b.clip_text = true
-			b.add_theme_font_size_override("font_size", 12)
-			_style_cosmetic_btn(b, fid == _sel_flag, COPPER)
-			var cap_fid: String = fid
-			var cap_fli: Dictionary = li
-			b.pressed.connect(func(): _on_pick_flag(cap_fid, cap_fli))
-			_flag_grid.add_child(b)
-			_flag_btns[fid] = b
+func _rebuild_flag_cards() -> void:
+	_sel_flag = PlayerProfile.flag_id()
+	if _flag_grid == null:
+		return
+	for ch in _flag_grid.get_children():
+		ch.queue_free()
+	_flag_cards.clear()
+	var tc: Color = TeamColors.color_at(_color_idx)
+	for fid_v in LudoCatalog.list_flag_ids():
+		var fid: String = String(fid_v)
+		var li: Dictionary = LudoCatalog.get_flag_lock_info(fid)
+		var unlocked: bool = bool(li.get("unlocked", true))
+		var badge: String = String(li.get("badge", "TERKUNCI"))
+		var fdef: Dictionary = LudoCatalog.load_flag_def(fid)
+		var ftex: Texture2D = LudoBoardBuilder._generate_flag_texture(fdef, tc)
+		var cap_fid: String = fid
+		var cap_fli: Dictionary = li
+		var card := _make_cosmetic_card(
+			LudoCatalog.get_flag_title(fid),
+			ftex,
+			Vector2(114, 72),
+			fid == _sel_flag,
+			unlocked,
+			LudoCatalog.is_dlc_flag(fid),
+			badge,
+			COPPER,
+			func(): _on_pick_flag(cap_fid, cap_fli)
+		)
+		_flag_grid.add_child(card)
+		_flag_cards[fid] = card
 
 func _on_pick_dice(did: String, li: Dictionary) -> void:
 	if not bool(li.get("unlocked", true)):
@@ -2457,18 +2520,17 @@ func _on_pick_dice(did: String, li: Dictionary) -> void:
 			var rc: Node = get_node_or_null("/root/RankingClient")
 			if rc != null and rc.has_method("purchase_item"):
 				rc.call("purchase_item", String(li.get("buy_id", "dlc_" + did)))
-				if _cos_status_lbl != null:
-					_cos_status_lbl.text = "Membeli skin dadu %s..." % LudoCatalog.get_dice_title(did)
+				if _dice_status_lbl != null:
+					_dice_status_lbl.text = "Membeli skin dadu %s..." % LudoCatalog.get_dice_title(did)
 				return
-		if _cos_status_lbl != null:
-			_cos_status_lbl.text = String(li.get("hint", "Dadu masih terkunci."))
+		if _dice_status_lbl != null:
+			_dice_status_lbl.text = String(li.get("hint", "Dadu masih terkunci."))
 		return
 	_sel_dice = did
 	PlayerProfile.set_dice_id(did)
-	for k in _dice_btns.keys():
-		_style_cosmetic_btn(_dice_btns[k] as Button, String(k) == _sel_dice, VIOLET)
-	if _cos_status_lbl != null:
-		_cos_status_lbl.text = "✓ Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
+	_rebuild_dice_cards()
+	if _dice_status_lbl != null:
+		_dice_status_lbl.text = "✓ Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
 	profile_updated.emit()
 
 func _on_pick_flag(fid: String, li: Dictionary) -> void:
@@ -2477,20 +2539,18 @@ func _on_pick_flag(fid: String, li: Dictionary) -> void:
 			var rc: Node = get_node_or_null("/root/RankingClient")
 			if rc != null and rc.has_method("purchase_item"):
 				rc.call("purchase_item", String(li.get("buy_id", "dlc_" + fid)))
-				if _cos_status_lbl != null:
-					_cos_status_lbl.text = "Membeli bendera %s..." % LudoCatalog.get_flag_title(fid)
+				if _flag_status_lbl != null:
+					_flag_status_lbl.text = "Membeli bendera %s..." % LudoCatalog.get_flag_title(fid)
 				return
-		if _cos_status_lbl != null:
-			_cos_status_lbl.text = String(li.get("hint", "Bendera masih terkunci."))
+		if _flag_status_lbl != null:
+			_flag_status_lbl.text = String(li.get("hint", "Bendera masih terkunci."))
 		return
 	_sel_flag = fid
 	PlayerProfile.set_flag_id(fid)
-	for k in _flag_btns.keys():
-		_style_cosmetic_btn(_flag_btns[k] as Button, String(k) == _sel_flag, COPPER)
-	if _cos_status_lbl != null:
-		_cos_status_lbl.text = "✓ Bendera default aktif: %s" % LudoCatalog.get_flag_title(fid)
+	_rebuild_flag_cards()
+	if _flag_status_lbl != null:
+		_flag_status_lbl.text = "✓ Bendera & Emblem default aktif: %s" % LudoCatalog.get_flag_title(fid)
 	profile_updated.emit()
-
 
 func _rebuild_pawn_grid() -> void:
 	if _pawn_grid == null:
