@@ -161,7 +161,7 @@ func _seed_fallback() -> void:
 			"subtitle": "Koleksi karakter 3D, papan Ludo, dadu, & bendera gratis setiap update!",
 			"placement": "all",
 			"image_url": IMAGE_PROXY_BASE + "/1N9tkWP6G0rmQVYbqKFUXMJh55nMfXzNY",
-			"click_url": "https://tmminunion.github.io/3d-ludo/web-studio/",
+			"click_url": "https://tmminunion.github.io/3d-ludo/",
 			"reward_coins": 250,
 		},
 		{

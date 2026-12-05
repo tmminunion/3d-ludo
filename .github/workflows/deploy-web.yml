@@ -1,4 +1,4 @@
-name: Deploy 3D Ludo Web Game & Studio to GitHub Pages
+name: Deploy 3D Ludo Web Game to GitHub Pages
 
 on:
   push:
@@ -61,20 +61,8 @@ jobs:
           $GODOT_BIN --headless --export-release "Web" _site/index.html
           ls -lh _site/
 
-      - name: Rebuild Studio Manifest & Stage Web Studio
-        run: |
-          python3 tools/export_studio_manifest.py
-          mkdir -p _site/assets _site/modes/ludo
-          touch _site/.nojekyll
-          cp -r web-studio _site/web-studio
-          for d in pawns models avatars ludo; do
-            if [ -d "assets/$d" ]; then
-              cp -r "assets/$d" "_site/assets/$d"
-            fi
-          done
-          if [ -d "modes/ludo/boards" ]; then
-            cp -r modes/ludo/boards _site/modes/ludo/boards
-          fi
+      - name: Siapkan situs Pages
+        run: touch _site/.nojekyll
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
