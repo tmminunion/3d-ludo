@@ -51,10 +51,17 @@ func _show_startup_splash() -> void:
 	splash.connect("finished", Callable(self, "_on_startup_finished"), CONNECT_ONE_SHOT)
 
 func _on_startup_finished() -> void:
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	var require_login_gate: bool = false
+	if rc != null and rc.has_method("should_show_login_gate"):
+		require_login_gate = bool(rc.call("should_show_login_gate"))
 	var ga: Node = get_node_or_null("/root/GoogleAuth")
-	if ga != null and ga.has_method("has_session") and not bool(ga.call("has_session")):
+	var has_sess: bool = (ga != null and ga.has_method("has_session") and bool(ga.call("has_session")))
+	if require_login_gate and not has_sess:
 		_show_login_gate()
 	else:
+		if not has_sess and ga != null and ga.has_method("continue_as_guest"):
+			ga.call("continue_as_guest")
 		_show_main_lobby()
 
 func _set_bgm(in_match: bool) -> void:

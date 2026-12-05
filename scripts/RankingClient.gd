@@ -62,6 +62,7 @@ var equipped_cosmetics: Dictionary = {
 var shop_catalog: Array = []
 
 var active_season_title: String = ""
+var login_gate_mode: String = "open"  # "open" (bypass langsung ke lobi) | "login" (tampilkan LoginGate Google/Tamu)
 var last_server_sync_unix: int = 0
 var _startup_sync_active: bool = false
 var _sync_lb_done: bool = false
@@ -128,6 +129,9 @@ func is_data_fresh(max_age_sec: int = 45) -> bool:
 		return false
 	var age: int = int(Time.get_unix_time_from_system()) - last_server_sync_unix
 	return age >= 0 and age <= max_age_sec
+
+func should_show_login_gate() -> bool:
+	return login_gate_mode.strip_edges().to_lower() == "login"
 
 func get_startup_sync_counts() -> Vector2i:
 	var done: int = (1 if _sync_lb_done else 0) + (1 if _sync_missions_done else 0) + (1 if _sync_shop_done else 0)
@@ -1015,6 +1019,10 @@ func _on_leaderboard_done(result: int, code: int, _headers: PackedStringArray, b
 							acc["total_xp"] = maxi(0, int(rd.get("total_xp", acc["total_xp"])))
 							ai_accounts[idx] = acc
 							break
+		if d.has("app_config") and d["app_config"] is Dictionary:
+			var lgm: String = String((d["app_config"] as Dictionary).get("login_gate_mode", "")).strip_edges().to_lower()
+			if lgm == "open" or lgm == "login":
+				login_gate_mode = lgm
 		if d.has("season") and d["season"] is Dictionary:
 			var s_dict: Dictionary = d["season"] as Dictionary
 			active_season = String(s_dict.get("season_id", active_season))
@@ -1633,6 +1641,7 @@ func _save_local() -> void:
 		"tier": tier,
 		"active_season": active_season,
 		"active_season_title": active_season_title,
+		"login_gate_mode": login_gate_mode,
 		"season_ends_at": season_ends_at,
 		"last_server_sync_unix": last_server_sync_unix,
 		"vp_total": vp_total,
@@ -1690,6 +1699,8 @@ func _load_local() -> void:
 	tier = normalize_tier(raw_saved_tier, rank_points)
 	active_season = String(d.get("active_season", "S1-2026"))
 	active_season_title = String(d.get("active_season_title", ""))
+	var saved_lgm: String = String(d.get("login_gate_mode", "open")).strip_edges().to_lower()
+	login_gate_mode = "login" if saved_lgm == "login" else "open"
 	season_ends_at = String(d.get("season_ends_at", "2027-01-01T00:00:00Z"))
 	last_server_sync_unix = int(d.get("last_server_sync_unix", 0))
 	vp_total = int(d.get("vp_total", 0))
