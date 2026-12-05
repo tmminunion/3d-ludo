@@ -1244,41 +1244,51 @@ func _build_hud() -> void:
 	var chat_row := HBoxContainer.new()
 	chat_row.anchor_left = 0.0; chat_row.anchor_right = 0.0
 	chat_row.anchor_top = 1.0; chat_row.anchor_bottom = 1.0
-	chat_row.offset_left = 14; chat_row.offset_right = 420
-	chat_row.offset_top = -62; chat_row.offset_bottom = -14
-	chat_row.add_theme_constant_override("separation", 8)
+	chat_row.offset_left = 18; chat_row.offset_right = 460
+	chat_row.offset_top = -84; chat_row.offset_bottom = -16
+	chat_row.add_theme_constant_override("separation", 10)
 	chat_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(chat_row)
+	var emoji_font: Font = LudoEmoteCatalog.get_emoji_font()
 	var emote_btn := Button.new()
 	emote_btn.focus_mode = Control.FOCUS_NONE
-	emote_btn.custom_minimum_size = Vector2(52, 52)
-	emote_btn.flat = true
+	emote_btn.custom_minimum_size = Vector2(64, 64)
+	emote_btn.text = "😀"
+	emote_btn.add_theme_font_override("font", emoji_font)
+	emote_btn.add_theme_font_size_override("font_size", 32)
 	emote_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var chat_ic := LudoHudIcon.new("chat", 48.0)
-	chat_ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	emote_btn.add_child(chat_ic)
+	var ebtn_sb := _panel_sb(Color(0.06, 0.24, 0.48, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.95), 32, 4)
+	for st in ["normal", "hover", "pressed"]:
+		emote_btn.add_theme_stylebox_override(st, ebtn_sb)
 	emote_btn.pressed.connect(func():
 		if _emote_panel != null:
 			_emote_panel.visible = not _emote_panel.visible
 	)
 	chat_row.add_child(emote_btn)
 
-	# Popover Grid Emote & Objek Lempar 3D (Roket, Tomat, Petir, Bunga + DLC Admin Panel) di pojok kiri bawah
+	# Popover Grid Emote & Objek Lempar 3D (murni ikon emoji besar tanpa teks keterangan)
 	_emote_panel = PanelContainer.new()
 	_emote_panel.anchor_left = 0.0; _emote_panel.anchor_top = 1.0
 	_emote_panel.anchor_right = 0.0; _emote_panel.anchor_bottom = 1.0
-	_emote_panel.offset_left = 14; _emote_panel.offset_top = -188
-	_emote_panel.offset_right = 590; _emote_panel.offset_bottom = -68
+	_emote_panel.offset_left = 18; _emote_panel.offset_top = -318
+	_emote_panel.offset_right = 434; _emote_panel.offset_bottom = -92
 	_emote_panel.z_index = 45
 	_emote_panel.visible = false
-	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.85), 18, 8)
+	var esb := _panel_sb(Color(0.03, 0.08, 0.22, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.85), 20, 10)
 	_emote_panel.add_theme_stylebox_override("panel", esb)
 	root.add_child(_emote_panel)
+	var em_scroll := ScrollContainer.new()
+	em_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	em_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	em_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	em_scroll.scroll_deadzone = 12
+	_emote_panel.add_child(em_scroll)
 	var em_grid := GridContainer.new()
-	em_grid.columns = 5
+	em_grid.columns = 6
+	em_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	em_grid.add_theme_constant_override("h_separation", 6)
 	em_grid.add_theme_constant_override("v_separation", 6)
-	_emote_panel.add_child(em_grid)
+	em_scroll.add_child(em_grid)
 	for em_v in LudoEmoteCatalog.list_emotes():
 		var em: Dictionary = em_v as Dictionary
 		var eid: String = String(em.get("id", ""))
@@ -1288,11 +1298,14 @@ func _build_hud() -> void:
 		var eli: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
 		var e_unl: bool = bool(eli.get("unlocked", true))
 		var eb := Button.new()
-		eb.text = ("%s %s" % [eic, ettl]) if e_unl else ("🔒 %s %s" % [eic, ettl])
+		eb.text = eic if e_unl else ("🔒" + eic)
+		eb.tooltip_text = ettl
 		eb.focus_mode = Control.FOCUS_NONE
+		eb.mouse_filter = Control.MOUSE_FILTER_PASS
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		eb.custom_minimum_size = Vector2(0, 44)
-		eb.add_theme_font_size_override("font_size", 13)
+		eb.custom_minimum_size = Vector2(58, 54)
+		eb.add_theme_font_override("font", emoji_font)
+		eb.add_theme_font_size_override("font_size", 28 if e_unl else 20)
 		var acc_col: Color = GOLD if ecat == "throw" else NEON
 		if not e_unl:
 			acc_col = Color(0.45, 0.52, 0.65)

@@ -1,4 +1,5 @@
 extends RefCounted
+const LudoEmoteCatalog = preload("res://modes/ludo/LudoEmoteCatalog.gd")
 # LudoVfx.gd — Modul VFX 3D modular untuk 3D Ludo:
 # - Shockwave cincin energi
 # - Ledakan partikel 3D (confetti / percikan)
@@ -72,7 +73,8 @@ static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String
 		return
 	var lbl := Label3D.new()
 	lbl.text = "%s %s" % [icon_txt, label_txt]
-	lbl.font_size = 72
+	lbl.font = LudoEmoteCatalog.get_emoji_font()
+	lbl.font_size = 76
 	lbl.pixel_size = 0.011
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
@@ -144,7 +146,8 @@ static func launch_throwable_3d(host: Node3D, start_p: Vector3, end_p: Vector3, 
 		proj.add_child(orb)
 		var tag := Label3D.new()
 		tag.text = icon_txt
-		tag.font_size = 64
+		tag.font = LudoEmoteCatalog.get_emoji_font()
+		tag.font_size = 68
 		tag.pixel_size = 0.012
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		tag.no_depth_test = true

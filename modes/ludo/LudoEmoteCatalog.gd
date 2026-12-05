@@ -3,6 +3,26 @@ extends RefCounted
 # Default seluruh emote bawaan GRATIS (free).
 # Status kunci/harga VP dan tambahan emote baru dikendalikan secara live dari Admin Panel (server DLC: id `emote_<slug>`).
 
+static var _emoji_font: Font = null
+
+static func get_emoji_font() -> Font:
+	if _emoji_font != null:
+		return _emoji_font
+	var sf := SystemFont.new()
+	sf.font_names = PackedStringArray([
+		"Noto Color Emoji",
+		"SamsungColorEmoji",
+		"Apple Color Emoji",
+		"Segoe UI Emoji",
+		"EmojiOne Color",
+		"Twemoji",
+		"sans-serif",
+	])
+	sf.allow_system_fallback = true
+	sf.multichannel_signed_distance_field = false
+	_emoji_font = sf
+	return _emoji_font
+
 const BUILTIN_EMOTES: Array = [
 	{
 		"id": "like",
@@ -57,6 +77,105 @@ const BUILTIN_EMOTES: Array = [
 		"category": "emote",
 		"pawn_anim": "dizzy",
 		"color": "#9a7aff",
+	},
+	{
+		"id": "grin",
+		"icon": "😁",
+		"title": "Senyum",
+		"msg": "Santai dulu!",
+		"category": "emote",
+		"pawn_anim": "cheer",
+		"color": "#ffd84d",
+	},
+	{
+		"id": "rofl",
+		"icon": "🤣",
+		"title": "Ngakak Parah",
+		"msg": "Wkwkwk!",
+		"category": "emote",
+		"pawn_anim": "dance",
+		"color": "#ffd84d",
+	},
+	{
+		"id": "love",
+		"icon": "😍",
+		"title": "Keren",
+		"msg": "Keren banget!",
+		"category": "emote",
+		"pawn_anim": "cheer",
+		"color": "#ff62b0",
+	},
+	{
+		"id": "party",
+		"icon": "🥳",
+		"title": "Pesta",
+		"msg": "Yeay menang!",
+		"category": "emote",
+		"pawn_anim": "dance",
+		"color": "#38e8ff",
+	},
+	{
+		"id": "cry",
+		"icon": "😭",
+		"title": "Nangis",
+		"msg": "Yah dimakan!",
+		"category": "emote",
+		"pawn_anim": "dizzy",
+		"color": "#58a8ff",
+	},
+	{
+		"id": "tongue",
+		"icon": "😜",
+		"title": "Wlee",
+		"msg": "Wlee gak kena!",
+		"category": "emote",
+		"pawn_anim": "taunt",
+		"color": "#ff9e22",
+	},
+	{
+		"id": "swear",
+		"icon": "🤬",
+		"title": "Kesel",
+		"msg": "Awas kau ya!",
+		"category": "emote",
+		"pawn_anim": "taunt",
+		"color": "#ff3244",
+	},
+	{
+		"id": "shock",
+		"icon": "😲",
+		"title": "Kaget",
+		"msg": "Wah gila!",
+		"category": "emote",
+		"pawn_anim": "spin",
+		"color": "#a87aff",
+	},
+	{
+		"id": "eyeroll",
+		"icon": "🙄",
+		"title": "Hadeh",
+		"msg": "Hadeh lama banget...",
+		"category": "emote",
+		"pawn_anim": "dizzy",
+		"color": "#88a4cc",
+	},
+	{
+		"id": "sparkle",
+		"icon": "✨",
+		"title": "Hoki",
+		"msg": "Hoki banget!",
+		"category": "emote",
+		"pawn_anim": "cheer",
+		"color": "#ffe252",
+	},
+	{
+		"id": "boom",
+		"icon": "💥",
+		"title": "Boom",
+		"msg": "BOOOOM!",
+		"category": "emote",
+		"pawn_anim": "spin",
+		"color": "#ff6a22",
 	},
 	{
 		"id": "rocket",

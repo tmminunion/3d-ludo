@@ -781,11 +781,12 @@ static func _build_yard_flag(team_col: Color, flag_def: Dictionary, yaw_rad: flo
 
 	var tex: Texture2D = _generate_flag_texture(flag_def, team_col)
 	var cloth := MeshInstance3D.new()
-	var cpm := BoxMesh.new()
-	cpm.size = Vector3(1.48, 0.92, 0.05)
+	var cpm := QuadMesh.new()
+	cpm.size = Vector2(1.48, 0.92)
 	cloth.mesh = cpm
 	cloth.position = Vector3(0.74, 0.0, 0.0)
 	var cmat := StandardMaterial3D.new()
+	cmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	cmat.albedo_color = Color(1.0, 1.0, 1.0)
 	cmat.albedo_texture = tex
 	cmat.roughness = 0.34
