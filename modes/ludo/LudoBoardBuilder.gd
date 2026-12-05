@@ -903,6 +903,121 @@ static func _build_stupa_3d(stone_col: Color, accent_col: Color, scale_f: float 
 	n.scale = Vector3.ONE * scale_f
 	return n
 
+# Rumpun padi: helai daun hijau + bulir kuning (satu MultiMesh per warna agar ringan di HP)
+static func _add_rice(parent: Node3D, spots: Array, scale_f: float = 1.0) -> void:
+	var leaf := CylinderMesh.new()
+	leaf.top_radius = 0.004
+	leaf.bottom_radius = 0.035
+	leaf.height = 0.52
+	leaf.radial_segments = 4
+	leaf.rings = 0
+	var grain := SphereMesh.new()
+	grain.radius = 0.035
+	grain.height = 0.15
+	grain.radial_segments = 6
+	grain.rings = 3
+	var leaf_x: Array = []
+	var grain_x: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1945
+	for s in spots:
+		var base: Vector3 = s as Vector3
+		for i in range(5):
+			var yaw: float = TAU * float(i) / 5.0 + rng.randf_range(-0.4, 0.4)
+			var lean: float = rng.randf_range(0.16, 0.44)
+			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean)
+			var k: float = scale_f * rng.randf_range(0.85, 1.15)
+			leaf_x.append(Transform3D(b.scaled(Vector3.ONE * k), base + b.y * 0.26 * k))
+			if i % 2 == 0:
+				var gb := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, lean + 0.55)
+				grain_x.append(Transform3D(gb.scaled(Vector3.ONE * k), base + b.y * 0.52 * k + gb.y * 0.04))
+	var sets: Array = [[leaf, leaf_x, Color(0.40, 0.66, 0.18)], [grain, grain_x, Color(0.95, 0.77, 0.24)]]
+	for st in sets:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = st[0] as Mesh
+		var xs: Array = st[1] as Array
+		mm.instance_count = xs.size()
+		for n_i in range(xs.size()):
+			mm.set_instance_transform(n_i, xs[n_i] as Transform3D)
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = _mat(st[2] as Color, 0.7, 0.0, 0.06)
+		parent.add_child(mi)
+
+static func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+static func _build_padi_clumps_3d(scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Padi3D"
+	_add_box(n, Vector3(0.86, 0.08, 0.86), Vector3(0.0, 0.04, 0.0), _mat(Color(0.38, 0.26, 0.14), 0.85, 0.0))
+	var spots: Array = []
+	for gx in range(3):
+		for gz in range(3):
+			spots.append(Vector3(float(gx - 1) * 0.26, 0.08, float(gz - 1) * 0.26))
+	_add_rice(n, spots, 0.95)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+# Saung bambu beratap rumbia di tengah papan
+static func _build_saung_3d(bamboo_col: Color, thatch_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Saung3D"
+	var bamboo := _mat(bamboo_col, 0.55, 0.05, 0.04)
+	var dark := _mat(bamboo_col.darkened(0.35), 0.7, 0.05)
+	_add_box(n, Vector3(1.50, 0.14, 1.30), Vector3(0.0, 0.34, 0.0), bamboo)
+	for px in [-0.62, 0.62]:
+		for pz in [-0.52, 0.52]:
+			_add_box(n, Vector3(0.11, 1.22, 0.11), Vector3(px, 0.61, pz), dark)
+		_add_box(n, Vector3(0.07, 0.07, 1.04), Vector3(px, 0.66, 0.0), bamboo)
+	_add_box(n, Vector3(1.24, 0.07, 0.07), Vector3(0.0, 0.66, -0.52), bamboo)
+	for layer in range(3):
+		var roof := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = 1.30 - 0.36 * float(layer)
+		cm.top_radius = maxf(0.03, cm.bottom_radius - 0.50)
+		cm.height = 0.26
+		cm.radial_segments = 4
+		roof.mesh = cm
+		roof.rotation_degrees.y = 45.0
+		roof.position = Vector3(0.0, 1.30 + 0.23 * float(layer), 0.0)
+		roof.material_override = _mat(thatch_col.darkened(0.12 * float(2 - layer)), 0.9, 0.0, 0.03)
+		n.add_child(roof)
+	_add_rice(n, [Vector3(-0.92, 0.0, 0.92), Vector3(0.92, 0.0, 0.92), Vector3(-0.92, 0.0, -0.92), Vector3(0.92, 0.0, -0.92)], 1.05)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+# Petak sawah bertingkat di sisi utara & selatan papan (sisi timur/barat dipakai lounge)
+static func _build_sawah_terraces(root: Node3D) -> void:
+	var soil := _mat(Color(0.42, 0.29, 0.15), 0.9, 0.0)
+	var grass := _mat(Color(0.36, 0.55, 0.20), 0.85, 0.0)
+	var water := _mat(Color(0.34, 0.66, 0.68), 0.08, 0.35, 0.08)
+	var spots: Array = []
+	for side in [-1.0, 1.0]:
+		for tier in range(2):
+			var y: float = -0.55 - 0.55 * float(tier)
+			var z: float = side * (9.9 + 2.7 * float(tier))
+			for col in range(3):
+				var x: float = float(col - 1) * (5.7 + 0.5 * float(tier))
+				var w: float = 5.4 + 0.5 * float(tier)
+				_add_box(root, Vector3(w, 0.6, 2.5), Vector3(x, y - 0.32, z), soil)
+				_add_box(root, Vector3(w - 0.3, 0.04, 2.2), Vector3(x, y, z), water)
+				for edge in [-1.0, 1.0]:
+					_add_box(root, Vector3(w, 0.18, 0.16), Vector3(x, y + 0.03, z + edge * 1.17), grass)
+					_add_box(root, Vector3(0.16, 0.18, 2.5), Vector3(x + edge * (w * 0.5 - 0.08), y + 0.03, z), grass)
+				for ix in range(8):
+					for iz in range(3):
+						spots.append(Vector3(x - w * 0.5 + 0.55 + float(ix) * (w - 1.1) / 7.0, y, z - 0.65 + float(iz) * 0.65))
+	_add_rice(root, spots, 1.0)
+
 static func _build_rumah_adat_3d(wood_col: Color, roof_col: Color, accent_col: Color, scale_f: float = 1.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = "RumahAdat3D"
@@ -1715,6 +1830,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 					deco_node = _build_stupa_3d(tile_alt.lerp(tc, 0.16), crown_col, 0.34)
 				elif yard_deco == "rumah_adat":
 					deco_node = _build_rumah_adat_3d(frame_col.lightened(0.18), tc.darkened(0.28), crown_col, 0.32)
+				elif yard_deco == "padi":
+					deco_node = _build_padi_clumps_3d(0.9)
 				elif yard_deco == "lollipop":
 					deco_node = _build_lollipop_3d(tc, crown_col, 0.42)
 					deco_node.rotation_degrees.y = float(ci_d) * 45.0
@@ -1763,6 +1880,11 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		rumah_big.name = "CenterRumahAdat"
 		rumah_big.position = Vector3(0.0, center_h, 0.0)
 		root.add_child(rumah_big)
+	elif center_style == "saung":
+		var saung := _build_saung_3d(Color(0.86, 0.70, 0.34), Color(0.62, 0.43, 0.18), 1.08)
+		saung.name = "CenterSaung"
+		saung.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(saung)
 	elif center_style == "lollipop":
 		crown_node = _build_lollipop_3d(trim_col, crown_col, 1.12)
 		crown_node.name = "CenterLollipop"
@@ -1921,6 +2043,9 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				var tbl := _build_cafe_table(steam_puffs, ltc.lightened(0.55))
 				tbl.position = Vector3(float(ld["tx"]), 0.0, float(tz))
 				root.add_child(tbl)
+
+	if yard_deco == "padi":
+		_build_sawah_terraces(root)
 
 	# 8. Props 3D Modular dari JSON (hanya dasar island & ring agar bersih saat orbit 360°)
 	var props_arr: Array = board_def.get("props", []) as Array

@@ -11,7 +11,7 @@ const Loc = preload("res://scripts/Loc.gd")
 # Status kunci/buka per map dapat diatur secara live dari Admin Panel (paket config `board_<id>` atau `ludo` `<id>` di server DLC).
 const BUILTIN_UNLOCK_RULES: Dictionary = {}
 
-const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "candi_nusantara", "royal_gold", "neon_nexus"]
+const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "sawah_padi", "candi_nusantara", "royal_gold", "neon_nexus"]
 const DEFAULT_BOARD_ID: String = "candy_lollipop"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"

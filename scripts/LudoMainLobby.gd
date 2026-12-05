@@ -757,7 +757,7 @@ class DynamicBgAtmosphere extends Control:
 
 	func set_board_theme(bid: String) -> void:
 		var s: String = bid.strip_edges().to_lower()
-		if s in ["candi_nusantara", "rumah_adat", "pulau_senja"]:
+		if s in ["candi_nusantara", "rumah_adat", "pulau_senja", "sawah_padi"]:
 			_style = "firefly"
 		elif s in ["candy_lollipop"]:
 			_style = "bubbles"
@@ -944,6 +944,8 @@ func _board_category(bid: String, li: Dictionary) -> String:
 			return "KLASIK · PAPAN 3D"
 		"candi_nusantara":
 			return "CANDI · PAPAN 3D"
+		"sawah_padi":
+			return "SAWAH · PAPAN 3D"
 		"rumah_adat":
 			return "NUSANTARA · PAPAN 3D"
 		"candy_lollipop":
@@ -962,6 +964,8 @@ func _board_accent(bid: String) -> Color:
 			return Color(0.18, 0.88, 1.0)
 		"candi_nusantara":
 			return Color(0.22, 0.88, 0.56)
+		"sawah_padi":
+			return Color(0.72, 0.84, 0.24)
 		"rumah_adat":
 			return Color(0.92, 0.34, 0.26)
 		"candy_lollipop":
