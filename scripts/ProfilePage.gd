@@ -12,6 +12,7 @@ const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
+const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 
 const NEON: Color = Color(0.16, 0.88, 1.0)
 const AQUA: Color = Color(0.14, 0.98, 0.92)
@@ -61,6 +62,14 @@ var _right_section: String = "avatar" # "avatar" | "pawn"
 var _sec_btns: Dictionary = {}
 var _avatar_section_box: VBoxContainer = null
 var _pawn_section_box: VBoxContainer = null
+var _dice_section_box: VBoxContainer = null
+var _dice_grid: GridContainer = null
+var _flag_grid: GridContainer = null
+var _dice_btns: Dictionary = {}
+var _flag_btns: Dictionary = {}
+var _sel_dice: String = LudoCatalog.DEFAULT_DICE_ID
+var _sel_flag: String = LudoCatalog.DEFAULT_FLAG_ID
+var _cos_status_lbl: Label = null
 var _pawn_grid: GridContainer = null
 var _pawn_tiles: Dictionary = {}
 var _pawn_preview_cam: Camera3D = null
@@ -1821,7 +1830,7 @@ func _build_ui() -> void:
 	var sec_row := HBoxContainer.new()
 	sec_row.add_theme_constant_override("separation", 8)
 	rv.add_child(sec_row)
-	for s_spec in [["avatar", "FOTO AVATAR", NEON], ["pawn", "KARAKTER PION 3D", GOLD]]:
+	for s_spec in [["avatar", "FOTO AVATAR", NEON], ["pawn", "PION 3D", GOLD], ["dice", "DADU & BENDERA", VIOLET]]:
 		var sid: String = String(s_spec[0])
 		var sb := HexTabBtn.new(String(s_spec[1]), s_spec[2] as Color)
 		sb.custom_minimum_size = Vector2(0, 50)
@@ -1918,6 +1927,58 @@ func _build_ui() -> void:
 	_avatar_grid.add_theme_constant_override("h_separation", 8)
 	_avatar_grid.add_theme_constant_override("v_separation", 8)
 	_avatar_section_box.add_child(_avatar_grid)
+
+	# --- BAGIAN C: KOLEKSI DADU 3D & BENDERA MARKAS (DEFAULT LOADOUT) ---
+	_dice_section_box = VBoxContainer.new()
+	_dice_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dice_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_dice_section_box.add_theme_constant_override("separation", 8)
+	_dice_section_box.visible = false
+	rv.add_child(_dice_section_box)
+
+	_cos_status_lbl = UiTheme.label("Pilih Dadu 3D & Bendera Markas default untuk setiap pertandingan.", 12, Color(0.76, 0.92, 1.0), 2)
+	_cos_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_cos_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dice_section_box.add_child(_cos_status_lbl)
+
+	var cos_scroll := ScrollContainer.new()
+	cos_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cos_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cos_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cos_scroll.scroll_deadzone = 12
+	cos_scroll.follow_focus = false
+	cos_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	_dice_section_box.add_child(cos_scroll)
+
+	var cos_v := VBoxContainer.new()
+	cos_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cos_v.add_theme_constant_override("separation", 10)
+	cos_v.mouse_filter = Control.MOUSE_FILTER_PASS
+	cos_scroll.add_child(cos_v)
+
+	var dlbl := UiTheme.label("🎲 KOLEKSI SKIN DADU 3D", 13, Color(0.86, 0.68, 1.0), 3)
+	dlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cos_v.add_child(dlbl)
+
+	_dice_grid = GridContainer.new()
+	_dice_grid.columns = 2
+	_dice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dice_grid.add_theme_constant_override("h_separation", 8)
+	_dice_grid.add_theme_constant_override("v_separation", 8)
+	_dice_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	cos_v.add_child(_dice_grid)
+
+	var flbl := UiTheme.label("🚩 KOLEKSI BENDERA MARKAS", 13, Color(1.0, 0.68, 0.44), 3)
+	flbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cos_v.add_child(flbl)
+
+	_flag_grid = GridContainer.new()
+	_flag_grid.columns = 2
+	_flag_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_flag_grid.add_theme_constant_override("h_separation", 8)
+	_flag_grid.add_theme_constant_override("v_separation", 8)
+	_flag_grid.mouse_filter = Control.MOUSE_FILTER_PASS
+	cos_v.add_child(_flag_grid)
 
 	# --- BAGIAN B: PILIH KARAKTER PION 3D (.GLB) + LIVE PREVIEW 3D ---
 	_pawn_section_box = VBoxContainer.new()
@@ -2299,17 +2360,136 @@ func _refresh_colors() -> void:
 
 
 func _set_right_section(sec: String) -> void:
-	_right_section = "pawn" if sec == "pawn" else "avatar"
+	_right_section = sec if sec in ["avatar", "pawn", "dice"] else "avatar"
 	if _avatar_section_box != null:
 		_avatar_section_box.visible = (_right_section == "avatar")
 	if _pawn_section_box != null:
 		_pawn_section_box.visible = (_right_section == "pawn")
+	if _dice_section_box != null:
+		_dice_section_box.visible = (_right_section == "dice")
 	for k in _sec_btns.keys():
 		var b: HexTabBtn = _sec_btns[k]
 		if b != null:
 			b.set_active(String(k) == _right_section)
 	if _right_section == "pawn":
 		_refresh_pawn_preview(false)
+	elif _right_section == "dice":
+		_rebuild_dice_flag_grids()
+
+func _style_cosmetic_btn(b: Button, active: bool, accent: Color) -> void:
+	var bg: Color = accent.darkened(0.45) if active else Color(0.06, 0.11, 0.24, 0.92)
+	var rim: Color = accent.lightened(0.32) if active else Color(accent.r, accent.g, accent.b, 0.36)
+	var sb := LobbyKit.neon_box(bg, 12, rim, 2 if active else 1, 0.26 if active else 0.08, 8)
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_color_override("font_color", Color(1, 1, 1) if active else Color(0.84, 0.91, 1.0))
+
+func _rebuild_dice_flag_grids() -> void:
+	_sel_dice = PlayerProfile.dice_id()
+	_sel_flag = PlayerProfile.flag_id()
+	if _dice_grid != null:
+		for ch in _dice_grid.get_children():
+			ch.queue_free()
+		_dice_btns.clear()
+		for did_v in LudoCatalog.list_dice_ids():
+			var did: String = String(did_v)
+			var li: Dictionary = LudoCatalog.get_dice_lock_info(did)
+			var unlocked: bool = bool(li.get("unlocked", true))
+			var badge: String = String(li.get("badge", ""))
+			var ttl: String = "🎲 " + LudoCatalog.get_dice_title(did).to_upper()
+			if not unlocked and badge != "":
+				ttl = "%s (%s)" % [ttl, badge]
+			elif LudoCatalog.is_dlc_dice(did):
+				ttl = "★ " + ttl
+			var b := Button.new()
+			b.text = ttl
+			b.focus_mode = Control.FOCUS_NONE
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(0, 48)
+			b.clip_text = true
+			b.add_theme_font_size_override("font_size", 12)
+			var dtex: Texture2D = LudoCatalog.get_dice_thumb_texture(did)
+			if dtex != null:
+				b.icon = dtex
+				b.expand_icon = true
+				b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.add_theme_constant_override("icon_max_width", 30)
+			_style_cosmetic_btn(b, did == _sel_dice, VIOLET)
+			var cap_id: String = did
+			var cap_li: Dictionary = li
+			b.pressed.connect(func(): _on_pick_dice(cap_id, cap_li))
+			_dice_grid.add_child(b)
+			_dice_btns[did] = b
+
+	if _flag_grid != null:
+		for ch in _flag_grid.get_children():
+			ch.queue_free()
+		_flag_btns.clear()
+		for fid_v in LudoCatalog.list_flag_ids():
+			var fid: String = String(fid_v)
+			var li: Dictionary = LudoCatalog.get_flag_lock_info(fid)
+			var unlocked: bool = bool(li.get("unlocked", true))
+			var badge: String = String(li.get("badge", ""))
+			var ttl: String = "🚩 " + LudoCatalog.get_flag_title(fid).to_upper()
+			if not unlocked and badge != "":
+				ttl = "%s (%s)" % [ttl, badge]
+			elif LudoCatalog.is_dlc_flag(fid):
+				ttl = "★ " + ttl
+			var b := Button.new()
+			b.text = ttl
+			b.focus_mode = Control.FOCUS_NONE
+			b.mouse_filter = Control.MOUSE_FILTER_PASS
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(0, 48)
+			b.clip_text = true
+			b.add_theme_font_size_override("font_size", 12)
+			_style_cosmetic_btn(b, fid == _sel_flag, COPPER)
+			var cap_fid: String = fid
+			var cap_fli: Dictionary = li
+			b.pressed.connect(func(): _on_pick_flag(cap_fid, cap_fli))
+			_flag_grid.add_child(b)
+			_flag_btns[fid] = b
+
+func _on_pick_dice(did: String, li: Dictionary) -> void:
+	if not bool(li.get("unlocked", true)):
+		if bool(li.get("can_buy", false)):
+			var rc: Node = get_node_or_null("/root/RankingClient")
+			if rc != null and rc.has_method("purchase_item"):
+				rc.call("purchase_item", String(li.get("buy_id", "dlc_" + did)))
+				if _cos_status_lbl != null:
+					_cos_status_lbl.text = "Membeli skin dadu %s..." % LudoCatalog.get_dice_title(did)
+				return
+		if _cos_status_lbl != null:
+			_cos_status_lbl.text = String(li.get("hint", "Dadu masih terkunci."))
+		return
+	_sel_dice = did
+	PlayerProfile.set_dice_id(did)
+	for k in _dice_btns.keys():
+		_style_cosmetic_btn(_dice_btns[k] as Button, String(k) == _sel_dice, VIOLET)
+	if _cos_status_lbl != null:
+		_cos_status_lbl.text = "✓ Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
+	profile_updated.emit()
+
+func _on_pick_flag(fid: String, li: Dictionary) -> void:
+	if not bool(li.get("unlocked", true)):
+		if bool(li.get("can_buy", false)):
+			var rc: Node = get_node_or_null("/root/RankingClient")
+			if rc != null and rc.has_method("purchase_item"):
+				rc.call("purchase_item", String(li.get("buy_id", "dlc_" + fid)))
+				if _cos_status_lbl != null:
+					_cos_status_lbl.text = "Membeli bendera %s..." % LudoCatalog.get_flag_title(fid)
+				return
+		if _cos_status_lbl != null:
+			_cos_status_lbl.text = String(li.get("hint", "Bendera masih terkunci."))
+		return
+	_sel_flag = fid
+	PlayerProfile.set_flag_id(fid)
+	for k in _flag_btns.keys():
+		_style_cosmetic_btn(_flag_btns[k] as Button, String(k) == _sel_flag, COPPER)
+	if _cos_status_lbl != null:
+		_cos_status_lbl.text = "✓ Bendera default aktif: %s" % LudoCatalog.get_flag_title(fid)
+	profile_updated.emit()
 
 
 func _rebuild_pawn_grid() -> void:

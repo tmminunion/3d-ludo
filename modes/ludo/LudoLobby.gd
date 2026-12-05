@@ -34,10 +34,7 @@ var _format_btns: Dictionary = {}
 var _board_ids: Array = []
 var _pawn_list: Array = []
 var _pawn_idx_lbl: Label = null
-var _dice_grid: GridContainer = null
-var _dice_btns: Dictionary = {}
-var _flag_grid: GridContainer = null
-var _flag_btns: Dictionary = {}
+
 var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
 var _mode_btns: Dictionary = {}
 var _online_box: PanelContainer = null
@@ -47,10 +44,7 @@ var _online_room_title: Label = null
 var _online_roster_lbl: Label = null
 
 # Tab panel kanan: "match" (Pertandingan) | "cosmetic" (Dadu & Bendera)
-var _right_tab: String = "match"
-var _tab_btns: Dictionary = {}
 var _tab_match_box: VBoxContainer = null
-var _tab_cosmetic_box: ScrollContainer = null
 
 # Sub-menu controls
 var _sub_back_btn: Button = null
@@ -135,9 +129,8 @@ func _ready() -> void:
 	_connect_dlc()
 	_rebuild_board_list()
 	_rebuild_pawn_buttons()
-	_rebuild_dice_buttons()
-	_rebuild_flag_buttons()
-	_set_right_tab("match")
+	_dice_id = PlayerProfile.dice_id()
+	_flag_id = PlayerProfile.flag_id()
 	_refresh_option_buttons()
 	sync_state(_state)
 
@@ -163,8 +156,8 @@ func _connect_dlc() -> void:
 func _on_dlc_updated() -> void:
 	_rebuild_board_list()
 	_rebuild_pawn_buttons()
-	_rebuild_dice_buttons()
-	_rebuild_flag_buttons()
+	_dice_id = PlayerProfile.dice_id()
+	_flag_id = PlayerProfile.flag_id()
 	_refresh_3d_preview(true)
 	_refresh_option_buttons()
 
@@ -340,25 +333,6 @@ func _build_sub_menu_view() -> Control:
 	_sub_back_btn.pressed.connect(func(): change_map_requested.emit())
 	map_bar.add_child(_sub_back_btn)
 
-	# 2. Navigasi 2 Tab agar panel kanan lega & tidak padat
-	var tab_wrap := PanelContainer.new()
-	tab_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_wrap.add_theme_stylebox_override("panel", LobbyKit.box(Color(0.04, 0.09, 0.20), 16, Color(0.20, 0.65, 0.90, 0.55), 2, 4, 4))
-	rcol.add_child(tab_wrap)
-
-	var tab_row := HBoxContainer.new()
-	tab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_row.add_theme_constant_override("separation", 6)
-	tab_wrap.add_child(tab_row)
-
-	for tspec in [["match", "⚙ PERTANDINGAN"], ["cosmetic", "🎲 DADU & BENDERA"]]:
-		var tid: String = String(tspec[0])
-		var tb := _seg_btn(String(tspec[1]))
-		tb.custom_minimum_size = Vector2(0, 38)
-		tb.pressed.connect(func(): _set_right_tab(tid))
-		tab_row.add_child(tb)
-		_tab_btns[tid] = tb
-
 	# 3A. Tab PERTANDINGAN (lega, 4 baris rapi tanpa scrollbar)
 	_tab_match_box = VBoxContainer.new()
 	_tab_match_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -402,48 +376,6 @@ func _build_sub_menu_view() -> Control:
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
 	_tab_match_box.add_child(_online_box)
-
-	# 3B. Tab DADU & BENDERA (grid 2 kolom bersih — tidak ada teks terpotong atau scrollbar tumpang tindih)
-	_tab_cosmetic_box = ScrollContainer.new()
-	_tab_cosmetic_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_cosmetic_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tab_cosmetic_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_tab_cosmetic_box.visible = false
-	rcol.add_child(_tab_cosmetic_box)
-
-	var cos_mc := MarginContainer.new()
-	cos_mc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cos_mc.add_theme_constant_override("margin_right", 8)
-	cos_mc.add_theme_constant_override("margin_top", 2)
-	cos_mc.add_theme_constant_override("margin_bottom", 6)
-	_tab_cosmetic_box.add_child(cos_mc)
-
-	var cos_v := VBoxContainer.new()
-	cos_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cos_v.add_theme_constant_override("separation", 12)
-	cos_mc.add_child(cos_v)
-
-	var dlbl := UiTheme.label("SKIN DADU 3D", 13, Color(0.84, 0.66, 1.0), 3)
-	dlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	cos_v.add_child(dlbl)
-
-	_dice_grid = GridContainer.new()
-	_dice_grid.columns = 2
-	_dice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dice_grid.add_theme_constant_override("h_separation", 8)
-	_dice_grid.add_theme_constant_override("v_separation", 8)
-	cos_v.add_child(_dice_grid)
-
-	var flbl := UiTheme.label("BENDERA MARKAS", 13, Color(1.0, 0.64, 0.42), 3)
-	flbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	cos_v.add_child(flbl)
-
-	_flag_grid = GridContainer.new()
-	_flag_grid.columns = 2
-	_flag_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_flag_grid.add_theme_constant_override("h_separation", 8)
-	_flag_grid.add_theme_constant_override("v_separation", 8)
-	cos_v.add_child(_flag_grid)
 
 	# 4. Ringkasan singkat + tombol START di bawah
 	_summary_lbl = UiTheme.label("4P · 4 Pion · Buddy Klasik · Candy Lollipop", 12, Color(0.76, 0.94, 1.0), 3)
@@ -552,16 +484,6 @@ func _seg_btn(txt: String) -> Button:
 	b.add_theme_font_size_override("font_size", 14)
 	return b
 
-func _set_right_tab(tab_id: String) -> void:
-	_right_tab = "cosmetic" if tab_id == "cosmetic" else "match"
-	if _tab_match_box != null:
-		_tab_match_box.visible = (_right_tab == "match")
-	if _tab_cosmetic_box != null:
-		_tab_cosmetic_box.visible = (_right_tab == "cosmetic")
-	for k in _tab_btns.keys():
-		var col: Color = ACCENT if String(k) == "match" else GOLD
-		_style_opt(_tab_btns[k] as Button, String(k) == _right_tab, col)
-
 # ---------------------------------------------------------------- DAFTAR PAPAN / PION GLB / DADU / BENDERA
 func _rebuild_board_list() -> void:
 	_board_ids = LudoCatalog.list_board_ids()
@@ -577,85 +499,6 @@ func _rebuild_pawn_buttons() -> void:
 			break
 	if not found_cur and not _pawn_list.is_empty():
 		_pawn_id = String((_pawn_list[0] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
-
-func _rebuild_dice_buttons() -> void:
-	if _dice_grid == null:
-		return
-	for ch in _dice_grid.get_children():
-		ch.queue_free()
-	_dice_btns.clear()
-
-	var ids: Array = LudoCatalog.list_dice_ids()
-	if not ids.has(_dice_id) and not ids.is_empty():
-		_dice_id = String(ids[0])
-
-	for did_v in ids:
-		var did: String = String(did_v)
-		var li: Dictionary = LudoCatalog.get_dice_lock_info(did)
-		var unlocked: bool = bool(li.get("unlocked", true))
-		var badge: String = String(li.get("badge", ""))
-		var ttl: String = "🎲 " + LudoCatalog.get_dice_title(did).to_upper()
-		if not unlocked and badge != "":
-			ttl = "%s (%s)" % [ttl, badge]
-		elif LudoCatalog.is_dlc_dice(did):
-			ttl = "★ " + ttl
-		var b := _seg_btn(ttl)
-		b.custom_minimum_size = Vector2(0, 42)
-		b.add_theme_font_size_override("font_size", 12)
-		b.clip_text = true
-		var cap_id: String = did
-		b.pressed.connect(func():
-			_dice_id = cap_id
-			_refresh_option_buttons()
-		)
-		_dice_grid.add_child(b)
-		_dice_btns[did] = b
-
-func _rebuild_flag_buttons() -> void:
-	if _flag_grid == null:
-		return
-	for ch in _flag_grid.get_children():
-		ch.queue_free()
-	_flag_btns.clear()
-
-	var ids: Array = LudoCatalog.list_flag_ids()
-	if not ids.has(_flag_id) and not ids.is_empty():
-		_flag_id = String(ids[0])
-
-	for fid_v in ids:
-		var fid: String = String(fid_v)
-		var li: Dictionary = LudoCatalog.get_flag_lock_info(fid)
-		var unlocked: bool = bool(li.get("unlocked", true))
-		var badge: String = String(li.get("badge", ""))
-		var ttl: String = "🚩 " + LudoCatalog.get_flag_title(fid).to_upper()
-		if not unlocked and badge != "":
-			ttl = "%s (%s)" % [ttl, badge]
-		elif LudoCatalog.is_dlc_flag(fid):
-			ttl = "★ " + ttl
-		var b := _seg_btn(ttl)
-		b.custom_minimum_size = Vector2(0, 42)
-		b.add_theme_font_size_override("font_size", 12)
-		b.clip_text = true
-		var cap_id: String = fid
-		b.pressed.connect(func():
-			_flag_id = cap_id
-			_refresh_option_buttons()
-		)
-		_flag_grid.add_child(b)
-		_flag_btns[fid] = b
-
-# ---------------------------------------------------------------- AKSI KARAKTER GLB & WARNA
-func _pick_pawn_step(dir: int) -> void:
-	if _pawn_list.is_empty():
-		return
-	var cur_idx: int = 0
-	for i in range(_pawn_list.size()):
-		if String((_pawn_list[i] as Dictionary).get("id", "")) == _pawn_id:
-			cur_idx = i
-			break
-	var next_idx: int = (cur_idx + dir + _pawn_list.size()) % _pawn_list.size()
-	var next_id: String = String((_pawn_list[next_idx] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
-	_pick_pawn(next_id)
 
 func _pick_pawn(pid: String) -> void:
 	var info: Dictionary = PawnCatalog.find_pawn(pid)
@@ -863,10 +706,8 @@ func _refresh_option_buttons() -> void:
 		_style_opt(_count_btns[k] as Button, int(k) == _player_count, Color(0.12, 0.56, 0.88))
 	for k in _format_btns.keys():
 		_style_opt(_format_btns[k] as Button, int(k) == _pawns_per_player, Color(0.14, 0.68, 0.42))
-	for k in _dice_btns.keys():
-		_style_opt(_dice_btns[k] as Button, String(k) == _dice_id, Color(0.56, 0.24, 0.84))
-	for k in _flag_btns.keys():
-		_style_opt(_flag_btns[k] as Button, String(k) == _flag_id, Color(0.86, 0.34, 0.16))
+	_dice_id = PlayerProfile.dice_id()
+	_flag_id = PlayerProfile.flag_id()
 
 	if _pawn_idx_lbl != null:
 		var p_idx: int = 0

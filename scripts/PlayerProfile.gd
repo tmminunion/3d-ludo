@@ -12,6 +12,7 @@ const DEFAULT_AVATAR: String = "av_01"
 const DEFAULT_FRAME: String = "cyan"
 const DEFAULT_PAWN: String = "classic_buddy"
 const DEFAULT_DICE: String = "classic"
+const DEFAULT_FLAG: String = "classic"
 const MAX_NAME: int = 14
 
 const LOCAL_PREFIXES: Array = [
@@ -243,6 +244,18 @@ static func set_dice_id(did: String) -> void:
 		clean = DEFAULT_DICE
 	var c := _cfg()
 	c.set_value("profile", "dice_id", clean)
+	c.save(PATH)
+
+static func flag_id() -> String:
+	var v: String = String(_cfg().get_value("profile", "flag_id", DEFAULT_FLAG)).strip_edges().to_lower()
+	return v if v != "" else DEFAULT_FLAG
+
+static func set_flag_id(fid: String) -> void:
+	var clean: String = fid.strip_edges().to_lower()
+	if clean == "":
+		clean = DEFAULT_FLAG
+	var c := _cfg()
+	c.set_value("profile", "flag_id", clean)
 	c.save(PATH)
 
 const DAILY_REWARDS: Array = [50, 75, 100, 125, 150, 200, 350]
