@@ -41,10 +41,8 @@ var _dice_grid: GridContainer = null
 var _dice_btns: Dictionary = {}
 var _flag_grid: GridContainer = null
 var _flag_btns: Dictionary = {}
-var _diff_btns: Dictionary = {}
 var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
 var _mode_btns: Dictionary = {}
-var _ai_row: Control = null
 var _online_box: PanelContainer = null
 var _online_idle_box: VBoxContainer = null
 var _online_room_box: VBoxContainer = null
@@ -470,20 +468,6 @@ func _build_sub_menu_view() -> Control:
 		)
 		(fmt[1] as HBoxContainer).add_child(b)
 		_format_btns[n_pw] = b
-
-	var dfr := _seg_row("AI LEVEL", UiTheme.COL_GOLD)
-	_ai_row = dfr[0] as Control
-	_tab_match_box.add_child(_ai_row)
-	for entry in [["easy", "EASY"], ["normal", "NORMAL"], ["hard", "HARD"]]:
-		var did: String = String(entry[0])
-		var b := _seg_btn(String(entry[1]))
-		b.pressed.connect(func():
-			_state["diff"] = did
-			state_changed.emit(_state.duplicate())
-			_refresh_option_buttons()
-		)
-		(dfr[1] as HBoxContainer).add_child(b)
-		_diff_btns[did] = b
 
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
@@ -988,8 +972,6 @@ func _refresh_option_buttons() -> void:
 		_style_opt(_mode_btns[k] as Button, String(k) == _play_mode, m_col)
 	if _count_btns.has(4):
 		(_count_btns[4] as Button).text = "4P · ONLINE" if _play_mode == "online" else "4P · vs 3 AI"
-	if _ai_row != null:
-		_ai_row.visible = (_play_mode == "offline")
 	if _online_box != null:
 		_online_box.visible = (_play_mode == "online")
 	_refresh_online_inline_panel()
@@ -1004,9 +986,6 @@ func _refresh_option_buttons() -> void:
 		_style_opt(_dice_btns[k] as Button, String(k) == _dice_id, Color(0.56, 0.24, 0.84))
 	for k in _flag_btns.keys():
 		_style_opt(_flag_btns[k] as Button, String(k) == _flag_id, Color(0.86, 0.34, 0.16))
-	var d_cur: String = String(_state.get("diff", "normal"))
-	for k in _diff_btns.keys():
-		_style_opt(_diff_btns[k] as Button, String(k) == d_cur, UiTheme.COL_GOLD)
 
 	if _pawn_idx_lbl != null:
 		var p_idx: int = 0

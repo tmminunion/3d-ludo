@@ -30,6 +30,7 @@ var _dice_id: String = "classic"
 var _flag_id: String = "classic"
 var _board_def: Dictionary = {}
 var _difficulty: String = "normal"
+var _ai_team_diff: Dictionary = {}   # team_idx -> "normal" | "hard" (selalu 1 Hard acak + sisanya Normal; takeover = Hard)
 var _player_count: int = 4
 var _pawns_per_player: int = 4
 var _human_team: int = 0
@@ -573,7 +574,7 @@ class LudoHudIcon extends Control:
 func start_mode(cfg: Dictionary) -> void:
 	_sfx_owner = cfg.get("sfx_owner", null) as Node
 	var opts: Dictionary = (cfg["options"] as Dictionary) if (cfg.has("options") and cfg["options"] is Dictionary) else cfg
-	_difficulty = String(cfg.get("difficulty", "normal"))
+	_difficulty = "normal"
 	_player_count = clampi(int(opts.get("player_count", 4)), 2, 4)
 	_pawns_per_player = clampi(int(opts.get("pawns_per_player", 4)), 2, 4)
 	_board_id = String(opts.get("board_id", String(opts.get("board_theme", LudoCatalog.DEFAULT_BOARD_ID))))
@@ -824,6 +825,7 @@ func _setup_players_and_pawns() -> void:
 	_players.clear()
 	_pawns.clear()
 	_match_ai_teams.clear()
+	_ai_team_diff.clear()
 	var rc_ai: Node = get_node_or_null("/root/RankingClient")
 	var online_mabar: bool = _is_online_mabar()
 	var ai_slots: Array = []
@@ -831,6 +833,12 @@ func _setup_players_and_pawns() -> void:
 		var slot_is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else (int(ti) != _human_team)
 		if slot_is_ai:
 			ai_slots.append(ti)
+	if not ai_slots.is_empty():
+		# Selalu ada tepat 1 bot Hard (acak) dan sisanya Normal:
+		# 3 bot -> 2 Normal + 1 Hard; 2 bot -> 1 Normal + 1 Hard; 1 bot -> 1 Hard
+		var hard_slot: int = int(ai_slots[randi_range(0, ai_slots.size() - 1)])
+		for ti in ai_slots:
+			_ai_team_diff[int(ti)] = "hard" if int(ti) == hard_slot else "normal"
 	if rc_ai != null and rc_ai.has_method("pick_match_ai_opponents") and not ai_slots.is_empty():
 		var opps: Array = rc_ai.call("pick_match_ai_opponents", ai_slots.size()) as Array
 		for i in range(mini(ai_slots.size(), opps.size())):
@@ -1688,6 +1696,7 @@ func _can_pawn_capture(team_idx: int, pawn_idx: int, roll: int) -> bool:
 	return int(_enemy_capture_info(team_idx, g_idx)["count"]) > 0
 
 func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
+	var team_diff: String = String(_ai_team_diff.get(team_idx, _difficulty))
 	var best_pi: int = int(cands[0])
 	var best_score: float = -9999.0
 	var plist: Array = _pawns[team_idx]
@@ -1709,7 +1718,7 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 			var cap_info: Dictionary = _enemy_capture_info(team_idx, g_idx)
 			var cap_n: int = int(cap_info["count"])
 			if cap_n > 0:
-				var cap_base: float = 140.0 if _difficulty == "easy" else 320.0
+				var cap_base: float = 140.0 if team_diff == "easy" else 320.0
 				score += cap_base * float(cap_n) + float(int(cap_info["max_steps"])) * 1.8
 
 		# 2. Masuk Mahkota Emas Tengah (finish + bonus lempar)
@@ -1726,10 +1735,10 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 				score += 40.0
 			else:
 				var dst_threats: int = _threat_count_behind(team_idx, dst_g)
-				var danger_pen: float = 10.0 if _difficulty == "easy" else (28.0 if _difficulty == "normal" else 42.0)
+				var danger_pen: float = 10.0 if team_diff == "easy" else (28.0 if team_diff == "normal" else 42.0)
 				score -= float(dst_threats) * danger_pen
 			# Proaktif memburu lawan 1..6 petak di depan
-			if _difficulty != "easy":
+			if team_diff != "easy":
 				score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 16.0
 
 		# 5. Kabur dari ancaman saat ini (jika pion sedang diincar dari belakang)
@@ -1737,7 +1746,7 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 			var cur_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + st) % 52
 			var cur_threats: int = _threat_count_behind(team_idx, cur_g)
 			if cur_threats > 0:
-				var escape_bonus: float = 20.0 if _difficulty == "easy" else (48.0 if _difficulty == "normal" else 64.0)
+				var escape_bonus: float = 20.0 if team_diff == "easy" else (48.0 if team_diff == "normal" else 64.0)
 				score += float(cur_threats) * escape_bonus + float(st) * 0.45
 			# Jangan tinggalkan petak Bintang kecuali untuk makan/masuk rumah/progres besar
 			if _safe_stars.has(cur_g) and nxt <= 50:
@@ -1748,9 +1757,9 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 			score += 56.0 if active_on_board == 0 else (42.0 if active_on_board == 1 else 28.0)
 
 		# Noise tingkat kesulitan (Hard = murni taktis; Normal = sedikit variasi; Easy = santai)
-		if _difficulty == "easy":
+		if team_diff == "easy":
 			score += randf_range(-24.0, 24.0)
-		elif _difficulty == "normal":
+		elif team_diff == "normal":
 			score += randf_range(-5.0, 5.0)
 
 		if score > best_score:
@@ -2647,6 +2656,7 @@ func _apply_team_ai_takeover(team_idx: int, schedule_if_active: bool) -> void:
 		_sync.mark_team_quit(team_idx)
 	var pd: Dictionary = _players[team_idx] as Dictionary
 	pd["is_ai"] = true
+	_ai_team_diff[team_idx] = "hard"
 	var nm: String = String(pd.get("name", "Pemain"))
 	if not nm.ends_with(" (AI)"):
 		pd["name"] = nm + " (AI)"
