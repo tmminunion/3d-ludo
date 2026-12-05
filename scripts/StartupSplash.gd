@@ -1,16 +1,21 @@
 extends Control
-# StartupSplash.gd — Layar loading startup ber-branding 3D Ludo (animasi logo + progress bar sinkronisasi profil & DLC).
+# StartupSplash.gd — Layar loading startup ber-branding 3D Ludo.
+# Memuat seluruh data awal secara paralel saat startup (DLC, Profil, Leaderboard/Rank, Misi/Battle Pass, Shop/VP, & AI Matchmaking)
+# sehingga ketika pemain masuk lobi dan membuka Rank / Misi / Shop, seluruh data sudah tersedia seketika.
 
 signal finished
 
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+
 const MIN_SHOW_SEC: float = 1.4
-const MAX_WAIT_SEC: float = 3.2
+const MAX_WAIT_SEC: float = 6.0
 
 var _t: float = 0.0
 var _progress: float = 0.0
-var _target_progress: float = 0.25
+var _target_progress: float = 0.20
 var _dlc_done: bool = false
 var _profile_done: bool = false
+var _ranking_done: bool = false
 var _exiting: bool = false
 
 var _logo: TextureRect = null
@@ -126,20 +131,29 @@ func _load_brand_logo() -> Texture2D:
 	return null
 
 func _hook_startup_signals() -> void:
+	# 1. Sinkronisasi DLC & papan 3D
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_signal("manifest_loaded"):
 		dlc.connect("manifest_loaded", Callable(self, "_on_dlc_ready"), CONNECT_ONE_SHOT)
-		# Mulai sinkron manifest + unduh paket required (sebelumnya tidak pernah dipanggil saat startup)
 		if dlc.has_method("begin_startup_sync"):
 			dlc.call("begin_startup_sync")
 	else:
 		_dlc_done = true
 
+	# 2. Sinkronisasi Profil, Leaderboard/Rank, Misi/Battle Pass, Shop/VP & Matchmaking AI
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	if rc != null and rc.has_signal("profile_bootstrapped"):
-		rc.connect("profile_bootstrapped", Callable(self, "_on_profile_ready"), CONNECT_ONE_SHOT)
+	if rc != null:
+		if PlayerProfile.needs_server_bootstrap() and rc.has_signal("profile_bootstrapped"):
+			rc.connect("profile_bootstrapped", Callable(self, "_on_profile_ready"), CONNECT_ONE_SHOT)
+		else:
+			_profile_done = true
+		if rc.has_method("begin_startup_sync"):
+			rc.call("begin_startup_sync")
+		else:
+			_ranking_done = true
 	else:
 		_profile_done = true
+		_ranking_done = true
 
 func _on_dlc_ready(_pkgs: Array) -> void:
 	_dlc_done = true
@@ -157,32 +171,45 @@ func _process(delta: float) -> void:
 	if _exiting:
 		return
 
-	# Target progres bertahap + percepat begitu sinyal siap atau melewati batas waktu
-	var base_target: float = clampf(_t / MAX_WAIT_SEC, 0.0, 0.88)
-	var bonus: float = (0.28 if _dlc_done else 0.0) + (0.28 if _profile_done else 0.0)
-	_target_progress = clampf(maxf(base_target, 0.25 + bonus), 0.0, 1.0)
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	var rank_ratio: float = 1.0
+	if rc != null and rc.has_method("is_startup_sync_done"):
+		_ranking_done = bool(rc.call("is_startup_sync_done"))
+		if rc.has_method("get_startup_sync_counts"):
+			var cnt: Vector2i = rc.call("get_startup_sync_counts")
+			rank_ratio = clampf(float(cnt.x) / float(maxi(1, cnt.y)), 0.0, 1.0)
+	else:
+		_ranking_done = true
 
-	var ready_to_finish: bool = (_t >= MIN_SHOW_SEC and _dlc_done and _profile_done) or (_t >= MAX_WAIT_SEC)
+	# Progres gabungan: 15% boot + 25% DLC + 10% profil + 50% ranking/misi/shop
+	var base_target: float = clampf(_t / MAX_WAIT_SEC, 0.0, 0.88)
+	var real_progress: float = 0.15 + (0.25 if _dlc_done else 0.0) + (0.10 if _profile_done else 0.0) + (0.50 * rank_ratio)
+	_target_progress = clampf(maxf(base_target, real_progress), 0.0, 1.0)
+
+	var all_synced: bool = _dlc_done and _profile_done and _ranking_done
+	var ready_to_finish: bool = (_t >= MIN_SHOW_SEC and all_synced) or (_t >= MAX_WAIT_SEC)
 	if ready_to_finish:
 		_target_progress = 1.0
 
-	_progress = move_toward(_progress, _target_progress, delta * (1.8 if ready_to_finish else 0.75))
-	_update_bar_ui()
+	_progress = move_toward(_progress, _target_progress, delta * (2.0 if ready_to_finish else 0.85))
+	_update_bar_ui(rc, all_synced)
 
 	if ready_to_finish and _progress >= 0.995:
 		_finish_splash()
 
-func _update_bar_ui() -> void:
+func _update_bar_ui(rc: Node, all_synced: bool) -> void:
 	var max_w: float = maxf(0.0, _bar_track.size.x - 6.0)
 	_bar_fill.size.x = max_w * _progress
 	# Warna bergeser halus dari cyan ke emas saat mendekati 100%
 	_bar_fill.color = Color(0.18, 0.88, 1.0).lerp(Color(1.0, 0.82, 0.20), _progress * 0.65)
 	var pct: int = clampi(int(round(_progress * 100.0)), 0, 100)
 	_pct_lbl.text = "%d%%" % pct
-	if pct < 35:
-		_status_lbl.text = "Memuat aset & arena 3D..."
-	elif pct < 75:
-		_status_lbl.text = "Menyinkronkan profil & papan DLC..."
+	if pct >= 100 and all_synced:
+		_status_lbl.text = "Semua data siap · Membuka lobi..."
+	elif not _dlc_done:
+		_status_lbl.text = "Memuat papan DLC & aset 3D..."
+	elif rc != null and rc.has_method("get_startup_sync_status_text"):
+		_status_lbl.text = String(rc.call("get_startup_sync_status_text"))
 	elif pct < 100:
 		_status_lbl.text = "Menyiapkan lobi 3D Ludo..."
 	else:
