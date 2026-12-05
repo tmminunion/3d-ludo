@@ -57,6 +57,7 @@ var _rp_lbl: Label = null
 var _lobby_mission_btn: Control = null
 var _daily_btn: CyberNavBtn = null
 var _daily_modal: Control = null
+var _rules_modal: Control = null
 var _settings_layer: Control = null
 var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
@@ -1458,7 +1459,7 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.add_child(sub_l)
 
-	# Badge aturan papan: status Dadu 6 (OFF / 2x / 3x) + Makan / Blokade agar pemain langsung paham rule tiap map
+	# Badge aturan papan (100% ikon + angka, bebas bahasa global) + tombol ⓘ legenda aturan
 	var brules: Dictionary = bd.get("rules", {}) as Dictionary
 	var bonus_six: bool = bool(brules.get("bonus_on_six", true))
 	var max_six: int = int(brules.get("max_six_chain", 3))
@@ -1467,24 +1468,24 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 
 	var rule_row := HBoxContainer.new()
 	rule_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	rule_row.add_theme_constant_override("separation", 6)
-	rule_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_theme_constant_override("separation", 5)
+	rule_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	ov.add_child(rule_row)
 
-	var six_txt: String = "🎲 6: OFF"
+	var six_txt: String = "🎲 6×0"
 	var six_bg: Color = Color(0.32, 0.08, 0.12, 0.92)
 	var six_fg: Color = Color(1.0, 0.64, 0.68)
 	if bonus_six:
 		if max_six == 2:
-			six_txt = "🎲 6: 2x"
+			six_txt = "🎲 6×2"
 			six_bg = Color(0.30, 0.19, 0.04, 0.92)
 			six_fg = Color(1.0, 0.86, 0.36)
 		elif max_six >= 3:
-			six_txt = "🎲 6: %dx" % max_six
+			six_txt = "🎲 6×%d" % max_six
 			six_bg = Color(0.05, 0.24, 0.16, 0.92)
 			six_fg = Color(0.45, 1.0, 0.72)
 		else:
-			six_txt = "🎲 6: ON"
+			six_txt = "🎲 6×∞"
 			six_bg = Color(0.05, 0.24, 0.16, 0.92)
 			six_fg = Color(0.45, 1.0, 0.72)
 	var six_pill := UiTheme.pill(six_txt, six_bg, six_fg)
@@ -1492,21 +1493,36 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	six_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_row.add_child(six_pill)
 
-	var sec_txt: String = "⚔ MAKAN +1"
-	var sec_bg: Color = Color(0.06, 0.18, 0.32, 0.92)
-	var sec_fg: Color = Color(0.60, 0.92, 1.0)
+	var cap_txt: String = "⚔ +1" if bonus_cap else "⚔ +0"
+	var cap_bg: Color = Color(0.06, 0.18, 0.32, 0.92) if bonus_cap else Color(0.28, 0.10, 0.12, 0.92)
+	var cap_fg: Color = Color(0.60, 0.92, 1.0) if bonus_cap else Color(1.0, 0.68, 0.68)
+	var cap_pill := UiTheme.pill(cap_txt, cap_bg, cap_fg)
+	cap_pill.add_theme_font_size_override("font_size", 11)
+	cap_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_child(cap_pill)
+
 	if has_blockade:
-		sec_txt = "🛡 BLOKADE"
-		sec_bg = Color(0.22, 0.10, 0.34, 0.92)
-		sec_fg = Color(0.86, 0.70, 1.0)
-	elif not bonus_cap:
-		sec_txt = "⚔ MAKAN OFF"
-		sec_bg = Color(0.28, 0.10, 0.12, 0.92)
-		sec_fg = Color(1.0, 0.68, 0.68)
-	var sec_pill := UiTheme.pill(sec_txt, sec_bg, sec_fg)
-	sec_pill.add_theme_font_size_override("font_size", 11)
-	sec_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule_row.add_child(sec_pill)
+		var blk_pill := UiTheme.pill("🛡 ×2", Color(0.22, 0.10, 0.34, 0.92), Color(0.86, 0.70, 1.0))
+		blk_pill.add_theme_font_size_override("font_size", 11)
+		blk_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rule_row.add_child(blk_pill)
+
+	var info_btn := Button.new()
+	info_btn.text = "ⓘ"
+	info_btn.focus_mode = Control.FOCUS_NONE
+	info_btn.custom_minimum_size = Vector2(26, 24)
+	info_btn.add_theme_font_size_override("font_size", 12)
+	info_btn.add_theme_color_override("font_color", Color(0.86, 0.95, 1.0))
+	var info_sb := _neon_box(Color(0.08, 0.16, 0.30, 0.94), 12, Color(0.35, 0.82, 1.0, 0.78), 1, 0.15)
+	info_sb.content_margin_left = 4
+	info_sb.content_margin_right = 4
+	info_sb.content_margin_top = 1
+	info_sb.content_margin_bottom = 1
+	for st in ["normal", "hover", "pressed"]:
+		info_btn.add_theme_stylebox_override(st, info_sb)
+	var bd_cap: Dictionary = bd
+	info_btn.pressed.connect(func(): _open_rules_modal(bd_cap))
+	rule_row.add_child(info_btn)
 
 	# Tombol HexBulletButton menyala sesuai warna signature kartu
 	var cta_txt: String = Loc.t("ludo.play", "MAIN ▶")
@@ -1809,3 +1825,134 @@ func _open_daily_reward_modal() -> void:
 			_daily_modal = null
 	)
 	btn_row.add_child(close_b)
+
+# ---------------------------------------------------------------- POPUP LEGENDA ATURAN ARENA (ⓘ)
+func _open_rules_modal(bd: Dictionary) -> void:
+	if _rules_modal != null and is_instance_valid(_rules_modal):
+		_rules_modal.queue_free()
+		_rules_modal = null
+
+	var rules: Dictionary = bd.get("rules", {}) as Dictionary
+	var bonus_six: bool = bool(rules.get("bonus_on_six", true))
+	var max_six: int = int(rules.get("max_six_chain", 3))
+	var bonus_cap: bool = bool(rules.get("bonus_on_capture", true))
+	var has_blockade: bool = bool(rules.get("blockade", false))
+	var btitle: String = String(bd.get("title", "3D LUDO")).to_upper()
+	var is_id: bool = Loc.get_lang() in ["id", "ms"]
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.02, 0.06, 0.74)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	_rules_modal = dim
+
+	var close_fn := func():
+		if _rules_modal != null and is_instance_valid(_rules_modal):
+			_rules_modal.queue_free()
+			_rules_modal = null
+
+	dim.gui_input.connect(func(ev: InputEvent):
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			close_fn.call()
+	)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(420, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", _neon_box(Color(0.04, 0.08, 0.18, 0.97), 18, Color(0.22, 0.84, 1.0, 0.85), 2, 0.35))
+	center.add_child(panel)
+
+	var mc := MarginContainer.new()
+	mc.add_theme_constant_override("margin_left", 18)
+	mc.add_theme_constant_override("margin_right", 18)
+	mc.add_theme_constant_override("margin_top", 16)
+	mc.add_theme_constant_override("margin_bottom", 16)
+	panel.add_child(mc)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	mc.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+	var ttl := UiTheme.label(("ⓘ  %s" % btitle), 17, Color(0.95, 0.98, 1.0), 4)
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(ttl)
+
+	var xbtn := Button.new()
+	xbtn.text = "✕"
+	xbtn.focus_mode = Control.FOCUS_NONE
+	xbtn.custom_minimum_size = Vector2(34, 30)
+	xbtn.add_theme_font_size_override("font_size", 14)
+	xbtn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.76))
+	var xsb := _neon_box(Color(0.24, 0.07, 0.12, 0.90), 10, Color(1.0, 0.38, 0.46, 0.75), 1, 0.12)
+	for st in ["normal", "hover", "pressed"]:
+		xbtn.add_theme_stylebox_override(st, xsb)
+	xbtn.pressed.connect(close_fn)
+	hdr.add_child(xbtn)
+
+	var six_badge: String = "🎲 6×0"
+	var six_desc: String = "Angka 6 tidak memberi lemparan tambahan." if is_id else "Rolling 6 gives no extra turn."
+	var six_bg: Color = Color(0.32, 0.08, 0.12, 0.92)
+	var six_fg: Color = Color(1.0, 0.64, 0.68)
+	if bonus_six:
+		if max_six == 2:
+			six_badge = "🎲 6×2"
+			six_desc = "Bonus lempar maks 1× (6 kedua tidak menambah giliran)." if is_id else "Bonus roll once (2nd consecutive 6 ends bonus)."
+			six_bg = Color(0.30, 0.19, 0.04, 0.92)
+			six_fg = Color(1.0, 0.86, 0.36)
+		elif max_six >= 3:
+			six_badge = "🎲 6×%d" % max_six
+			six_desc = ("Dadu 6 dapat bonus lempar (6 ke-%d berturut hangus)." % max_six) if is_id else ("Rolling 6 grants extra roll (%dth in a row forfeits turn)." % max_six)
+			six_bg = Color(0.05, 0.24, 0.16, 0.92)
+			six_fg = Color(0.45, 1.0, 0.72)
+		else:
+			six_badge = "🎲 6×∞"
+			six_desc = "Dadu 6 selalu memberi bonus lempar." if is_id else "Rolling 6 always grants an extra roll."
+			six_bg = Color(0.05, 0.24, 0.16, 0.92)
+			six_fg = Color(0.45, 1.0, 0.72)
+
+	var rows: Array = [
+		[six_badge, six_bg, six_fg, six_desc],
+		[
+			"⚔ +1" if bonus_cap else "⚔ +0",
+			Color(0.06, 0.18, 0.32, 0.92) if bonus_cap else Color(0.28, 0.10, 0.12, 0.92),
+			Color(0.60, 0.92, 1.0) if bonus_cap else Color(1.0, 0.68, 0.68),
+			("Makan pion lawan memberi bonus lempar dadu (+1)." if bonus_cap else "Pion lawan tetap bisa dimakan, tanpa bonus lempar.") if is_id else ("Capturing an opponent pawn grants +1 bonus roll." if bonus_cap else "Opponents can still be captured, with no bonus roll."),
+		],
+		[
+			"🛡 ×2",
+			Color(0.22, 0.10, 0.34, 0.92) if has_blockade else Color(0.10, 0.13, 0.20, 0.85),
+			Color(0.86, 0.70, 1.0) if has_blockade else Color(0.58, 0.66, 0.78),
+			("Aktif: 2 pion senada memblok petak dari lawan." if has_blockade else "Nonaktif di arena ini.") if is_id else ("Active: 2 friendly pawns block opponents from landing." if has_blockade else "Inactive on this arena."),
+		],
+		[
+			"★",
+			Color(0.28, 0.22, 0.05, 0.92),
+			Color(1.0, 0.90, 0.42),
+			"Petak bintang aman dari makan pion lawan." if is_id else "Star tiles are safe from opponent captures.",
+		],
+	]
+
+	for r in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		vb.add_child(h)
+		var bp := UiTheme.pill(String(r[0]), r[1] as Color, r[2] as Color)
+		bp.custom_minimum_size = Vector2(76, 28)
+		bp.add_theme_font_size_override("font_size", 12)
+		h.add_child(bp)
+		var dl := UiTheme.label(String(r[3]), 13, Color(0.88, 0.94, 1.0), 2)
+		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(dl)
+
