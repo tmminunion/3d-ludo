@@ -664,9 +664,22 @@ static func load_thumb(info: Dictionary) -> Texture2D:
 		if t != null:
 			_thumb_cache[tp] = t
 			return t
-	elif FileAccess.file_exists(tp):
+	if FileAccess.file_exists(tp):
 		var img := Image.new()
-		if img.load(tp) == OK:
+		var ok_err: int = ERR_INVALID_DATA
+		if tp.begins_with("res://"):
+			var buf: PackedByteArray = FileAccess.get_file_as_bytes(tp)
+			if not buf.is_empty():
+				var low: String = tp.to_lower()
+				if low.ends_with(".jpg") or low.ends_with(".jpeg"):
+					ok_err = img.load_jpg_from_buffer(buf)
+				elif low.ends_with(".png"):
+					ok_err = img.load_png_from_buffer(buf)
+				elif low.ends_with(".webp"):
+					ok_err = img.load_webp_from_buffer(buf)
+		else:
+			ok_err = img.load(tp)
+		if ok_err == OK:
 			var it := ImageTexture.create_from_image(img)
 			_thumb_cache[tp] = it
 			return it
