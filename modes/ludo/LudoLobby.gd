@@ -500,6 +500,18 @@ func _rebuild_pawn_buttons() -> void:
 	if not found_cur and not _pawn_list.is_empty():
 		_pawn_id = String((_pawn_list[0] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
 
+func _pick_pawn_step(dir: int) -> void:
+	if _pawn_list.is_empty():
+		return
+	var cur_idx: int = 0
+	for i in range(_pawn_list.size()):
+		if String((_pawn_list[i] as Dictionary).get("id", "")) == _pawn_id:
+			cur_idx = i
+			break
+	var next_idx: int = (cur_idx + dir + _pawn_list.size()) % _pawn_list.size()
+	var next_id: String = String((_pawn_list[next_idx] as Dictionary).get("id", PawnCatalog.DEFAULT_PAWN_ID))
+	_pick_pawn(next_id)
+
 func _pick_pawn(pid: String) -> void:
 	var info: Dictionary = PawnCatalog.find_pawn(pid)
 	var clean_id: String = String(info.get("id", PawnCatalog.DEFAULT_PAWN_ID))
