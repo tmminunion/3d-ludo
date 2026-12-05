@@ -1731,7 +1731,7 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 			var cap_info: Dictionary = _enemy_capture_info(team_idx, g_idx)
 			var cap_n: int = int(cap_info["count"])
 			if cap_n > 0:
-				var cap_base: float = 140.0 if team_diff == "easy" else 320.0
+				var cap_base: float = 320.0
 				score += cap_base * float(cap_n) + float(int(cap_info["max_steps"])) * 1.8
 
 		# 2. Masuk Mahkota Emas Tengah (finish + bonus lempar)
@@ -1748,18 +1748,17 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 				score += 40.0
 			else:
 				var dst_threats: int = _threat_count_behind(team_idx, dst_g)
-				var danger_pen: float = 10.0 if team_diff == "easy" else (28.0 if team_diff == "normal" else 42.0)
+				var danger_pen: float = 42.0 if team_diff == "hard" else 28.0
 				score -= float(dst_threats) * danger_pen
 			# Proaktif memburu lawan 1..6 petak di depan
-			if team_diff != "easy":
-				score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 16.0
+			score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 16.0
 
 		# 5. Kabur dari ancaman saat ini (jika pion sedang diincar dari belakang)
 		if st >= 0 and st <= 50:
 			var cur_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + st) % 52
 			var cur_threats: int = _threat_count_behind(team_idx, cur_g)
 			if cur_threats > 0:
-				var escape_bonus: float = 20.0 if team_diff == "easy" else (48.0 if team_diff == "normal" else 64.0)
+				var escape_bonus: float = 64.0 if team_diff == "hard" else 48.0
 				score += float(cur_threats) * escape_bonus + float(st) * 0.45
 			# Jangan tinggalkan petak Bintang kecuali untuk makan/masuk rumah/progres besar
 			if _safe_stars.has(cur_g) and nxt <= 50:
@@ -1769,10 +1768,8 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 		if st == -1:
 			score += 56.0 if active_on_board == 0 else (42.0 if active_on_board == 1 else 28.0)
 
-		# Noise tingkat kesulitan (Hard = murni taktis; Normal = sedikit variasi; Easy = santai)
-		if team_diff == "easy":
-			score += randf_range(-24.0, 24.0)
-		elif team_diff == "normal":
+		# Noise tingkat kesulitan (Hard = murni taktis; Normal = sedikit variasi)
+		if team_diff != "hard":
 			score += randf_range(-5.0, 5.0)
 
 		if score > best_score:

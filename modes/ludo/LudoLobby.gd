@@ -75,7 +75,6 @@ var _board_idx_lbl: Label = null
 
 var _summary_lbl: Label = null
 var _start_btn: Button = null
-var _mabar_btn: Button = null
 var _mabar_modal: Control = null
 var _mabar_peer_colors: Dictionary = {} # peerId -> indeks warna TeamColors (0..3)
 
@@ -210,10 +209,10 @@ func _build_clean_header() -> Control:
 	sp_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(sp_r)
 
-	_mabar_btn = LobbyKit.hex_btn("◈ MABAR", Color(0.10, 0.70, 0.95), 15, Vector2(142, 46))
-	_mabar_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_mabar_btn.pressed.connect(_toggle_mabar)
-	head.add_child(_mabar_btn)
+	var ph_r := Control.new()
+	ph_r.custom_minimum_size = Vector2(138, 46)
+	ph_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(ph_r)
 
 	return head
 
@@ -1135,11 +1134,6 @@ func _toggle_mabar() -> void:
 	_mabar_modal.open(int(_state.get("pc", 0)), _board_id, _player_count)
 
 func _refresh_mabar_start(all_unlocked: bool) -> void:
-	if _mabar_btn != null:
-		if _net_active():
-			_mabar_btn.text = "● %s" % MabarNet.room_code
-		else:
-			_mabar_btn.text = "◈ MABAR"
 	if _start_btn == null or not all_unlocked:
 		return
 	if _net_active():
