@@ -1253,9 +1253,16 @@ func _build_hud() -> void:
 	var emote_btn := Button.new()
 	emote_btn.focus_mode = Control.FOCUS_NONE
 	emote_btn.custom_minimum_size = Vector2(64, 64)
-	emote_btn.text = "😀"
-	emote_btn.add_theme_font_override("font", emoji_font)
-	emote_btn.add_theme_font_size_override("font_size", 32)
+	var btn_tex: Texture2D = LudoEmoteCatalog.get_emote_texture("grin")
+	if btn_tex != null:
+		emote_btn.text = ""
+		emote_btn.icon = btn_tex
+		emote_btn.expand_icon = true
+		emote_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		emote_btn.text = "😀"
+		emote_btn.add_theme_font_override("font", emoji_font)
+		emote_btn.add_theme_font_size_override("font_size", 32)
 	emote_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var ebtn_sb := _panel_sb(Color(0.06, 0.24, 0.48, 0.96), Color(NEON.r, NEON.g, NEON.b, 0.95), 32, 4)
 	for st in ["normal", "hover", "pressed"]:
@@ -1298,14 +1305,23 @@ func _build_hud() -> void:
 		var eli: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
 		var e_unl: bool = bool(eli.get("unlocked", true))
 		var eb := Button.new()
-		eb.text = eic if e_unl else ("🔒" + eic)
+		var etex: Texture2D = LudoEmoteCatalog.get_emote_texture(eid)
+		if etex != null:
+			eb.icon = etex
+			eb.expand_icon = true
+			eb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			eb.text = "" if e_unl else "🔒"
+			if not e_unl:
+				eb.modulate = Color(0.65, 0.70, 0.80, 0.78)
+		else:
+			eb.text = eic if e_unl else ("🔒" + eic)
+			eb.add_theme_font_override("font", emoji_font)
+			eb.add_theme_font_size_override("font_size", 26 if e_unl else 18)
 		eb.tooltip_text = ettl
 		eb.focus_mode = Control.FOCUS_NONE
 		eb.mouse_filter = Control.MOUSE_FILTER_PASS
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		eb.custom_minimum_size = Vector2(58, 54)
-		eb.add_theme_font_override("font", emoji_font)
-		eb.add_theme_font_size_override("font_size", 28 if e_unl else 20)
+		eb.custom_minimum_size = Vector2(58, 56)
 		var acc_col: Color = GOLD if ecat == "throw" else NEON
 		if not e_unl:
 			acc_col = Color(0.45, 0.52, 0.65)
@@ -3132,16 +3148,16 @@ func _execute_rich_emote(from_team: int, emote_id: String, target_team: int = -1
 		_launch_throwable_3d(from_team, tgt, emote_id, icon_s, col)
 	else:
 		_set_chat("%s %s: %s" % [icon_s, p_nm, msg_s])
-		_spawn_emote_bubble(from_team, icon_s, title_s, col)
+		_spawn_emote_bubble(from_team, icon_s, title_s, col, emote_id)
 
-func _spawn_emote_bubble(team_idx: int, icon_txt: String, label_txt: String, col: Color) -> void:
-	LudoVfx.spawn_emote_bubble(self, _yard_dice_center(team_idx) + Vector3(0.0, 1.85, 0.0), icon_txt, label_txt, col)
+func _spawn_emote_bubble(team_idx: int, icon_txt: String, label_txt: String, col: Color, emote_id: String = "") -> void:
+	LudoVfx.spawn_emote_bubble(self, _yard_dice_center(team_idx) + Vector3(0.0, 1.85, 0.0), icon_txt, label_txt, col, emote_id)
 
 func _launch_throwable_3d(from_team: int, to_team: int, kind: String, icon_txt: String, col: Color) -> void:
 	var start_p: Vector3 = _yard_dice_center(from_team) + Vector3(0.0, 1.4, 0.0)
 	var end_p: Vector3 = _yard_dice_center(to_team) + Vector3(0.0, 0.9, 0.0)
 	LudoVfx.launch_throwable_3d(self, start_p, end_p, kind, icon_txt, col, func():
-		_spawn_emote_bubble(to_team, icon_txt, "BOOM!" if kind == "rocket" else "KENA!", col)
+		_spawn_emote_bubble(to_team, icon_txt, "BOOM!" if kind == "rocket" else "KENA!", col, "boom" if kind == "rocket" else kind)
 		_trigger_team_emote(to_team, "dizzy" if kind != "flower" else "cheer")
 		_play_sfx("ludo_kill" if kind == "rocket" or kind == "bolt" else "dice_hit", 1.0)
 	)

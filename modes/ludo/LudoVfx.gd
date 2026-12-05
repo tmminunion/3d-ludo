@@ -68,8 +68,30 @@ static func spawn_vfx_burst(host: Node3D, pos: Vector3, col: Color, count: int =
 				shard.queue_free()
 		)
 
-static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String, label_txt: String, col: Color) -> void:
+static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String, label_txt: String, col: Color, emote_id: String = "") -> void:
 	if host == null or not is_instance_valid(host):
+		return
+	var etex: Texture2D = LudoEmoteCatalog.get_emote_texture(emote_id)
+	if etex != null:
+		var sp := Sprite3D.new()
+		sp.texture = etex
+		sp.pixel_size = 0.013
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.no_depth_test = true
+		sp.transparent = true
+		sp.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		sp.position = base_pos
+		sp.scale = Vector3(0.25, 0.25, 0.25)
+		host.add_child(sp)
+		var tws := host.create_tween()
+		tws.set_parallel(true)
+		tws.tween_property(sp, "scale", Vector3(1.25, 1.25, 1.25), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tws.tween_property(sp, "position:y", base_pos.y + 1.95, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tws.tween_property(sp, "modulate:a", 0.0, 0.45).set_delay(1.05)
+		tws.finished.connect(func():
+			if is_instance_valid(sp):
+				sp.queue_free()
+		)
 		return
 	var lbl := Label3D.new()
 	lbl.text = "%s %s" % [icon_txt, label_txt]
@@ -144,15 +166,26 @@ static func launch_throwable_3d(host: Node3D, start_p: Vector3, end_p: Vector3, 
 		orb.mesh = sm
 		orb.material_override = mat_main
 		proj.add_child(orb)
-		var tag := Label3D.new()
-		tag.text = icon_txt
-		tag.font = LudoEmoteCatalog.get_emoji_font()
-		tag.font_size = 68
-		tag.pixel_size = 0.012
-		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		tag.no_depth_test = true
-		tag.position = Vector3(0.0, 0.48, 0.0)
-		proj.add_child(tag)
+		var ttex: Texture2D = LudoEmoteCatalog.get_emote_texture(kind)
+		if ttex != null:
+			var tsp := Sprite3D.new()
+			tsp.texture = ttex
+			tsp.pixel_size = 0.010
+			tsp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tsp.no_depth_test = true
+			tsp.transparent = true
+			tsp.position = Vector3(0.0, 0.52, 0.0)
+			proj.add_child(tsp)
+		else:
+			var tag := Label3D.new()
+			tag.text = icon_txt
+			tag.font = LudoEmoteCatalog.get_emoji_font()
+			tag.font_size = 68
+			tag.pixel_size = 0.012
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.no_depth_test = true
+			tag.position = Vector3(0.0, 0.48, 0.0)
+			proj.add_child(tag)
 
 	var dur: float = 0.72
 	var tw := host.create_tween()

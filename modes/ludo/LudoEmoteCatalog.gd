@@ -23,6 +23,32 @@ static func get_emoji_font() -> Font:
 	_emoji_font = sf
 	return _emoji_font
 
+static var _tex_cache: Dictionary = {}
+
+static func get_emote_texture(emote_id: String) -> Texture2D:
+	var eid: String = emote_id.strip_edges().to_lower()
+	if eid == "":
+		return null
+	if _tex_cache.has(eid):
+		return _tex_cache[eid] as Texture2D
+	var res_path: String = "res://assets/emotes/%s.png" % eid
+	if ResourceLoader.exists(res_path):
+		var t: Texture2D = load(res_path) as Texture2D
+		if t != null:
+			_tex_cache[eid] = t
+			return t
+	for dlc_p in [
+		"user://dlc/cosmetics/emote_%s.png" % eid,
+		"user://dlc/cosmetics/%s.png" % eid,
+	]:
+		if FileAccess.file_exists(dlc_p):
+			var img := Image.new()
+			if img.load(dlc_p) == OK:
+				var it: Texture2D = ImageTexture.create_from_image(img)
+				_tex_cache[eid] = it
+				return it
+	return null
+
 const BUILTIN_EMOTES: Array = [
 	{
 		"id": "like",
