@@ -41,15 +41,15 @@ var _countdown_timer: Timer = null
 
 var _selected_major_idx: int = -1
 var _cached_rp: int = 100
-var _cached_tier: String = "Belum Berperingkat"
+var _cached_tier: String = "Prajurit"
 
 const MAJOR_TIERS: Array = [
-	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 700},
-	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [700], "cap": 1000},
-	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [1000], "cap": 1400},
-	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [1400], "cap": 1900},
-	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1900], "cap": 2400},
-	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2400], "cap": 2400},
+	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 200},
+	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [200], "cap": 500},
+	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [500], "cap": 900},
+	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [900], "cap": 1400},
+	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [1400], "cap": 2000},
+	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [2000], "cap": 2000},
 ]
 
 
@@ -861,12 +861,12 @@ func _select_major(idx: int) -> void:
 
 func _render_state(reset_selection: bool) -> void:
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	var rp: int = 100
+	var rp: int = 0
 	var vp: int = 0
 	var wins: int = 0
 	var matches: int = 0
 	var b_streak: int = 0
-	var tier_s: String = "Belum Berperingkat"
+	var tier_s: String = "Prajurit"
 	var lv_n: int = 1
 	if rc != null:
 		if "rank_points" in rc:
@@ -903,7 +903,7 @@ func _render_state(reset_selection: bool) -> void:
 	if _hero_stars_lbl != null:
 		_hero_stars_lbl.text = "%s (%d BINTANG)" % [CyberPageKit.stars_text(cur_major_idx), cur_major_idx + 1]
 	if _hero_tier_lbl != null:
-		_hero_tier_lbl.text = String(cur_td["title"]) if matches == 0 else tier_s.to_upper()
+		_hero_tier_lbl.text = String(cur_td["title"])
 	if _hero_rp_lbl != null:
 		_hero_rp_lbl.text = "%d PTS  |  Lv. %d" % [rp, lv_n]
 
@@ -914,7 +914,8 @@ func _render_state(reset_selection: bool) -> void:
 		ratio_val = float(nti.get("ratio", 0.0))
 		if not bool(nti.get("is_max", false)):
 			var rem: int = int(nti.get("remaining_rp", 0))
-			next_txt = "Pencapaian Berikutnya → +%d PTS" % rem
+			var next_t: String = String(nti.get("next_tier", "Ksatria"))
+			next_txt = "Menuju %s → +%d PTS" % [next_t, rem]
 
 	if _hero_bar != null:
 		_hero_bar.value = clampf(ratio_val * 100.0, 0.0, 100.0)

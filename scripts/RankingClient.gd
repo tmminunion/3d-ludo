@@ -17,7 +17,8 @@ const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AiAccountsCatalog = preload("res://scripts/AiAccountsCatalog.gd")
 const SAVE_PATH: String = "user://ranking_state.json"
 const GAME_ID: String = "ludo3d"
-const START_RP: int = 500
+const START_RP: int = 0
+const DEFAULT_TIER: String = "Prajurit"
 const UNRANKED_TIER: String = "Belum Berperingkat"
 
 var base_url: String = "https://thecuptip.nufat.id"
@@ -33,7 +34,7 @@ var local_matches: int = 0
 var total_kills: int = 0      # akumulasi seumur hidup (untuk K/D di profil)
 var total_deaths: int = 0
 var rank_points: int = START_RP
-var tier: String = UNRANKED_TIER
+var tier: String = DEFAULT_TIER
 var active_season: String = "S1-2026"
 var season_ends_at: String = "2027-01-01T00:00:00Z"
 var vp_total: int = 0        # Victory Point musim ini (server yang menentukan; lokal = perkiraan)
@@ -593,8 +594,20 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	total_deaths += maxi(0, int(report.get("deaths", 0)))
 
 	var rp_before_human: int = rank_points
-	var rp_delta: int = 0  # rank 3D Ludo hanya dihitung server dari laporan Mabar
-	var tier_before: String = tier
+	var tier_before: String = normalize_tier(tier, rank_points)
+	var rp_delta: int = 0
+	if not is_short_match:
+		if won:
+			rp_delta = maxi(15, int(round(25.0 * diff_mult)))
+			if bool(report.get("mvp", false)):
+				rp_delta += 5
+			if streak >= 2:
+				rp_delta += 5
+		else:
+			# Proteksi pemula di Prajurit: kalah hanya -5 PTS (dan tidak pernah di bawah 0)
+			rp_delta = -5 if rank_points < 200 else -12
+	rank_points = maxi(0, rank_points + rp_delta)
+	tier = _compute_tier(rank_points)
 
 	# Perkiraan VP lokal (aturan sama dengan server; angka resmi menyusul saat sinkron)
 	streak = (streak + 1) if won else 0
@@ -892,8 +905,7 @@ func _on_sync_done(result: int, code: int, _headers: PackedStringArray, body: Pa
 		var d: Dictionary = parsed as Dictionary
 		if d.has("rank_points"):
 			rank_points = int(d["rank_points"])
-		if d.has("tier"):
-			tier = String(d["tier"])
+		tier = normalize_tier(String(d.get("tier", "")), rank_points)
 		if bool(d.get("unranked", false)):
 			tier = UNRANKED_TIER
 		if d.has("vp_total"):
@@ -1184,8 +1196,7 @@ func _on_claim_done(result: int, code: int, _headers: PackedStringArray, body: P
 			daily_missions = d["missions"]
 		if d.has("rank_points"):
 			rank_points = int(d["rank_points"])
-		if d.has("tier"):
-			tier = String(d["tier"])
+		tier = normalize_tier(String(d.get("tier", "")), rank_points)
 		var rxp: int = int(d.get("reward_xp", 0))
 		var rrp: int = int(d.get("reward_rp", 0))
 		local_xp += rxp
@@ -1245,7 +1256,16 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
-const LUDO_TIERS: Array = [[0, "Prajurit"], [700, "Ksatria"], [1000, "Tumenggung"], [1400, "Adipati"], [1900, "Patih"], [2400, "Raja"]]
+const LUDO_TIERS: Array = [[0, "Prajurit"], [200, "Ksatria"], [500, "Tumenggung"], [900, "Adipati"], [1400, "Patih"], [2000, "Raja"]]
+
+static func normalize_tier(raw_tier: String, rp: int) -> String:
+	var clean: String = raw_tier.strip_edges()
+	if clean == "" or clean == UNRANKED_TIER:
+		return _compute_tier(rp)
+	for row in LUDO_TIERS:
+		if String(row[1]).to_lower() == clean.to_lower():
+			return String(row[1])
+	return _compute_tier(rp)
 
 static func _compute_tier(rp: int) -> String:
 	var out: String = "Prajurit"
@@ -1270,8 +1290,8 @@ static func tier_badge(t_name: String) -> String:
 
 static func format_tier_badge(t_name: String) -> String:
 	var s: String = t_name.strip_edges()
-	if s == "":
-		s = UNRANKED_TIER
+	if s == "" or s == UNRANKED_TIER:
+		s = DEFAULT_TIER
 	return "%s %s" % [tier_badge(s), s]
 
 static func _compute_level(xp: int) -> int:
@@ -1298,7 +1318,7 @@ static func next_tier_info(rp: int) -> Dictionary:
 			cur_min = t_pts
 			cur_tier = t_name
 		else:
-			var floor_pts: int = START_RP if cur_min == 0 else cur_min
+			var floor_pts: int = cur_min
 			var span: int = maxi(1, t_pts - floor_pts)
 			var ratio: float = clampf(float(pts - floor_pts) / float(span), 0.0, 1.0)
 			return {
@@ -1657,8 +1677,12 @@ func _load_local() -> void:
 	local_matches = int(d.get("local_matches", 0))
 	total_kills = int(d.get("total_kills", 0))
 	total_deaths = int(d.get("total_deaths", 0))
-	rank_points = int(d.get("rank_points", START_RP))
-	tier = String(d.get("tier", UNRANKED_TIER))
+	rank_points = maxi(0, int(d.get("rank_points", START_RP)))
+	var raw_saved_tier: String = String(d.get("tier", DEFAULT_TIER)).strip_edges()
+	if (raw_saved_tier == "" or raw_saved_tier == UNRANKED_TIER) and rank_points == 500:
+		# Migrasi otomatis dari bug lama START_RP=500 / Belum Berperingkat
+		rank_points = local_wins * 25 if local_matches > 0 else START_RP
+	tier = normalize_tier(raw_saved_tier, rank_points)
 	active_season = String(d.get("active_season", "S1-2026"))
 	active_season_title = String(d.get("active_season_title", ""))
 	season_ends_at = String(d.get("season_ends_at", "2027-01-01T00:00:00Z"))
@@ -1688,7 +1712,7 @@ func _load_local() -> void:
 	# Migrasi dari rank lama (milik The Cup Tip) ke rank 3D Ludo
 	if String(d.get("rank_system", "")) != GAME_ID:
 		rank_points = START_RP
-		tier = UNRANKED_TIER
+		tier = DEFAULT_TIER
 		cached_leaderboard = []
 		for it in pending_queue:
 			if it is Dictionary:

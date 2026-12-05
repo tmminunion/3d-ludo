@@ -514,7 +514,7 @@ func _build_ui() -> void:
 	r2.add_theme_constant_override("separation", 10)
 	info_vb.add_child(r2)
 
-	_me_lbl = UiTheme.label("Belum Berperingkat · 500 PTS · XP: 0", 14, Color(0.98, 0.99, 1.0), 3)
+	_me_lbl = UiTheme.label("Prajurit · 0 PTS · XP: 0", 14, Color(0.98, 0.99, 1.0), 3)
 	_me_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_me_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r2.add_child(_me_lbl)
