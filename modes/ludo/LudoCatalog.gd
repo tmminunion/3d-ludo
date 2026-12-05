@@ -1227,6 +1227,15 @@ static func get_flag_title(flag_id: String) -> String:
 static func get_flag_lock_info(flag_id: String) -> Dictionary:
 	var fid: String = flag_id.strip_edges().to_lower()
 	if not is_dlc_flag(fid):
+		# Cek override kunci/buka dari Admin Panel (server DLC: `flag_<id>` atau `<id>`)
+		var dlc_ov: Node = _get_singleton("DlcManager")
+		if dlc_ov != null and dlc_ov.has_method("get_package") and dlc_ov.has_method("get_lock_info"):
+			for cand_id in ["flag_" + fid, fid]:
+				var ov_pkg: Dictionary = dlc_ov.call("get_package", cand_id) as Dictionary
+				if not ov_pkg.is_empty():
+					var ov_info: Dictionary = (dlc_ov.call("get_lock_info", cand_id) as Dictionary).duplicate()
+					ov_info["buy_id"] = "dlc_" + cand_id
+					return ov_info
 		return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": ""}
 	var dlc: Node = _get_singleton("DlcManager")
 	if dlc != null and dlc.has_method("get_lock_info"):
