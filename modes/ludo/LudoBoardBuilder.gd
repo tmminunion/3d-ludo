@@ -691,58 +691,100 @@ static func _generate_flag_texture(flag_def: Dictionary, team_col: Color) -> Tex
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
+static func _generate_emblem_texture(flag_def: Dictionary, team_col: Color) -> Texture2D:
+	# Medalion emblem esport bundar (192x192 RGBA) untuk lantai tengah benteng tempat dadu jatuh
+	var sz: int = 192
+	var half: float = float(sz) * 0.5
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var src_tex: Texture2D = _generate_flag_texture(flag_def, team_col)
+	var src_img: Image = src_tex.get_image() if src_tex != null else null
+	if src_img != null:
+		src_img = src_img.duplicate()
+		if src_img.is_compressed():
+			src_img.decompress()
+		src_img.convert(Image.FORMAT_RGBA8)
+		src_img.resize(sz, sz, Image.INTERPOLATE_BILINEAR)
+
+	var acc_c: Color = _col(flag_def.get("accent_color", "#ffd236"), Color(1.0, 0.82, 0.22))
+	var ring_c: Color = team_col.lightened(0.32).lerp(acc_c, 0.45)
+	var dark_rim := Color(0.06, 0.09, 0.16, 0.92)
+
+	for y in range(sz):
+		var dy: float = (float(y) + 0.5 - half) / half
+		for x in range(sz):
+			var dx: float = (float(x) + 0.5 - half) / half
+			var r: float = sqrt(dx * dx + dy * dy)
+			if r > 0.985:
+				continue
+			if r >= 0.915:
+				# Bingkai luar cincin esport bercahaya
+				var a_out: float = clampf((0.985 - r) / 0.025, 0.0, 1.0)
+				img.set_pixel(x, y, Color(ring_c.r, ring_c.g, ring_c.b, 0.94 * a_out))
+			elif r >= 0.865:
+				# Garis kontras gelap pemisah
+				img.set_pixel(x, y, dark_rim)
+			else:
+				var c: Color = src_img.get_pixel(x, y) if src_img != null else team_col.darkened(0.18)
+				# Vignette lembut agar tetap elegan & angka dadu tetap tajam
+				var vig: float = clampf(1.0 - r * r * 0.22, 0.72, 1.0)
+				img.set_pixel(x, y, Color(c.r * vig, c.g * vig, c.b * vig, 0.88))
+
+	return ImageTexture.create_from_image(img)
+
 static func _build_yard_flag(team_col: Color, flag_def: Dictionary, yaw_rad: float) -> Dictionary:
 	var holder := Node3D.new()
 	holder.rotation.y = yaw_rad
 
 	var pole_c: Color = _col(flag_def.get("pole_color", "#dce6f5"), Color(0.86, 0.90, 0.96))
-	var emit_e: float = clampf(float(flag_def.get("emission_energy", 0.16)), 0.0, 0.65)
+	var emit_e: float = clampf(maxf(float(flag_def.get("emission_energy", 0.22)), 0.22), 0.0, 0.65)
 
 	# Dudukan pedestal tiang bendera
 	var ped := MeshInstance3D.new()
 	var ped_m := CylinderMesh.new()
-	ped_m.top_radius = 0.16
-	ped_m.bottom_radius = 0.24
-	ped_m.height = 0.16
+	ped_m.top_radius = 0.18
+	ped_m.bottom_radius = 0.27
+	ped_m.height = 0.18
 	ped_m.radial_segments = 12
 	ped.mesh = ped_m
-	ped.position = Vector3(0.0, 0.08, 0.0)
+	ped.position = Vector3(0.0, 0.09, 0.0)
 	ped.material_override = _mat(pole_c.darkened(0.25), 0.30, 0.55)
 	holder.add_child(ped)
 
-	# Tiang bendera
+	# Tiang bendera (diperbesar agar gagah & motif jelas terbaca dari kamera Ludo)
 	var pole := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 0.042
-	pm.bottom_radius = 0.056
-	pm.height = 2.05
+	pm.top_radius = 0.048
+	pm.bottom_radius = 0.064
+	pm.height = 2.65
 	pm.radial_segments = 10
 	pole.mesh = pm
-	pole.position = Vector3(0.0, 1.08, 0.0)
-	pole.material_override = _mat(pole_c, 0.22, 0.68, 0.12)
+	pole.position = Vector3(0.0, 1.38, 0.0)
+	pole.material_override = _mat(pole_c, 0.22, 0.68, 0.14)
 	holder.add_child(pole)
 
 	# Bola puncak tiang
 	var fin := MeshInstance3D.new()
 	var fm := SphereMesh.new()
-	fm.radius = 0.095
-	fm.height = 0.19
+	fm.radius = 0.11
+	fm.height = 0.22
 	fin.mesh = fm
-	fin.position = Vector3(0.0, 2.14, 0.0)
-	fin.material_override = _mat(pole_c, 0.18, 0.78, 0.25)
+	fin.position = Vector3(0.0, 2.75, 0.0)
+	fin.material_override = _mat(pole_c, 0.18, 0.78, 0.28)
 	holder.add_child(fin)
 
 	# Pivot kain bendera agar berkibar halus dari poros tiang
 	var pivot := Node3D.new()
-	pivot.position = Vector3(0.04, 1.72, 0.0)
+	pivot.position = Vector3(0.05, 2.18, 0.0)
 	holder.add_child(pivot)
 
 	var tex: Texture2D = _generate_flag_texture(flag_def, team_col)
 	var cloth := MeshInstance3D.new()
 	var cpm := BoxMesh.new()
-	cpm.size = Vector3(0.96, 0.58, 0.045)
+	cpm.size = Vector3(1.48, 0.92, 0.05)
 	cloth.mesh = cpm
-	cloth.position = Vector3(0.48, 0.0, 0.0)
+	cloth.position = Vector3(0.74, 0.0, 0.0)
 	var cmat := StandardMaterial3D.new()
 	cmat.albedo_color = Color(1.0, 1.0, 1.0)
 	cmat.albedo_texture = tex
@@ -1467,6 +1509,28 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		dring_mat.metallic_specular = 0.16
 		dring.material_override = dring_mat
 		root.add_child(dring)
+
+		# Emblem Esport bundar di lantai tengah benteng (tempat dadu jatuh), serasi dengan bendera tim
+		var f_def_floor: Dictionary = team_flag_defs.get(ti, {}) as Dictionary
+		var emb_tex: Texture2D = _generate_emblem_texture(f_def_floor, tc)
+		var emb_mi := MeshInstance3D.new()
+		var emb_qm := QuadMesh.new()
+		emb_qm.size = Vector2(1.98, 1.98)
+		emb_mi.mesh = emb_qm
+		emb_mi.rotation.x = -PI * 0.5
+		emb_mi.position = Vector3(y_pos.x, yard_h + 0.068, y_pos.z)
+		var emb_mat := StandardMaterial3D.new()
+		emb_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		emb_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.96)
+		emb_mat.albedo_texture = emb_tex
+		emb_mat.roughness = 0.78
+		emb_mat.metallic = 0.08
+		emb_mat.emission_enabled = true
+		emb_mat.emission_texture = emb_tex
+		emb_mat.emission = Color(1.0, 1.0, 1.0)
+		emb_mat.emission_energy_multiplier = 0.14
+		emb_mi.material_override = emb_mat
+		root.add_child(emb_mi)
 
 		# Tangga 3 anak tangga turun dari podium markas menuju petak START
 		if yard_elev > 0.08:
