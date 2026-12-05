@@ -809,6 +809,8 @@ func _load_all_boards() -> Array:
 	for bid_v in LudoCatalog.list_board_ids():
 		var bid: String = String(bid_v)
 		var li: Dictionary = LudoCatalog.get_lock_info(bid)
+		var bdef: Dictionary = LudoCatalog.load_board(bid)
+		var rules: Dictionary = bdef.get("rules", {}) as Dictionary
 		out.append({
 			"id": bid,
 			"title": LudoCatalog.get_board_title(bid),
@@ -816,6 +818,7 @@ func _load_all_boards() -> Array:
 			"category": _board_category(bid, li),
 			"accent": _board_accent(bid),
 			"lock": li,
+			"rules": rules,
 		})
 	return out
 
@@ -1451,9 +1454,59 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 
 	var sub_l := UiTheme.label(String(bd.get("subtitle", "")), 13, Color(0.90, 0.95, 1.0), 4)
 	sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub_l.custom_minimum_size = Vector2(0, 36)
+	sub_l.custom_minimum_size = Vector2(0, 32)
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.add_child(sub_l)
+
+	# Badge aturan papan: status Dadu 6 (OFF / 2x / 3x) + Makan / Blokade agar pemain langsung paham rule tiap map
+	var brules: Dictionary = bd.get("rules", {}) as Dictionary
+	var bonus_six: bool = bool(brules.get("bonus_on_six", true))
+	var max_six: int = int(brules.get("max_six_chain", 3))
+	var bonus_cap: bool = bool(brules.get("bonus_on_capture", true))
+	var has_blockade: bool = bool(brules.get("blockade", false))
+
+	var rule_row := HBoxContainer.new()
+	rule_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rule_row.add_theme_constant_override("separation", 6)
+	rule_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(rule_row)
+
+	var six_txt: String = "🎲 6: OFF"
+	var six_bg: Color = Color(0.32, 0.08, 0.12, 0.92)
+	var six_fg: Color = Color(1.0, 0.64, 0.68)
+	if bonus_six:
+		if max_six == 2:
+			six_txt = "🎲 6: 2x"
+			six_bg = Color(0.30, 0.19, 0.04, 0.92)
+			six_fg = Color(1.0, 0.86, 0.36)
+		elif max_six >= 3:
+			six_txt = "🎲 6: %dx" % max_six
+			six_bg = Color(0.05, 0.24, 0.16, 0.92)
+			six_fg = Color(0.45, 1.0, 0.72)
+		else:
+			six_txt = "🎲 6: ON"
+			six_bg = Color(0.05, 0.24, 0.16, 0.92)
+			six_fg = Color(0.45, 1.0, 0.72)
+	var six_pill := UiTheme.pill(six_txt, six_bg, six_fg)
+	six_pill.add_theme_font_size_override("font_size", 11)
+	six_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_child(six_pill)
+
+	var sec_txt: String = "⚔ MAKAN +1"
+	var sec_bg: Color = Color(0.06, 0.18, 0.32, 0.92)
+	var sec_fg: Color = Color(0.60, 0.92, 1.0)
+	if has_blockade:
+		sec_txt = "🛡 BLOKADE"
+		sec_bg = Color(0.22, 0.10, 0.34, 0.92)
+		sec_fg = Color(0.86, 0.70, 1.0)
+	elif not bonus_cap:
+		sec_txt = "⚔ MAKAN OFF"
+		sec_bg = Color(0.28, 0.10, 0.12, 0.92)
+		sec_fg = Color(1.0, 0.68, 0.68)
+	var sec_pill := UiTheme.pill(sec_txt, sec_bg, sec_fg)
+	sec_pill.add_theme_font_size_override("font_size", 11)
+	sec_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_row.add_child(sec_pill)
 
 	# Tombol HexBulletButton menyala sesuai warna signature kartu
 	var cta_txt: String = Loc.t("ludo.play", "MAIN ▶")
