@@ -46,11 +46,24 @@ var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
 var _cam: Camera3D = null
+const CAM_PITCH_MIN: float = deg_to_rad(22.0)
+const CAM_PITCH_MAX: float = deg_to_rad(82.0)
+const CAM_PITCH_DEFAULT: float = deg_to_rad(40.0)
+const CAM_PITCH_TOP: float = deg_to_rad(81.0)
+const CAM_DIST_MIN: float = 13.0
+const CAM_DIST_MAX: float = 24.0
+const CAM_DIST_DEFAULT: float = 19.75
+const CAM_DIST_TOP: float = 21.75
+
 var _cam_top_mode: bool = false
 var _cam_orbit_yaw: float = 0.0
+var _cam_orbit_pitch: float = CAM_PITCH_DEFAULT
+var _cam_orbit_dist: float = CAM_DIST_DEFAULT
 var _cam_drag_active: bool = false
 var _cam_drag_touch_id: int = -1
 var _cam_drag_last_pos: Vector2 = Vector2.ZERO
+var _cam_touches: Dictionary = {}
+var _cam_pinch_prev_dist: float = 0.0
 var _ludo_env: Environment = null
 var _backdrop_quad: MeshInstance3D = null
 var _backdrop_mode: String = "quad"
@@ -741,18 +754,21 @@ func _fit_backdrop() -> void:
 func _apply_camera_pose() -> void:
 	if _cam == null:
 		return
-	var target := Vector3(0.0, -0.25 if not _cam_top_mode else 0.0, 0.25 if not _cam_top_mode else 0.0)
-	var radius: float = 15.2 if not _cam_top_mode else 3.2
-	var height_y: float = 12.6 if not _cam_top_mode else 21.5
+	var pitch: float = clampf(_cam_orbit_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
+	var dist: float = clampf(_cam_orbit_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	var t_top: float = clampf((pitch - CAM_PITCH_DEFAULT) / maxf(0.01, CAM_PITCH_TOP - CAM_PITCH_DEFAULT), 0.0, 1.0)
+	var target := Vector3(0.0, lerpf(-0.25, 0.0, t_top), lerpf(0.25, 0.0, t_top))
+	var horiz_r: float = cos(pitch) * dist
+	var height_y: float = sin(pitch) * dist
 	var pos := Vector3(
-		sin(_cam_orbit_yaw) * radius,
+		sin(_cam_orbit_yaw) * horiz_r,
 		height_y,
-		cos(_cam_orbit_yaw) * radius
+		cos(_cam_orbit_yaw) * horiz_r
 	)
 	_cam.position = pos
 	_cam.look_at(target, Vector3.UP)
 	if _cam_fill_light != null:
-		_cam_fill_light.rotation = Vector3(deg_to_rad(-32.0), _cam_orbit_yaw + deg_to_rad(18.0), 0.0)
+		_cam_fill_light.rotation = Vector3(-pitch * 0.8, _cam_orbit_yaw + deg_to_rad(18.0), 0.0)
 	_fit_backdrop()
 
 func _yard_dice_center(team_idx: int) -> Vector3:
@@ -945,6 +961,8 @@ func _build_hud() -> void:
 	cam_b.offset_top = 14; cam_b.offset_bottom = 68
 	cam_b.pressed.connect(func():
 		_cam_top_mode = not _cam_top_mode
+		_cam_orbit_pitch = CAM_PITCH_TOP if _cam_top_mode else CAM_PITCH_DEFAULT
+		_cam_orbit_dist = CAM_DIST_TOP if _cam_top_mode else CAM_DIST_DEFAULT
 		_apply_camera_pose()
 	)
 	root.add_child(cam_b)
@@ -1830,35 +1848,67 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _cam == null or _phase == "game_over":
 		return
 
-	# Touch screen (HP/Tablet): geser kiri-kanan untuk orbit 360°, tap singkat untuk pilih unit/dadu
+	# Touch screen (HP/Tablet): 1 jari geser orbit 360° + atas-bawah (22°-82°), 2 jari pinch-zoom, tap singkat untuk pilih unit/dadu
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
-		if st.pressed and _cam_drag_touch_id == -1:
-			_cam_drag_touch_id = st.index
-			_cam_drag_last_pos = st.position
-			_cam_drag_active = false
-		elif not st.pressed and st.index == _cam_drag_touch_id:
-			var was_drag: bool = _cam_drag_active
-			_cam_drag_touch_id = -1
-			_cam_drag_active = false
-			if not was_drag:
-				_try_raycast_3d(st.position)
+		if st.pressed:
+			_cam_touches[st.index] = st.position
+			if _cam_touches.size() == 1:
+				_cam_drag_touch_id = st.index
+				_cam_drag_last_pos = st.position
+				_cam_drag_active = false
+				_cam_pinch_prev_dist = 0.0
+			elif _cam_touches.size() >= 2:
+				_cam_drag_active = true
+				var pts: Array = _cam_touches.values()
+				_cam_pinch_prev_dist = (pts[0] as Vector2).distance_to(pts[1] as Vector2)
+		else:
+			_cam_touches.erase(st.index)
+			if _cam_touches.size() < 2:
+				_cam_pinch_prev_dist = 0.0
+			if st.index == _cam_drag_touch_id:
+				var was_drag: bool = _cam_drag_active
+				_cam_drag_touch_id = -1
+				_cam_drag_active = false
+				if not was_drag and _cam_touches.is_empty():
+					_try_raycast_3d(st.position)
 		return
 
 	if event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
+		_cam_touches[sd.index] = sd.position
+		if _cam_touches.size() >= 2:
+			var pts2: Array = _cam_touches.values()
+			var cur_dist: float = (pts2[0] as Vector2).distance_to(pts2[1] as Vector2)
+			if _cam_pinch_prev_dist > 1.0:
+				var d_pinch: float = cur_dist - _cam_pinch_prev_dist
+				_cam_orbit_dist = clampf(_cam_orbit_dist - d_pinch * 0.025, CAM_DIST_MIN, CAM_DIST_MAX)
+				_apply_camera_pose()
+			_cam_pinch_prev_dist = cur_dist
+			_cam_drag_active = true
+			return
 		if sd.index == _cam_drag_touch_id:
-			var dx: float = sd.position.x - _cam_drag_last_pos.x
-			if absf(dx) > 4.0 or _cam_drag_active:
+			var delta: Vector2 = sd.position - _cam_drag_last_pos
+			if delta.length() > 6.0 or _cam_drag_active:
 				_cam_drag_active = true
-				_cam_orbit_yaw = wrapf(_cam_orbit_yaw - dx * 0.0085, -PI, PI)
+				_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta.x * 0.0085, -PI, PI)
+				_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
+				_cam_top_mode = _cam_orbit_pitch >= deg_to_rad(72.0)
 				_apply_camera_pose()
 			_cam_drag_last_pos = sd.position
 		return
 
-	# Mouse / Emulator: drag kiri untuk orbit 360°, klik tanpa geser untuk pilih unit/dadu
+	# Mouse / Emulator: drag kiri untuk orbit 360° + atas-bawah, scroll untuk zoom, klik tanpa geser untuk pilih unit/dadu
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_cam_orbit_dist = clampf(_cam_orbit_dist - 1.1, CAM_DIST_MIN, CAM_DIST_MAX)
+			_apply_camera_pose()
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_cam_orbit_dist = clampf(_cam_orbit_dist + 1.1, CAM_DIST_MIN, CAM_DIST_MAX)
+			_apply_camera_pose()
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_cam_drag_touch_id = 99
@@ -1874,10 +1924,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseMotion and _cam_drag_touch_id == 99:
 		var mm := event as InputEventMouseMotion
-		var dx_m: float = mm.position.x - _cam_drag_last_pos.x
-		if absf(dx_m) > 4.0 or _cam_drag_active:
+		var delta_m: Vector2 = mm.position - _cam_drag_last_pos
+		if delta_m.length() > 6.0 or _cam_drag_active:
 			_cam_drag_active = true
-			_cam_orbit_yaw = wrapf(_cam_orbit_yaw - dx_m * 0.0085, -PI, PI)
+			_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta_m.x * 0.0085, -PI, PI)
+			_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta_m.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
+			_cam_top_mode = _cam_orbit_pitch >= deg_to_rad(72.0)
 			_apply_camera_pose()
 		_cam_drag_last_pos = mm.position
 
