@@ -1133,6 +1133,137 @@ static func _build_sky_tower_3d(base_col: Color, glow_col: Color, scale_f: float
 	root.add_child(orb)
 	return root
 
+
+static func _build_monas_3d(marble_col: Color, gold_col: Color, scale_f: float = 1.0) -> Node3D:
+	var root := Node3D.new()
+	var base_mat := _mat(marble_col.darkened(0.08), 0.34, 0.14, 0.02)
+	var marble_mat := _mat(marble_col.lightened(0.10), 0.24, 0.18, 0.05)
+	var gold_mat := _mat(gold_col, 0.16, 0.90, 1.45)
+	var trim_mat := _mat(gold_col, 0.22, 0.82, 0.35)
+
+	# 1. Pelataran bawah bertingkat (marmer persegi)
+	for step_def in [[1.74, 0.14, 0.07, base_mat], [1.42, 0.12, 0.20, marble_mat]]:
+		var st := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(float(step_def[0]), float(step_def[1]), float(step_def[0])) * scale_f
+		st.mesh = bm
+		st.position.y = float(step_def[2]) * scale_f
+		st.material_override = step_def[3]
+		root.add_child(st)
+
+	# 2. Cawan bawah khas Monas (leher persegi + badan melebar ke atas + bibir emas)
+	var neck_b := MeshInstance3D.new()
+	var nbm := BoxMesh.new()
+	nbm.size = Vector3(0.74, 0.16, 0.74) * scale_f
+	neck_b.mesh = nbm
+	neck_b.position.y = 0.34 * scale_f
+	neck_b.material_override = base_mat
+	root.add_child(neck_b)
+
+	var cup := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = 0.54 * scale_f
+	cm.top_radius = 0.90 * scale_f
+	cm.height = 0.34 * scale_f
+	cm.radial_segments = 4
+	cup.mesh = cm
+	cup.rotation_degrees.y = 45.0
+	cup.position.y = 0.56 * scale_f
+	cup.material_override = marble_mat
+	root.add_child(cup)
+
+	var lip := MeshInstance3D.new()
+	var lm := BoxMesh.new()
+	lm.size = Vector3(1.34, 0.07, 1.34) * scale_f
+	lip.mesh = lm
+	lip.position.y = 0.75 * scale_f
+	lip.material_override = marble_mat
+	root.add_child(lip)
+
+	var lip_gold := MeshInstance3D.new()
+	var lgm := BoxMesh.new()
+	lgm.size = Vector3(1.38, 0.025, 1.38) * scale_f
+	lip_gold.mesh = lgm
+	lip_gold.position.y = 0.72 * scale_f
+	lip_gold.material_override = trim_mat
+	root.add_child(lip_gold)
+
+	# 3. Batang tugu obelisk putih meruncing ke atas
+	var shaft := MeshInstance3D.new()
+	var shm := CylinderMesh.new()
+	shm.bottom_radius = 0.34 * scale_f
+	shm.top_radius = 0.18 * scale_f
+	shm.height = 1.56 * scale_f
+	shm.radial_segments = 4
+	shaft.mesh = shm
+	shaft.rotation_degrees.y = 45.0
+	shaft.position.y = 1.56 * scale_f
+	shaft.material_override = marble_mat
+	root.add_child(shaft)
+
+	# 4. Pelataran puncak & balkon pandang
+	var top_cup := MeshInstance3D.new()
+	var tcm := CylinderMesh.new()
+	tcm.bottom_radius = 0.19 * scale_f
+	tcm.top_radius = 0.33 * scale_f
+	tcm.height = 0.14 * scale_f
+	tcm.radial_segments = 4
+	top_cup.mesh = tcm
+	top_cup.rotation_degrees.y = 45.0
+	top_cup.position.y = 2.40 * scale_f
+	top_cup.material_override = marble_mat
+	root.add_child(top_cup)
+
+	var deck := MeshInstance3D.new()
+	var dm := BoxMesh.new()
+	dm.size = Vector3(0.49, 0.08, 0.49) * scale_f
+	deck.mesh = dm
+	deck.position.y = 2.50 * scale_f
+	deck.material_override = marble_mat
+	root.add_child(deck)
+
+	var deck_gold := MeshInstance3D.new()
+	var dgm := BoxMesh.new()
+	dgm.size = Vector3(0.52, 0.025, 0.52) * scale_f
+	deck_gold.mesh = dgm
+	deck_gold.position.y = 2.50 * scale_f
+	deck_gold.material_override = trim_mat
+	root.add_child(deck_gold)
+
+	var flame_neck := MeshInstance3D.new()
+	var fnm := CylinderMesh.new()
+	fnm.bottom_radius = 0.08 * scale_f
+	fnm.top_radius = 0.065 * scale_f
+	fnm.height = 0.14 * scale_f
+	fnm.radial_segments = 8
+	flame_neck.mesh = fnm
+	flame_neck.position.y = 2.61 * scale_f
+	flame_neck.material_override = base_mat
+	root.add_child(flame_neck)
+
+	# 5. Lidah Api Kemerdekaan (emas metalik berpendar)
+	var f_base := MeshInstance3D.new()
+	var fbm := SphereMesh.new()
+	fbm.radius = 0.14 * scale_f
+	fbm.height = 0.24 * scale_f
+	f_base.mesh = fbm
+	f_base.position.y = 2.75 * scale_f
+	f_base.material_override = gold_mat
+	root.add_child(f_base)
+
+	var f_tip := MeshInstance3D.new()
+	var ftm := CylinderMesh.new()
+	ftm.bottom_radius = 0.13 * scale_f
+	ftm.top_radius = 0.01 * scale_f
+	ftm.height = 0.42 * scale_f
+	ftm.radial_segments = 8
+	f_tip.mesh = ftm
+	f_tip.position.y = 2.98 * scale_f
+	f_tip.material_override = gold_mat
+	root.add_child(f_tip)
+
+	return root
+
 static func _build_tesla_coil_3d(copper_col: Color, plasma_col: Color, scale_f: float = 1.0) -> Node3D:
 	var root := Node3D.new()
 	var cop_mat := _mat(copper_col, 0.26, 0.85, 0.12)
@@ -1637,6 +1768,11 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		crown_node.name = "CenterLollipop"
 		crown_node.position = Vector3(0.0, center_h + 0.06, 0.0)
 		root.add_child(crown_node)
+	elif center_style == "monas":
+		var monas_big := _build_monas_3d(center_col.lightened(0.08), crown_col, 1.05)
+		monas_big.name = "CenterMonas"
+		monas_big.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(monas_big)
 	elif center_style == "sky_tower":
 		crown_node = _build_sky_tower_3d(center_col.lightened(0.22), trim_col, 1.10)
 		crown_node.name = "CenterSkyTower"
