@@ -13,6 +13,7 @@ const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoMabarScript = preload("res://modes/ludo/LudoMabar.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const ToonSkin = preload("res://scripts/ToonSkin.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 
@@ -148,6 +149,20 @@ func _ready() -> void:
 	_refresh_option_buttons()
 	sync_state(_state)
 
+# Latar desain digambar menutupi seluruh layar di belakang isi sub-menu
+func _draw() -> void:
+	var t: Texture2D = ToonSkin.tex("bg")
+	if t == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	var k: float = maxf(vp.x / t.get_width(), vp.y / t.get_height())
+	var sz: Vector2 = t.get_size() * k
+	draw_texture_rect(t, Rect2((vp - sz) * 0.5 - global_position, sz), false)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_SORT_CHILDREN:
+		queue_redraw()
+
 func _process(delta: float) -> void:
 	if _preview_pivot != null and is_instance_valid(_preview_pivot):
 		_preview_pivot.rotation.y += delta * 0.75
@@ -196,7 +211,7 @@ func _build_ui() -> void:
 func _build_toon_header() -> Control:
 	var head := Control.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.custom_minimum_size = Vector2(0, 78)
+	head.custom_minimum_size = Vector2(0, 104)
 
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -221,15 +236,15 @@ func _build_toon_header() -> Control:
 	right.add_theme_constant_override("separation", 10)
 	row.add_child(right)
 
-	var rank_b := ToonKit.ToonIconBtn.new("trophy", 52.0)
+	var rank_b := ToonSkin.icon_button("icon_trophy", Vector2(54, 54))
 	rank_b.pressed.connect(func(): rank_requested.emit())
 	right.add_child(rank_b)
 
-	var friends_b := ToonKit.ToonIconBtn.new("friends", 52.0)
+	var friends_b := ToonSkin.icon_button("icon_friends", Vector2(54, 54))
 	friends_b.pressed.connect(_toggle_mabar)
 	right.add_child(friends_b)
 
-	var exit_b := ToonKit.ToonIconBtn.new("exit", 52.0)
+	var exit_b := ToonSkin.icon_button("icon_exit", Vector2(48, 50))
 	exit_b.pressed.connect(func(): back_requested.emit())
 	right.add_child(exit_b)
 
@@ -237,7 +252,7 @@ func _build_toon_header() -> Control:
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cc.add_child(ToonKit.logo(40))
+	cc.add_child(ToonSkin.logo(124.0))
 	head.add_child(cc)
 	return head
 
@@ -315,6 +330,7 @@ func _build_sub_menu_view() -> Control:
 	var left := ToonKit.ToonPanel.new("KARAKTER & PION 3D", [_pawn_idx_lbl, _rarity_pill])
 	left.size_flags_stretch_ratio = 1.0
 	body.add_child(left)
+	ToonSkin.panel(left)
 	_team_title = left.title_label
 	var lcol: VBoxContainer = left.body
 	lcol.add_theme_constant_override("separation", 10)
@@ -325,7 +341,7 @@ func _build_sub_menu_view() -> Control:
 	stage_row.add_theme_constant_override("separation", 8)
 	lcol.add_child(stage_row)
 
-	var prev_p := ToonKit.ToonIconBtn.new("chevron_l", 50.0)
+	var prev_p := ToonSkin.icon_button("arrow_l", Vector2(50, 70))
 	prev_p.pressed.connect(func(): _pick_pawn_step(-1))
 	stage_row.add_child(prev_p)
 
@@ -334,7 +350,7 @@ func _build_sub_menu_view() -> Control:
 	stage_row.add_child(_stage_frame)
 	_build_3d_stage_inside(_stage_frame)
 
-	var next_p := ToonKit.ToonIconBtn.new("chevron_r", 50.0)
+	var next_p := ToonSkin.icon_button("arrow_r", Vector2(50, 70))
 	next_p.pressed.connect(func(): _pick_pawn_step(1))
 	stage_row.add_child(next_p)
 
@@ -376,11 +392,13 @@ func _build_sub_menu_view() -> Control:
 		bar.add_child(b)
 		_swatches[i] = b
 		ToonKit.style_team_btn(b, i, false, TeamColors.short_name(i).to_upper())
+		ToonSkin.team_button(b, i, false)
 
 	# --- KOLOM KANAN: map aktif + dropdown Mode/Pemain/Format + MULAI MAIN ---
 	var right := ToonKit.ToonPanel.new("PENGATURAN MAIN")
 	right.size_flags_stretch_ratio = 1.12
 	body.add_child(right)
+	ToonSkin.panel(right)
 	var rcol: VBoxContainer = right.body
 	rcol.add_theme_constant_override("separation", 12)
 
@@ -439,6 +457,7 @@ func _build_sub_menu_view() -> Control:
 
 	var change_b := ToonKit.btn("◀ GANTI MAP", "orange", 17, Vector2(150, 56))
 	change_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ToonSkin.button(change_b, "btn_orange", 26.0, 23.0)
 	change_b.pressed.connect(func(): change_map_requested.emit())
 	map_bar.add_child(change_b)
 
@@ -467,6 +486,10 @@ func _build_sub_menu_view() -> Control:
 	)
 	_tab_match_box.add_child(ToonKit.form_row("gear", "FORMAT", _format_opt))
 
+	for ob in [_mode_opt, _count_opt, _format_opt]:
+		ToonSkin.button(ob as Button, "dropdown", 22.0, 48.0, 22.0)
+		(ob as OptionButton).add_theme_icon_override("arrow", ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8)))
+
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
 	_tab_match_box.add_child(_online_box)
@@ -479,6 +502,7 @@ func _build_sub_menu_view() -> Control:
 
 	_start_btn = ToonKit.cta(START_TXT, 66.0, 30)
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ToonSkin.button(_start_btn, "btn_cta", 40.0, 40.0, 30.0)
 	_start_btn.pressed.connect(_on_start_pressed)
 	rcol.add_child(_start_btn)
 
@@ -1028,14 +1052,17 @@ func _refresh_color_swatches() -> void:
 				b.disabled = true
 				b.modulate = Color(0.58, 0.60, 0.68, 0.78)
 				ToonKit.style_team_btn(b, idx, false, "%s\n🔒 %s" % [base_lbl, oname])
+				ToonSkin.team_button(b, idx, false)
 			else:
 				b.disabled = false
 				b.modulate = Color(1, 1, 1, 1)
 				ToonKit.style_team_btn(b, idx, idx == pc, ("%s ★" % base_lbl) if idx == pc else base_lbl)
+				ToonSkin.team_button(b, idx, idx == pc)
 		else:
 			b.disabled = false
 			b.modulate = Color(1, 1, 1, 1)
 			ToonKit.style_team_btn(b, idx, idx == pc, ("%s ★" % base_lbl) if idx == pc else base_lbl)
+			ToonSkin.team_button(b, idx, idx == pc)
 
 func _on_mabar_changed(_txt: String, connected: bool) -> void:
 	if not connected:
