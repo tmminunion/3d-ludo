@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/game_services_project_id" />
+        <meta-data
+            android:name="org.godotengine.plugin.v2.CupTipPlayGames"
+            android:value="id.nufat.thecuptip.pgs.CupTipPlayGames" />
+    </application>
+</manifest>

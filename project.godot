@@ -24,6 +24,7 @@ MabarNet="*res://scripts/MabarNet.gd"
 SponsorAds="*res://scripts/SponsorAds.gd"
 DlcManager="*res://scripts/DlcManager.gd"
 AdMobClient="*res://scripts/AdMobClient.gd"
+PlayGamesClient="*res://scripts/PlayGamesClient.gd"
 Sfx="*res://scripts/Sfx.gd"
 
 [display]

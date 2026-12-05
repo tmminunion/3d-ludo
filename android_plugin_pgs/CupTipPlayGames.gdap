@@ -1,0 +1,7 @@
+[config]
+name="CupTipPlayGames"
+binary_type="local"
+binary="CupTipPlayGames.aar"
+
+[dependencies]
+remote=["com.google.android.gms:play-services-games-v2:21.0.0"]
