@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-05T08:07:05.475547+00:00",
+  "generated_at": "2026-12-05T08:19:08.183433+00:00",
   "project": "3D Ludo",
   "summary": {
     "total_pawns": 47,
@@ -231,8 +231,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/kapten_biru.glb",
       "glb_url": "../assets/pawns/kapten_biru.glb",
-      "thumb_rel": "assets/avatars/av_04.png",
-      "thumb_url": "../assets/avatars/av_04.png",
+      "thumb_rel": "assets/avatars/av_38.png",
+      "thumb_url": "../assets/avatars/av_38.png",
       "size_kb": 109.9,
       "triangles": 4152,
       "meshes": 1,
@@ -610,8 +610,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/gatotkaca_cyber.glb",
       "glb_url": "../assets/pawns/gatotkaca_cyber.glb",
-      "thumb_rel": "assets/avatars/av_12.png",
-      "thumb_url": "../assets/avatars/av_12.png",
+      "thumb_rel": "assets/avatars/av_08.png",
+      "thumb_url": "../assets/avatars/av_08.png",
       "size_kb": 240.9,
       "triangles": 9888,
       "meshes": 1,
@@ -746,8 +746,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/buddy_celengan.glb",
       "glb_url": "../assets/pawns/buddy_celengan.glb",
-      "thumb_rel": "assets/avatars/av_16.png",
-      "thumb_url": "../assets/avatars/av_16.png",
+      "thumb_rel": "assets/avatars/av_46.png",
+      "thumb_url": "../assets/avatars/av_46.png",
       "size_kb": 254.6,
       "triangles": 10508,
       "meshes": 1,
@@ -814,8 +814,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/arjuna_panah.glb",
       "glb_url": "../assets/pawns/arjuna_panah.glb",
-      "thumb_rel": "assets/avatars/av_15.png",
-      "thumb_url": "../assets/avatars/av_15.png",
+      "thumb_rel": "assets/avatars/av_32.png",
+      "thumb_url": "../assets/avatars/av_32.png",
       "size_kb": 113.1,
       "triangles": 4488,
       "meshes": 1,
@@ -849,8 +849,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/bima_gada.glb",
       "glb_url": "../assets/pawns/bima_gada.glb",
-      "thumb_rel": "assets/avatars/av_16.png",
-      "thumb_url": "../assets/avatars/av_16.png",
+      "thumb_rel": "assets/avatars/av_36.png",
+      "thumb_url": "../assets/avatars/av_36.png",
       "size_kb": 122.4,
       "triangles": 4880,
       "meshes": 1,
@@ -882,8 +882,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/patih_gajah.glb",
       "glb_url": "../assets/pawns/patih_gajah.glb",
-      "thumb_rel": "assets/avatars/av_17.png",
-      "thumb_url": "../assets/avatars/av_17.png",
+      "thumb_rel": "assets/avatars/av_41.png",
+      "thumb_url": "../assets/avatars/av_41.png",
       "size_kb": 90.6,
       "triangles": 3524,
       "meshes": 1,
@@ -915,8 +915,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/rangda_api.glb",
       "glb_url": "../assets/pawns/rangda_api.glb",
-      "thumb_rel": "assets/avatars/av_18.png",
-      "thumb_url": "../assets/avatars/av_18.png",
+      "thumb_rel": "assets/avatars/av_26.png",
+      "thumb_url": "../assets/avatars/av_26.png",
       "size_kb": 109.9,
       "triangles": 4344,
       "meshes": 1,
@@ -1121,8 +1121,8 @@
       "is_buddy": false,
       "glb_rel": "assets/pawns/pirate_gold.glb",
       "glb_url": "../assets/pawns/pirate_gold.glb",
-      "thumb_rel": "assets/avatars/av_27.png",
-      "thumb_url": "../assets/avatars/av_27.png",
+      "thumb_rel": "assets/avatars/av_09.png",
+      "thumb_url": "../assets/avatars/av_09.png",
       "size_kb": 99.3,
       "triangles": 3896,
       "meshes": 1,
@@ -1730,8 +1730,7 @@
       "url": "../assets/avatars/av_04.png",
       "size_kb": 28.4,
       "used_by": [
-        "classic_buddy",
-        "kapten_biru"
+        "classic_buddy"
       ]
     },
     {
@@ -1766,14 +1765,18 @@
       "rel_path": "assets/avatars/av_08.png",
       "url": "../assets/avatars/av_08.png",
       "size_kb": 34.3,
-      "used_by": []
+      "used_by": [
+        "gatotkaca_cyber"
+      ]
     },
     {
       "filename": "av_09.png",
       "rel_path": "assets/avatars/av_09.png",
       "url": "../assets/avatars/av_09.png",
       "size_kb": 26.8,
-      "used_by": []
+      "used_by": [
+        "pirate_gold"
+      ]
     },
     {
       "filename": "av_10.png",
@@ -1799,8 +1802,7 @@
       "url": "../assets/avatars/av_12.png",
       "size_kb": 36.5,
       "used_by": [
-        "samurai_api",
-        "gatotkaca_cyber"
+        "samurai_api"
       ]
     },
     {
@@ -1827,8 +1829,7 @@
       "url": "../assets/avatars/av_15.png",
       "size_kb": 30.8,
       "used_by": [
-        "buddy_barong",
-        "arjuna_panah"
+        "buddy_barong"
       ]
     },
     {
@@ -1837,9 +1838,7 @@
       "url": "../assets/avatars/av_16.png",
       "size_kb": 30.7,
       "used_by": [
-        "ondel_mini",
-        "buddy_celengan",
-        "bima_gada"
+        "ondel_mini"
       ]
     },
     {
@@ -1848,8 +1847,7 @@
       "url": "../assets/avatars/av_17.png",
       "size_kb": 28.1,
       "used_by": [
-        "buddy_salju",
-        "patih_gajah"
+        "buddy_salju"
       ]
     },
     {
@@ -1858,8 +1856,7 @@
       "url": "../assets/avatars/av_18.png",
       "size_kb": 31.9,
       "used_by": [
-        "astronot_ludo",
-        "rangda_api"
+        "astronot_ludo"
       ]
     },
     {
@@ -1926,7 +1923,9 @@
       "rel_path": "assets/avatars/av_26.png",
       "url": "../assets/avatars/av_26.png",
       "size_kb": 37.6,
-      "used_by": []
+      "used_by": [
+        "rangda_api"
+      ]
     },
     {
       "filename": "av_27.png",
@@ -1934,8 +1933,7 @@
       "url": "../assets/avatars/av_27.png",
       "size_kb": 35.1,
       "used_by": [
-        "kitsune_cyber",
-        "pirate_gold"
+        "kitsune_cyber"
       ]
     },
     {
@@ -1977,7 +1975,9 @@
       "rel_path": "assets/avatars/av_32.png",
       "url": "../assets/avatars/av_32.png",
       "size_kb": 39.4,
-      "used_by": []
+      "used_by": [
+        "arjuna_panah"
+      ]
     },
     {
       "filename": "av_33.png",
@@ -2005,7 +2005,9 @@
       "rel_path": "assets/avatars/av_36.png",
       "url": "../assets/avatars/av_36.png",
       "size_kb": 32.1,
-      "used_by": []
+      "used_by": [
+        "bima_gada"
+      ]
     },
     {
       "filename": "av_37.png",
@@ -2019,7 +2021,9 @@
       "rel_path": "assets/avatars/av_38.png",
       "url": "../assets/avatars/av_38.png",
       "size_kb": 34.7,
-      "used_by": []
+      "used_by": [
+        "kapten_biru"
+      ]
     },
     {
       "filename": "av_39.png",
@@ -2042,7 +2046,9 @@
       "rel_path": "assets/avatars/av_41.png",
       "url": "../assets/avatars/av_41.png",
       "size_kb": 31.4,
-      "used_by": []
+      "used_by": [
+        "patih_gajah"
+      ]
     },
     {
       "filename": "av_42.png",
@@ -2079,7 +2085,9 @@
       "rel_path": "assets/avatars/av_46.png",
       "url": "../assets/avatars/av_46.png",
       "size_kb": 34.7,
-      "used_by": []
+      "used_by": [
+        "buddy_celengan"
+      ]
     },
     {
       "filename": "av_47.png",
