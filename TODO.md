@@ -86,3 +86,11 @@
   - Kalah: Pionmu bergaya `dizzy` lucu di papan & di Panggung 3D modal kalah, sementara pion tim pemenang joget merayakan kemenangan.
 - [x] **7.5 Login Bonus 7 Hari (`PlayerProfile.gd`, `LudoMainLobby.gd`):** Tombol **HADIAH** ber-badge notifikasi di Lobi Utama + kalender klaim 7 hari (+50 sampai +350 VP + bonus Dadu Cyber Neon di Hari ke-7).
 - [ ] **7.6 Backlog Lanjutan (Opsional):** Mode Ludo Turbo (Petak Power-Up) dan Halaman Statistik & Gelar Profil.
+
+---
+
+## Phase 8: Koleksi 11 Karakter Chibi Poster Resmi (`.glb` + Thumbnail Estetik Profil)
+- [x] **8.1 Desain & Ekstrak 11 Thumbnail Potret Estetik (`assets/pawns/thumbs/*.jpg`):** Potong & poles 11 potret `256×256` langsung dari poster resmi `191901.png` (`chibi_pangeran`, `chibi_robot`, `chibi_astronot`, `chibi_penguin`, `chibi_ondel`, `chibi_shogun`, `chibi_kucing_disko`, `chibi_ninja_beat`, `chibi_samurai_muda`, `chibi_panda_beat`, `chibi_malaikat`) agar tampil tajam & estetik di halaman Profil & Galeri Pion.
+- [x] **8.2 Generator 11 Model 3D Chibi (`tools/gen_poster11_pawns.py` → `assets/pawns/chibi_*.glb`):** Bangun 11 model `.glb` bergaya Chibi PBR dengan aksesoris khas tiap karakter, alas datar sumbu-Y bebas bug roda vertikal, dan normalisasi seragam `H = 1.35`, `Ymin = 0.000`.
+- [x] **8.3 Registrasi Katalog & Manifest Studio (`scripts/PawnCatalog.gd`, `web-studio/data/manifest.json`):** Daftarkan seluruh 11 karakter Chibi Poster lengkap dengan `thumb_path` baru dan perbarui manifest 3D Ludo Studio (total 47 pion).
+- [ ] **8.4 Verifikasi Visual di Profil, Galeri Pion & 3D Ludo Studio:** Cek tampilan kartu thumbnail estetik di halaman Profil/Lobby Android dan inspeksi 3D di Studio.
