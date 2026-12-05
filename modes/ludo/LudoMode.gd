@@ -95,6 +95,8 @@ var _crown_base_y: float = 0.92
 var _center_style: String = "blackhole"
 var _lounge_enabled: bool = true
 var _dice_node: Node3D = null
+var _team_dice_nodes: Dictionary = {}   # team_idx -> Node3D mesh dadu khusus tiap tim
+var _team_dice_ids: Dictionary = {}     # team_idx -> dice_id unik tiap tim
 
 # Data pemain & pion: _pawns[team][pawn_idx] = {steps: int (-1=yard, 0..50=track, 51..55=home, 56=done), node: Node3D, ring: MeshInstance3D, body: StaticBody3D}
 var _players: Dictionary = {} # team_idx -> {name, is_ai, stars, finished, captures}
@@ -623,11 +625,23 @@ func start_mode(cfg: Dictionary) -> void:
 	_max_six_chain = int(brules.get("max_six_chain", 3))
 	_blockade = bool(brules.get("blockade", false))
 
-	# Bendera kustom di markas pemain memakai pilihan DLC/Battle Pass, sedangkan markas lawan memakai bendera klasik
+	# Bendera kustom di markas pemain memakai pilihannya; tiap markas lawan mendapat gaya bendera variatif dari koleksi
 	var team_flag_defs: Dictionary = {}
-	var default_flag_def: Dictionary = LudoCatalog.load_flag_def(LudoCatalog.DEFAULT_FLAG_ID)
+	var all_flags: Array = LudoCatalog.list_flag_ids()
+	var opp_flags: Array = []
+	for fid_v in all_flags:
+		var fid_s: String = String(fid_v)
+		if fid_s != _flag_id:
+			opp_flags.append(fid_s)
+	opp_flags.shuffle()
+	var opp_fi: int = 0
 	for ti_f in range(4):
-		team_flag_defs[ti_f] = LudoCatalog.load_flag_def(_flag_id) if ti_f == _human_team else default_flag_def
+		if ti_f == _human_team:
+			team_flag_defs[ti_f] = LudoCatalog.load_flag_def(_flag_id)
+		else:
+			var pick_f: String = String(opp_flags[opp_fi % opp_flags.size()]) if not opp_flags.is_empty() else LudoCatalog.DEFAULT_FLAG_ID
+			opp_fi += 1
+			team_flag_defs[ti_f] = LudoCatalog.load_flag_def(pick_f)
 	var built: Dictionary = LudoBoardBuilder.build_scene(self, _board_def, team_flag_defs)
 	_ludo_env = built.get("environment", null) as Environment
 	_apply_exclusive_environment(_ludo_env)
@@ -797,16 +811,70 @@ func _yard_hover_pos(team_idx: int) -> Vector3:
 	var yc: Vector3 = _yard_dice_center(team_idx)
 	return Vector3(yc.x, _dice_floor_y + 2.35, yc.z)
 
+func _pick_team_dice_id(team_idx: int, used: Dictionary, all_dice: Array) -> String:
+	# Preferensi gaya dadu yang serasi dengan warna benteng (0=Merah, 1=Biru, 2=Hijau, 3=Kuning)
+	var prefs: Dictionary = {
+		0: ["dragon_crimson", "ruby_emperor", "dadu_lava_emas", "amethyst_king"],
+		1: ["cosmic_void", "cyber_neon", "sapphire_bolt", "crystal_ice", "arctic_nova", "dadu_aurora_es"],
+		2: ["toxic_volt", "dadu_zamrud_rimba", "crystal_ice", "cyber_neon"],
+		3: ["royal_gold", "solar_star", "dadu_lava_emas", "classic"],
+	}
+	var cands: Array = (prefs.get(team_idx, []) as Array).duplicate()
+	cands.shuffle()
+	for cid_v in cands:
+		var cid: String = String(cid_v)
+		if all_dice.has(cid) and not used.has(cid):
+			return cid
+	var rest: Array = []
+	for cid_v in all_dice:
+		var cid: String = String(cid_v)
+		if not used.has(cid):
+			rest.append(cid)
+	if not rest.is_empty():
+		rest.shuffle()
+		return String(rest[0])
+	return LudoCatalog.DEFAULT_DICE_ID
+
+func _switch_dice_for_team(team_idx: int) -> void:
+	if not _team_dice_nodes.has(team_idx):
+		return
+	var target: Node3D = _team_dice_nodes[team_idx] as Node3D
+	if target == null or target == _dice_node:
+		return
+	var prev_pos: Vector3 = _dice_node.position if _dice_node != null else _yard_hover_pos(team_idx)
+	var prev_quat: Quaternion = _dice_node.quaternion if _dice_node != null else Quaternion.IDENTITY
+	for ti_k in _team_dice_nodes.keys():
+		var dn: Node3D = _team_dice_nodes[ti_k] as Node3D
+		if dn != null:
+			dn.visible = (int(ti_k) == team_idx)
+	target.position = prev_pos
+	target.quaternion = prev_quat
+	_dice_node = target
+
 func _setup_dice() -> void:
-	var d_def: Dictionary = LudoCatalog.load_dice_def(_dice_id)
 	_dice_yard_surface_y = _tile_h + _yard_elev + 0.135
 	_dice_floor_y = _dice_yard_surface_y + 0.645
 	_dice_target_center = _yard_dice_center(0)
 	_dice_hover_pos = _yard_hover_pos(0)
-	_dice_node = LudoBoardBuilder.create_dice_mesh(d_def)
-	_dice_node.scale = Vector3(0.86, 0.86, 0.86)
-	_dice_node.position = _dice_hover_pos
-	add_child(_dice_node)
+	_team_dice_nodes.clear()
+	_team_dice_ids.clear()
+
+	var all_dice: Array = LudoCatalog.list_dice_ids()
+	var used_dice: Dictionary = {_dice_id: true}
+	for ti in range(4):
+		var did: String = _dice_id if ti == _human_team else _pick_team_dice_id(ti, used_dice, all_dice)
+		used_dice[did] = true
+		_team_dice_ids[ti] = did
+		var d_def: Dictionary = LudoCatalog.load_dice_def(did)
+		var dn: Node3D = LudoBoardBuilder.create_dice_mesh(d_def)
+		dn.scale = Vector3(0.86, 0.86, 0.86)
+		dn.position = _dice_hover_pos
+		dn.visible = false
+		add_child(dn)
+		_team_dice_nodes[ti] = dn
+
+	var init_t: int = _active_teams[0] if not _active_teams.is_empty() else 0
+	_switch_dice_for_team(init_t)
 
 	# Cincin neon interaktif di sekitar dadu saat giliran pemain (tanda siap diketuk)
 	_dice_ready_ring = MeshInstance3D.new()
@@ -1411,9 +1479,10 @@ func _set_dice_collider_enabled(enabled: bool) -> void:
 			cs.disabled = not enabled
 
 func _lift_dice_to_ready() -> void:
+	var cur_t: int = _current_team()
+	_switch_dice_for_team(cur_t)
 	if _dice_node == null:
 		return
-	var cur_t: int = _current_team()
 	_dice_target_center = _yard_dice_center(cur_t)
 	_dice_hover_pos = _yard_hover_pos(cur_t)
 	if _dice_lift_tween != null and _dice_lift_tween.is_valid():
