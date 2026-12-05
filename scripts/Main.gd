@@ -110,12 +110,45 @@ func _show_main_lobby() -> void:
 	if _main_lobby.has_signal("season_requested"):
 		_main_lobby.connect("season_requested", Callable(self, "_show_season_page"))
 
+func _mount_themed_page(pg: Control, bg_path: String, tint_top: Color, tint_bot: Color) -> void:
+	var wrap := Control.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_layer.add_child(wrap)
+
+	var bg := TextureRect.new()
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(bg_path):
+		bg.texture = load(bg_path) as Texture2D
+	elif ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		bg.texture = load("res://assets/submenu_bg.jpg") as Texture2D
+	wrap.add_child(bg)
+
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([tint_top, tint_bot])
+	grad.offsets = PackedFloat32Array([0.0, 1.0])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
+	var scrim := TextureRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.texture = gtex
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(scrim)
+
+	pg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wrap.add_child(pg)
+
 func _show_profile_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var pg: Control = ProfilePageScript.new()
-	pg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui_layer.add_child(pg)
+	_mount_themed_page(pg, "res://assets/ludo/bg_neon_nexus.jpg", Color(0.02, 0.06, 0.16, 0.56), Color(0.01, 0.03, 0.10, 0.72))
 	pg.connect("back_requested", Callable(self, "_show_main_lobby"))
 	pg.connect("color_selected", Callable(self, "_on_profile_color"))
 	call_deferred("_translate_ui")
@@ -127,8 +160,7 @@ func _show_rank_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var rp: Control = RankingPanelScript.new()
-	rp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui_layer.add_child(rp)
+	_mount_themed_page(rp, "res://assets/ludo/bg_candi_nusantara.jpg", Color(0.02, 0.05, 0.14, 0.58), Color(0.01, 0.03, 0.09, 0.74))
 	rp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	call_deferred("_translate_ui")
 
@@ -136,8 +168,7 @@ func _show_battle_pass_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var mp: Control = MissionsPageScript.new()
-	mp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui_layer.add_child(mp)
+	_mount_themed_page(mp, "res://assets/ludo/bg_sky_island.jpg", Color(0.02, 0.06, 0.16, 0.56), Color(0.01, 0.04, 0.12, 0.72))
 	mp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	if mp.has_signal("open_season_requested"):
 		mp.connect("open_season_requested", Callable(self, "_show_season_page"))
@@ -147,8 +178,7 @@ func _show_season_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var sp: Control = SeasonProgressPageScript.new()
-	sp.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ui_layer.add_child(sp)
+	_mount_themed_page(sp, "res://assets/ludo/bg_royal_gold.jpg", Color(0.04, 0.05, 0.14, 0.54), Color(0.02, 0.03, 0.10, 0.72))
 	sp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	call_deferred("_translate_ui")
 

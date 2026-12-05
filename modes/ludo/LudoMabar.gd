@@ -125,9 +125,19 @@ static func too_many(peers: Array, count: int) -> bool:
 # ---------------------------------------------------------------- UI BUILD
 func _build() -> void:
 	_built = true
+	var bg_tex := TextureRect.new()
+	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/ludo/bg_neon_nexus.jpg"):
+		bg_tex.texture = load("res://assets/ludo/bg_neon_nexus.jpg") as Texture2D
+	add_child(bg_tex)
+
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.03, 0.09, 0.88)
+	dim.color = Color(0.01, 0.04, 0.12, 0.66)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var margin := MarginContainer.new()
