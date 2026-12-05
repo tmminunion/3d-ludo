@@ -1,0 +1,175 @@
+extends RefCounted
+# LudoVfx.gd — Modul VFX 3D modular untuk 3D Ludo:
+# - Shockwave cincin energi
+# - Ledakan partikel 3D (confetti / percikan)
+# - Balon Emote 3D melayang (Label3D billboard)
+# - Objek Lempar 3D parabolik (Roket, Tomat, Petir, Bunga, & DLC baru)
+
+const NEON: Color = Color(0.18, 0.88, 1.0)
+const GOLD: Color = Color(1.0, 0.82, 0.20)
+
+static func spawn_shockwave(host: Node3D, pos: Vector3, col: Color, max_scale: float = 2.4) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.36
+	tm.outer_radius = 0.48
+	ring.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = 2.4
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.position = Vector3(pos.x, pos.y + 0.08, pos.z)
+	ring.scale = Vector3(0.3, 0.3, 0.3)
+	host.add_child(ring)
+	var tw := host.create_tween()
+	tw.tween_property(ring, "scale", Vector3(max_scale, 0.35, max_scale), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.finished.connect(func():
+		if is_instance_valid(ring):
+			ring.queue_free()
+	)
+
+static func spawn_vfx_burst(host: Node3D, pos: Vector3, col: Color, count: int = 12, spread: float = 1.4, height: float = 1.6) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var palette: Array = [col, GOLD, NEON, Color(1.0, 0.34, 0.72), Color(0.20, 0.96, 0.62)]
+	for i in range(count):
+		var shard := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.14, 0.14)
+		shard.mesh = bm
+		var c_use: Color = palette[i % palette.size()] as Color
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = c_use
+		mat.emission_enabled = true
+		mat.emission = c_use
+		mat.emission_energy_multiplier = 1.8
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shard.material_override = mat
+		shard.position = pos
+		host.add_child(shard)
+		var ang: float = (float(i) / float(maxi(1, count))) * TAU + randf_range(-0.25, 0.25)
+		var rad: float = randf_range(spread * 0.45, spread)
+		var peak := pos + Vector3(cos(ang) * rad * 0.65, randf_range(height * 0.55, height), sin(ang) * rad * 0.65)
+		var land := pos + Vector3(cos(ang) * rad, -0.15, sin(ang) * rad)
+		var tw := host.create_tween()
+		tw.tween_property(shard, "position", peak, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(shard, "rotation", Vector3(randf() * TAU, randf() * TAU, randf() * TAU), 0.72)
+		tw.tween_property(shard, "position", land, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.42)
+		tw.finished.connect(func():
+			if is_instance_valid(shard):
+				shard.queue_free()
+		)
+
+static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String, label_txt: String, col: Color) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var lbl := Label3D.new()
+	lbl.text = "%s %s" % [icon_txt, label_txt]
+	lbl.font_size = 72
+	lbl.pixel_size = 0.011
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	lbl.outline_size = 14
+	lbl.outline_modulate = col.darkened(0.55)
+	lbl.position = base_pos
+	lbl.scale = Vector3(0.25, 0.25, 0.25)
+	host.add_child(lbl)
+	var tw := host.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector3(1.15, 1.15, 1.15), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", base_pos.y + 1.85, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(1.05)
+	tw.finished.connect(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)
+
+static func launch_throwable_3d(host: Node3D, start_p: Vector3, end_p: Vector3, kind: String, icon_txt: String, col: Color, on_impact: Callable = Callable()) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var proj := Node3D.new()
+	proj.position = start_p
+	host.add_child(proj)
+
+	var mat_main := StandardMaterial3D.new()
+	mat_main.albedo_color = col
+	mat_main.emission_enabled = true
+	mat_main.emission = col
+	mat_main.emission_energy_multiplier = 1.6
+	mat_main.roughness = 0.25
+
+	if kind == "rocket":
+		var body := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.20; cm.bottom_radius = 0.24; cm.height = 0.85
+		body.mesh = cm
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(0.95, 0.96, 1.0)
+		bmat.metallic = 0.35; bmat.roughness = 0.25
+		body.material_override = bmat
+		body.rotation_degrees = Vector3(90, 0, 0)
+		proj.add_child(body)
+		var nose := MeshInstance3D.new()
+		var nm := CylinderMesh.new()
+		nm.top_radius = 0.02; nm.bottom_radius = 0.21; nm.height = 0.38
+		nose.mesh = nm
+		nose.material_override = mat_main
+		nose.position = Vector3(0.0, 0.0, -0.58)
+		nose.rotation_degrees = Vector3(90, 0, 0)
+		proj.add_child(nose)
+		var flame := MeshInstance3D.new()
+		var fm := SphereMesh.new()
+		fm.radius = 0.19; fm.height = 0.42
+		flame.mesh = fm
+		var fmat := StandardMaterial3D.new()
+		fmat.albedo_color = Color(1.0, 0.78, 0.15)
+		fmat.emission_enabled = true; fmat.emission = Color(1.0, 0.45, 0.05); fmat.emission_energy_multiplier = 3.2
+		flame.material_override = fmat
+		flame.position = Vector3(0.0, 0.0, 0.52)
+		proj.add_child(flame)
+	else:
+		var orb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.32; sm.height = 0.64
+		orb.mesh = sm
+		orb.material_override = mat_main
+		proj.add_child(orb)
+		var tag := Label3D.new()
+		tag.text = icon_txt
+		tag.font_size = 64
+		tag.pixel_size = 0.012
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.position = Vector3(0.0, 0.48, 0.0)
+		proj.add_child(tag)
+
+	var dur: float = 0.72
+	var tw := host.create_tween()
+	tw.tween_method(func(t: float):
+		if not is_instance_valid(proj):
+			return
+		var p_now: Vector3 = start_p.lerp(end_p, t)
+		p_now.y += sin(t * PI) * 4.2
+		var t_next: float = minf(1.0, t + 0.03)
+		var p_next: Vector3 = start_p.lerp(end_p, t_next)
+		p_next.y += sin(t_next * PI) * 4.2
+		proj.position = p_now
+		if p_next.distance_to(p_now) > 0.001:
+			proj.look_at(p_next, Vector3.UP)
+	, 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.finished.connect(func():
+		if is_instance_valid(proj):
+			proj.queue_free()
+		spawn_shockwave(host, end_p, col, 2.8)
+		spawn_vfx_burst(host, end_p + Vector3(0.0, 0.4, 0.0), col, 14, 1.8, 2.0)
+		if on_impact.is_valid():
+			on_impact.call()
+	)
