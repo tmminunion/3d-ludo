@@ -15,7 +15,7 @@ const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rum
 const DEFAULT_BOARD_ID: String = "candy_lollipop"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"
-const BUILTIN_DICE_ORDER: Array = ["classic", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova"]
+const BUILTIN_DICE_ORDER: Array = ["classic", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova", "emas_garuda", "perak_bulan", "hijau_pandan", "hitam_mutiara", "jingga_permen", "nebula_ungu"]
 const DEFAULT_DICE_ID: String = "classic"
 
 const DLC_FLAG_DIR: String = "user://dlc/flags"
@@ -563,6 +563,90 @@ const BUILTIN_FLAGS: Dictionary = {
 }
 
 const BUILTIN_DICE: Dictionary = {
+	"emas_garuda": {
+		"title": "Emas Garuda",
+		"texture": "res://assets/ludo/dice/atlas_emas_garuda.png",
+		"atlas": true,
+		"metallic": 0.55,
+		"roughness": 0.35,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_emas_garuda.png",
+		"unlock_type": "vp",
+		"cost_vp": 600,
+		"min_rp": 0,
+	},
+	"perak_bulan": {
+		"title": "Perak Bulan",
+		"texture": "res://assets/ludo/dice/atlas_perak_bulan.png",
+		"atlas": true,
+		"metallic": 0.5,
+		"roughness": 0.3,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_perak_bulan.png",
+		"unlock_type": "vp",
+		"cost_vp": 600,
+		"min_rp": 0,
+	},
+	"hijau_pandan": {
+		"title": "Hijau Pandan",
+		"texture": "res://assets/ludo/dice/atlas_hijau_pandan.png",
+		"atlas": true,
+		"metallic": 0.15,
+		"roughness": 0.3,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_hijau_pandan.png",
+		"unlock_type": "vp",
+		"cost_vp": 800,
+		"min_rp": 0,
+	},
+	"hitam_mutiara": {
+		"title": "Hitam Mutiara",
+		"texture": "res://assets/ludo/dice/atlas_hitam_mutiara.png",
+		"atlas": true,
+		"metallic": 0.3,
+		"roughness": 0.25,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_hitam_mutiara.png",
+		"unlock_type": "vp",
+		"cost_vp": 800,
+		"min_rp": 0,
+	},
+	"jingga_permen": {
+		"title": "Jingga Permen",
+		"texture": "res://assets/ludo/dice/atlas_jingga_permen.png",
+		"atlas": true,
+		"metallic": 0.05,
+		"roughness": 0.4,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_jingga_permen.png",
+		"unlock_type": "vp",
+		"cost_vp": 1000,
+		"min_rp": 0,
+	},
+	"nebula_ungu": {
+		"title": "Nebula Ungu",
+		"texture": "res://assets/ludo/dice/atlas_nebula_ungu.png",
+		"atlas": true,
+		"metallic": 0.2,
+		"roughness": 0.3,
+		"emission_energy": 0.03,
+		"pip_emission": 0.0,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_nebula_ungu.png",
+		"unlock_type": "vp",
+		"cost_vp": 1200,
+		"min_rp": 0,
+	},
 	"classic": {
 		"title": "Klasik Gading",
 		"base_color": "#f2f6ff",
@@ -1120,6 +1204,12 @@ static func load_dice_def(dice_id: String) -> Dictionary:
 	if BUILTIN_DICE.has(did):
 		var cp: Dictionary = (BUILTIN_DICE[did] as Dictionary).duplicate(true)
 		cp["id"] = did
+		if cp.has("texture") and cp["texture"] is String:
+			var core_tex: Texture2D = _resolve_dice_texture(cp["texture"])
+			if core_tex != null:
+				cp["texture"] = core_tex
+			else:
+				cp.erase("texture")
 		return cp
 
 	# Cek file JSON config di user://dlc/dice/<id>.json (atau fallback <id>.img dari URL proxy)
