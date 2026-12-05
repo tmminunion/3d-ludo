@@ -53,18 +53,21 @@ func _ready() -> void:
 	MabarNet.open_rooms_loaded.connect(_on_rooms)
 	MabarNet.packet_received.connect(_on_packet)
 
-func open(pc: int, board: String, count: int) -> void:
+func open(pc: int, board: String, count: int, auto_match: bool = false) -> void:
 	color_idx = pc
 	board_id = board
 	player_count = count
 	if not _built:
 		_build()
 	visible = true
-	_quick_match_searching = false
 	_stop_mm_countdown()
 	_refresh_view_mode()
 	_on_roster(MabarNet.peers, MabarNet.spectator_count)
-	MabarNet.fetch_open_rooms()
+	if auto_match and not (MabarNet.is_online() and MabarNet.room_mode == "ludo"):
+		_on_quick_match_pressed()
+	else:
+		_quick_match_searching = false
+		MabarNet.fetch_open_rooms()
 
 func close() -> void:
 	_quick_match_searching = false
