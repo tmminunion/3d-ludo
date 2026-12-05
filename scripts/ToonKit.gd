@@ -193,13 +193,13 @@ class ToonPill extends PanelContainer:
 class ToonIconBtn extends Button:
 	var kind: String = "trophy"
 	var base: Color = Color(0.10, 0.30, 0.80)
-	var flat: bool = false
+	var flat_mode: bool = false
 	var glyph_col: Color = Color(1, 1, 1)
 
 	func _init(k: String, sz: float = 52.0, base_col: Color = Color(0.10, 0.30, 0.80), is_flat: bool = false) -> void:
 		kind = k
 		base = base_col
-		flat = is_flat
+		flat_mode = is_flat
 		text = ""
 		focus_mode = Control.FOCUS_NONE
 		custom_minimum_size = Vector2(sz, sz)
@@ -207,7 +207,7 @@ class ToonIconBtn extends Button:
 		var empty := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 			add_theme_stylebox_override(st, empty)
-		if flat:
+		if flat_mode:
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse_entered.connect(func(): queue_redraw())
 		mouse_exited.connect(func(): queue_redraw())
@@ -217,7 +217,7 @@ class ToonIconBtn extends Button:
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
 		var u: float = minf(size.x, size.y) / 52.0
-		if not flat:
+		if not flat_mode:
 			var fill: Color = base
 			if disabled:
 				fill = Color(0.42, 0.50, 0.66)
@@ -480,3 +480,64 @@ static func logo(fs: int = 42) -> Control:
 	mid.add_child(lb)
 	hb.add_child(_logo_dice(14.0))
 	return hb
+
+# ================================================================= TAMBAHAN UNTUK SHOP & HALAMAN LAIN
+const LobbyKit = preload("res://scripts/LobbyKit.gd")
+
+# Pil dompet (ikon koin/permata + teks). Mengembalikan [panel, label]
+static func wallet_pill(kind: String, fs: int = 17) -> Array:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_theme_stylebox_override("panel", TS.with_margins(TS.sbox(Color(0.07, 0.22, 0.62, 0.96), 26, Color(0.04, 0.14, 0.44), 3, 4, 5), 8.0, 4.0, 16.0, 6.0))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 6)
+	pc.add_child(hb)
+	var ic := LobbyKit.HudIcon.new(kind)
+	ic.custom_minimum_size = Vector2(26, 26)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(ic)
+	var lb := UiTheme.label("", fs, Color(1, 1, 1), 5)
+	hb.add_child(lb)
+	return [pc, lb]
+
+# Plakat judul halaman (biru tua bingkai emas)
+static func title_plate(txt: String, fs: int = 26) -> Control:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.add_theme_stylebox_override("panel", TS.with_margins(TS.sbox(TS.PANEL_DEEP, 26, TS.GOLD, 4, 6, 8), 34.0, 4.0, 34.0, 9.0))
+	var lb := UiTheme.label(txt, fs, Color(1.0, 0.86, 0.30), 8)
+	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.12, 0.42))
+	var fv := FontVariation.new()
+	fv.base_font = lb.get_theme_default_font()
+	fv.variation_embolden = 0.6
+	lb.add_theme_font_override("font", fv)
+	pc.add_child(lb)
+	return pc
+
+static func _mark_selected(b: Button, base: Color, pad_h: float) -> void:
+	var sb: StyleBoxFlat = TS.btn_box(base, 18, false, pad_h)
+	sb.border_color = Color(1, 1, 1)
+	sb.set_border_width_all(4)
+	sb.border_width_bottom = 8
+	sb.shadow_color = Color(1, 1, 1, 0.45)
+	sb.shadow_size = 9
+	sb.shadow_offset = Vector2.ZERO
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, sb)
+
+# Tab/segmen: terpilih = berwarna + bingkai putih, tidak terpilih = biru redup
+static func style_tab(b: Button, col: Color, selected: bool, fs: int = 16) -> void:
+	var base: Color = col if selected else Color(0.14, 0.32, 0.70)
+	var txt_col: Color = TS.contrast_text(base) if selected else Color(0.88, 0.94, 1.0)
+	var ol: Color = base.lightened(0.45) if txt_col.r < 0.5 else Color(-1, -1, -1)
+	TS.style_button(b, base, fs, 18, txt_col, ol, 10.0)
+	if selected:
+		_mark_selected(b, base, 10.0)
+
+# Tombol status "selesai" (hijau, tidak bisa ditekan tapi tetap berwarna)
+static func done_btn(txt: String, fs: int = 15, min_size: Vector2 = Vector2(0, 46)) -> Button:
+	var b: Button = btn(txt, "green", fs, min_size)
+	b.add_theme_stylebox_override("disabled", TS.btn_box(TS.kind_color("green"), 18, false))
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1))
+	b.disabled = true
+	return b

@@ -3125,8 +3125,6 @@ func _on_sync_peer_skin(team_idx: int, pawn_id: String, dice_id_remote: String, 
 				emat.albedo_texture = etex
 				if emat.emission_enabled:
 					emat.emission_texture = etex
-		plist[pi] = pinfo
-	_pawns[team_idx] = plist
 
 func _trigger_pawn_emote(team_idx: int, pawn_idx: int, kind: String) -> void:
 	if not _pawns.has(team_idx):
