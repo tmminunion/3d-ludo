@@ -15,7 +15,16 @@ const BUILTIN_ORDER: Array = ["samudra_karang", "monas_jakarta", "kutub_kristal"
 const DEFAULT_BOARD_ID: String = "samudra_karang"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"
-const BUILTIN_DICE_ORDER: Array = ["classic", "quantum_core", "mecha_titanium", "plasma_vortex", "matrix_cipher", "holo_prism", "cyber_samurai", "ion_thruster", "solar_fusion", "cryo_zero", "omega_singularity", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova", "emas_garuda", "perak_bulan", "hijau_pandan", "hitam_mutiara", "jingga_permen", "nebula_ungu"]
+# Urutan 4 kolom selaras warna base: [MERAH, KUNING, BIRU, HIJAU] per baris
+const BUILTIN_DICE_ORDER: Array = [
+	"cyber_samurai", "mecha_titanium", "quantum_core", "matrix_cipher",
+	"dragon_crimson", "solar_fusion", "ion_thruster", "toxic_volt",
+	"ruby_emperor", "royal_gold", "classic", "hijau_pandan",
+	"plasma_vortex", "solar_star", "cyber_neon", "cryo_zero",
+	"amethyst_king", "omega_singularity", "sapphire_bolt", "holo_prism",
+	"jingga_permen", "emas_garuda", "crystal_ice", "perak_bulan",
+	"cosmic_void", "nebula_ungu", "arctic_nova", "hitam_mutiara",
+]
 const DEFAULT_DICE_ID: String = "classic"
 
 const DLC_FLAG_DIR: String = "user://dlc/flags"

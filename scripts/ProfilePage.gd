@@ -1862,18 +1862,43 @@ func _build_ui() -> void:
 	_avatar_grid.add_theme_constant_override("v_separation", 8)
 	_avatar_section_box.add_child(_avatar_grid)
 
-	# --- BAGIAN C: KOLEKSI SKIN DADU 3D (GRID KARTU BESAR 3 KOLOM) ---
+	# --- BAGIAN C: KOLEKSI SKIN DADU 3D (GRID 4 KOLOM: MERAH, KUNING, BIRU, HIJAU) ---
 	_dice_section_box = VBoxContainer.new()
 	_dice_section_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dice_section_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_dice_section_box.add_theme_constant_override("separation", 8)
+	_dice_section_box.add_theme_constant_override("separation", 6)
 	_dice_section_box.visible = false
 	rv.add_child(_dice_section_box)
 
-	_dice_status_lbl = UiTheme.label("Pilih skin Dadu 3D default untuk setiap pertandingan.", 12, Color(0.82, 0.78, 1.0), 2)
+	_dice_status_lbl = UiTheme.label("Pilih skin Dadu 3D default — disusun 4 kolom sesuai warna base.", 12, Color(0.86, 0.94, 1.0), 2)
 	_dice_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_dice_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dice_section_box.add_child(_dice_status_lbl)
+
+	var dice_base_hdr := HBoxContainer.new()
+	dice_base_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dice_base_hdr.add_theme_constant_override("separation", 8)
+	_dice_section_box.add_child(dice_base_hdr)
+	var base_cols_meta: Array = [
+		["MERAH", Color(0.92, 0.18, 0.22)],
+		["KUNING", Color(0.96, 0.74, 0.10)],
+		["BIRU", Color(0.14, 0.52, 0.96)],
+		["HIJAU", Color(0.14, 0.74, 0.34)],
+	]
+	for bcm in base_cols_meta:
+		var b_arr: Array = bcm as Array
+		var b_name: String = String(b_arr[0])
+		var b_col: Color = b_arr[1] as Color
+		var col_pill := PanelContainer.new()
+		col_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col_pill.custom_minimum_size = Vector2(0, 26)
+		col_pill.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(b_col.darkened(0.18), b_col.lightened(0.32), 10, 2, 3), 6.0, 2.0, 6.0, 4.0))
+		var col_lbl := UiTheme.label(b_name, 11, Color(1, 1, 1), 2)
+		col_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		col_pill.add_child(col_lbl)
+		dice_base_hdr.add_child(col_pill)
 
 	var dice_scroll := ScrollContainer.new()
 	dice_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1885,10 +1910,10 @@ func _build_ui() -> void:
 	_dice_section_box.add_child(dice_scroll)
 
 	_dice_grid = GridContainer.new()
-	_dice_grid.columns = 3
+	_dice_grid.columns = 4
 	_dice_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dice_grid.add_theme_constant_override("h_separation", 10)
-	_dice_grid.add_theme_constant_override("v_separation", 10)
+	_dice_grid.add_theme_constant_override("h_separation", 8)
+	_dice_grid.add_theme_constant_override("v_separation", 8)
 	_dice_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	dice_scroll.add_child(_dice_grid)
 
@@ -2274,8 +2299,8 @@ func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, act
 	thumb_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tf_sb := StyleBoxFlat.new()
 	tf_sb.bg_color = Color(0.04, 0.08, 0.18, 0.92)
-	tf_sb.set_corner_radius_all(16)
-	tf_sb.border_color = GOLD if active else (Color(0.32, 0.78, 1.0, 0.72) if unlocked else Color(0.32, 0.40, 0.56, 0.50))
+	tf_sb.set_corner_radius_all(14)
+	tf_sb.border_color = GOLD if active else (Color(accent.r, accent.g, accent.b, 0.85) if unlocked else Color(0.32, 0.40, 0.56, 0.50))
 	tf_sb.set_border_width_all(3 if active else 2)
 	thumb_frame.add_theme_stylebox_override("panel", tf_sb)
 	pic_wrap.add_child(thumb_frame)
@@ -2326,6 +2351,13 @@ func _rebuild_dice_cards() -> void:
 	for ch in _dice_grid.get_children():
 		ch.queue_free()
 	_dice_cards.clear()
+	var base_accents: Array = [
+		Color(0.95, 0.26, 0.30), # Kolom 1: MERAH
+		Color(1.00, 0.80, 0.20), # Kolom 2: KUNING
+		Color(0.24, 0.68, 1.00), # Kolom 3: BIRU
+		Color(0.22, 0.84, 0.44), # Kolom 4: HIJAU
+	]
+	var d_idx: int = 0
 	for did_v in LudoCatalog.list_dice_ids():
 		var did: String = String(did_v)
 		var li: Dictionary = LudoCatalog.get_dice_lock_info(did)
@@ -2334,19 +2366,22 @@ func _rebuild_dice_cards() -> void:
 		var dtex: Texture2D = LudoCatalog.get_dice_thumb_texture(did)
 		var cap_id: String = did
 		var cap_li: Dictionary = li
+		var col_acc: Color = base_accents[d_idx % 4] as Color
 		var card := _make_cosmetic_card(
 			LudoCatalog.get_dice_title(did),
 			dtex,
-			Vector2(88, 88),
+			Vector2(72, 72),
 			did == _sel_dice,
 			unlocked,
 			LudoCatalog.is_dlc_dice(did),
 			badge,
-			VIOLET,
+			col_acc,
 			func(): _on_pick_dice(cap_id, cap_li)
 		)
+		card.custom_minimum_size = Vector2(0, 140)
 		_dice_grid.add_child(card)
 		_dice_cards[did] = card
+		d_idx += 1
 
 func _rebuild_flag_cards() -> void:
 	_sel_flag = PlayerProfile.flag_id()
@@ -2395,7 +2430,7 @@ func _on_pick_dice(did: String, li: Dictionary) -> void:
 	PlayerProfile.set_dice_id(did)
 	_rebuild_dice_cards()
 	if _dice_status_lbl != null:
-		_dice_status_lbl.text = "✓ Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
+		_dice_status_lbl.text = "Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
 	profile_updated.emit()
 
 func _on_pick_flag(fid: String, li: Dictionary) -> void:
@@ -2414,7 +2449,7 @@ func _on_pick_flag(fid: String, li: Dictionary) -> void:
 	PlayerProfile.set_flag_id(fid)
 	_rebuild_flag_cards()
 	if _flag_status_lbl != null:
-		_flag_status_lbl.text = "✓ Bendera & Emblem default aktif: %s" % LudoCatalog.get_flag_title(fid)
+		_flag_status_lbl.text = "Bendera & Emblem default aktif: %s" % LudoCatalog.get_flag_title(fid)
 	profile_updated.emit()
 
 func _rebuild_pawn_grid() -> void:

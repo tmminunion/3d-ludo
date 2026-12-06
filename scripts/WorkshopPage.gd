@@ -581,9 +581,12 @@ func _on_pawn_action_pressed() -> void:
 		if _status_lbl != null:
 			_status_lbl.text = "Mengunduh model 3D '%s' dari server DLC global..." % String(info.get("name", _sel_pawn_id))
 
+func _per_page() -> int:
+	return 8 if _active_cat == "dice" else PER_PAGE
+
 func _step_page(dir: int) -> void:
 	var items: Array = _collect_items()
-	var total_pages: int = maxi(1, ceili(float(items.size()) / float(PER_PAGE)))
+	var total_pages: int = maxi(1, ceili(float(items.size()) / float(_per_page())))
 	_page_idx = (_page_idx + dir + total_pages) % total_pages
 	_rebuild_grid()
 
@@ -624,6 +627,14 @@ func _collect_items() -> Array:
 			})
 
 	elif _active_cat == "dice":
+		var base_accents: Array = [
+			Color(0.95, 0.26, 0.30), # MERAH
+			Color(1.00, 0.80, 0.20), # KUNING
+			Color(0.24, 0.68, 1.00), # BIRU
+			Color(0.22, 0.84, 0.44), # HIJAU
+		]
+		var base_labels: Array = ["BASE MERAH", "BASE KUNING", "BASE BIRU", "BASE HIJAU"]
+		var d_idx: int = 0
 		for did_v in LudoCatalog.list_dice_ids():
 			var did: String = String(did_v)
 			var dli: Dictionary = LudoCatalog.get_dice_lock_info(did)
@@ -635,7 +646,7 @@ func _collect_items() -> Array:
 				"slot": "dice",
 				"buy_id": String(dli.get("buy_id", did)),
 				"title": LudoCatalog.get_dice_title(did),
-				"sub": "Skin & material dadu 3D",
+				"sub": String(base_labels[d_idx % 4]),
 				"badge": "DADU DLC" if LudoCatalog.is_dlc_dice(did) else "DADU 3D",
 				"unlocked": dunl,
 				"equipped": dunl and (did == PlayerProfile.dice_id()),
@@ -645,8 +656,9 @@ func _collect_items() -> Array:
 				"min_rp": int(dli.get("min_rp", 0)),
 				"unlock_type": String(dli.get("unlock_type", "free")),
 				"hint": String(dli.get("hint", "Terkunci")),
-				"accent": Color(0.80, 0.56, 1.0),
+				"accent": base_accents[d_idx % 4] as Color,
 			})
+			d_idx += 1
 
 	elif _active_cat == "emotes":
 		for em_v in LudoEmoteCatalog.list_emotes():
@@ -728,17 +740,19 @@ func _collect_items() -> Array:
 func _rebuild_grid() -> void:
 	if _grid == null:
 		return
+	_grid.columns = 4 if _active_cat == "dice" else 3
 	for ch in _grid.get_children():
 		ch.queue_free()
 
 	var items: Array = _collect_items()
-	var total_pages: int = maxi(1, ceili(float(items.size()) / float(PER_PAGE)))
+	var pp: int = _per_page()
+	var total_pages: int = maxi(1, ceili(float(items.size()) / float(pp)))
 	_page_idx = clampi(_page_idx, 0, total_pages - 1)
 	if _page_lbl != null:
 		_page_lbl.text = "%d / %d" % [_page_idx + 1, total_pages]
 
-	var start_i: int = _page_idx * PER_PAGE
-	var end_i: int = mini(items.size(), start_i + PER_PAGE)
+	var start_i: int = _page_idx * pp
+	var end_i: int = mini(items.size(), start_i + pp)
 	for i in range(start_i, end_i):
 		_grid.add_child(_make_card(items[i] as Dictionary))
 
