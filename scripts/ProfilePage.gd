@@ -1647,12 +1647,29 @@ func _build_ui() -> void:
 	photo_btn.pressed.connect(func(): _set_right_section("avatar"))
 	side_col.add_child(photo_btn)
 
-	_trophy_tile = StatHudTile.new("star", "TOTAL MATCH", "0", COPPER)
-	side_col.add_child(_trophy_tile)
-	_wave_tile = StatHudTile.new("crown", "WIN RATE", "0%", EMERALD)
-	side_col.add_child(_wave_tile)
-	_xp_tile = StatHudTile.new("gem", "TOTAL XP", "0", GOLD)
-	side_col.add_child(_xp_tile)
+	var col_hdr := UiTheme.label("WARNA PION & TIM", 11, GOLD, 2)
+	col_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side_col.add_child(col_hdr)
+
+	var color_grid := GridContainer.new()
+	color_grid.columns = 2
+	color_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	color_grid.add_theme_constant_override("h_separation", 7)
+	color_grid.add_theme_constant_override("v_separation", 7)
+	side_col.add_child(color_grid)
+	for i in range(TeamColors.NAMES.size()):
+		var pal: Dictionary = TeamColors.palette(i)
+		var nm: String = String(TeamColors.NAMES[i]).to_upper()
+		var tile := TeamColorTile.new(i, nm, pal["main"])
+		tile.selected.connect(func(ci: int):
+			_color_idx = ci
+			_refresh_colors()
+			_refresh_pawn_preview(true)
+			color_selected.emit(ci)
+			_sync_profile_online()
+		)
+		color_grid.add_child(tile)
+		_swatches[i] = tile
 
 	# Bagian Ubah Nama Pemain (muncul saat klik GANTI NAMA agar layout utama bersih seperti contoh)
 	lv.add_child(name_edit_wrap)
@@ -1688,20 +1705,7 @@ func _build_ui() -> void:
 	_save_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lv.add_child(_save_status)
 
-	# STATISTIK PEMAIN (4 kartu: Total Main, Menang, Kalah, Total Rank)
-	lv.add_child(_make_section_divider("STATISTIK PEMAIN"))
-	var stat_row := HBoxContainer.new()
-	stat_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stat_row.add_theme_constant_override("separation", 7)
-	lv.add_child(stat_row)
-	_stat_main = StatHudTile.new("dice", "TOTAL MAIN", "0", NEON)
-	stat_row.add_child(_stat_main)
-	_coins_tile = StatHudTile.new("trophy", "MENANG", "0", GOLD)
-	stat_row.add_child(_coins_tile)
-	_stat_lose = StatHudTile.new("shield", "KALAH", "0", Color(1.0, 0.50, 0.50))
-	stat_row.add_child(_stat_lose)
-	_gems_tile = StatHudTile.new("gem", "TOTAL RANK", "0", MAGENTA.lightened(0.15))
-	stat_row.add_child(_gems_tile)
+
 
 	_title_btn = Button.new()
 	_title_btn.focus_mode = Control.FOCUS_NONE
@@ -1724,26 +1728,7 @@ func _build_ui() -> void:
 	_title_btn.pressed.connect(_on_cycle_profile_title)
 	lv.add_child(_title_btn)
 
-	# Warna Tim Favorit (4 Pelat Bersayap)
-	lv.add_child(_make_section_divider("WARNA TIM FAVORIT"))
 
-	var color_bar := HBoxContainer.new()
-	color_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	color_bar.add_theme_constant_override("separation", 7)
-	lv.add_child(color_bar)
-	for i in range(TeamColors.NAMES.size()):
-		var pal: Dictionary = TeamColors.palette(i)
-		var nm: String = String(TeamColors.NAMES[i]).to_upper()
-		var tile := TeamColorTile.new(i, nm, pal["main"])
-		tile.selected.connect(func(ci: int):
-			_color_idx = ci
-			_refresh_colors()
-			_refresh_pawn_preview(false)
-			color_selected.emit(ci)
-			_sync_profile_online()
-		)
-		color_bar.add_child(tile)
-		_swatches[i] = tile
 
 	# Bagian Akun Google (tautkan & pulihkan progres lintas HP)
 	lv.add_child(_make_section_divider("AKUN GOOGLE · SIMPAN PROGRES"))

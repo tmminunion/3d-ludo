@@ -24,6 +24,7 @@ var _season_lbl: Label = null
 var _me_lbl: Label = null
 var _next_tier_lbl: Label = null
 var _tier_prog_bar: ToonProgressBar = null
+var _stat_vals: Dictionary = {}
 var _status_lbl: Label = null
 var _tab_lb_btn: Button = null
 var _tab_mis_btn: Button = null
@@ -177,6 +178,39 @@ func _build_ui() -> void:
 
 	_tier_prog_bar = ToonProgressBar.new(12.0, EMERALD)
 	info_vb.add_child(_tier_prog_bar)
+
+	# Statistik Pemain (dipindahkan dari halaman Profil ke halaman Rank)
+	var stat_row := HBoxContainer.new()
+	stat_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stat_row.add_theme_constant_override("separation", 8)
+	info_vb.add_child(stat_row)
+	for sp in [
+		["matches", "TOTAL MAIN", Color(0.24, 0.88, 1.0)],
+		["wins", "MENANG", GOLD],
+		["losses", "KALAH", Color(1.0, 0.50, 0.50)],
+		["wr", "WIN RATE", EMERALD],
+		["xp", "TOTAL XP", Color(0.95, 0.78, 1.0)],
+		["rp", "TOTAL RANK", Color(1.0, 0.84, 0.24)],
+	]:
+		var sk: String = String(sp[0])
+		var stitle: String = String(sp[1])
+		var scol: Color = sp[2] as Color
+		var tile := PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.card_box(14), 8.0, 5.0, 8.0, 6.0))
+		var tv := VBoxContainer.new()
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		tv.add_theme_constant_override("separation", 1)
+		tile.add_child(tv)
+		var tl := UiTheme.label(stitle, 10, ToonStyle.TEXT_SOFT, 2)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tv.add_child(tl)
+		var vl := UiTheme.label("0", 16, scol, 3)
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tv.add_child(vl)
+		stat_row.add_child(tile)
+		_stat_vals[sk] = vl
 
 	# 3. TAB SWITCHER 3D TOON (LEADERBOARD | MISI HARIAN | RIVAL | RIWAYAT)
 	var tabs := HBoxContainer.new()
@@ -349,6 +383,24 @@ func _update_me_label() -> void:
 					var next_t: String = String(nti.get("next_tier", ""))
 					var rem_rp: int = int(nti.get("remaining_rp", 0))
 					_next_tier_lbl.text = "Target berikutnya: %s (+%d PTS lagi)" % [next_t, rem_rp]
+		var t_m: int = int(rc.local_matches) if "local_matches" in rc else 0
+		var t_w: int = int(rc.local_wins) if "local_wins" in rc else 0
+		var t_l: int = maxi(0, t_m - t_w)
+		var wr_pct: int = int(round(100.0 * float(t_w) / float(t_m))) if t_m > 0 else 0
+		var t_xp: int = int(rc.local_xp) if "local_xp" in rc else 0
+		var t_rp: int = int(rc.rank_points) if "rank_points" in rc else 0
+		var vals: Dictionary = {
+			"matches": PlayerWallet.fmt(t_m),
+			"wins": PlayerWallet.fmt(t_w),
+			"losses": PlayerWallet.fmt(t_l),
+			"wr": "%d%%" % wr_pct,
+			"xp": PlayerWallet.fmt(t_xp),
+			"rp": PlayerWallet.fmt(t_rp),
+		}
+		for k in vals.keys():
+			var lb: Label = _stat_vals.get(k, null) as Label
+			if lb != null:
+				lb.text = String(vals[k])
 
 func _render_active_tab() -> void:
 	if _tab_lb_btn != null:
