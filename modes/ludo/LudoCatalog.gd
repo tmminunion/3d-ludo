@@ -11,11 +11,11 @@ const Loc = preload("res://scripts/Loc.gd")
 # Status kunci/buka per map dapat diatur secara live dari Admin Panel (paket config `board_<id>` atau `ludo` `<id>` di server DLC).
 const BUILTIN_UNLOCK_RULES: Dictionary = {}
 
-const BUILTIN_ORDER: Array = ["candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "sawah_padi", "candi_nusantara", "royal_gold", "neon_nexus"]
-const DEFAULT_BOARD_ID: String = "candy_lollipop"
+const BUILTIN_ORDER: Array = ["samudra_karang", "kutub_kristal", "candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "sawah_padi", "candi_nusantara", "royal_gold", "neon_nexus"]
+const DEFAULT_BOARD_ID: String = "samudra_karang"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"
-const BUILTIN_DICE_ORDER: Array = ["classic", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova", "emas_garuda", "perak_bulan", "hijau_pandan", "hitam_mutiara", "jingga_permen", "nebula_ungu"]
+const BUILTIN_DICE_ORDER: Array = ["classic", "quantum_core", "mecha_titanium", "plasma_vortex", "matrix_cipher", "holo_prism", "cyber_samurai", "ion_thruster", "solar_fusion", "cryo_zero", "omega_singularity", "cyber_neon", "solar_star", "amethyst_king", "toxic_volt", "royal_gold", "dragon_crimson", "crystal_ice", "sapphire_bolt", "ruby_emperor", "cosmic_void", "arctic_nova", "emas_garuda", "perak_bulan", "hijau_pandan", "hitam_mutiara", "jingga_permen", "nebula_ungu"]
 const DEFAULT_DICE_ID: String = "classic"
 
 const DLC_FLAG_DIR: String = "user://dlc/flags"
@@ -944,6 +944,166 @@ const BUILTIN_FLAGS: Dictionary = {
 }
 
 const BUILTIN_DICE: Dictionary = {
+	"quantum_core": {
+		"title": "Inti Kuantum",
+		"texture": "res://assets/ludo/dice/atlas_quantum_core.png",
+		"atlas": true,
+		"base_color": "#081122",
+		"pip_color": "#00f5ff",
+		"metallic": 0.68,
+		"roughness": 0.18,
+		"emission_energy": 0.14,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_quantum_core.jpg",
+		"unlock_type": "free",
+		"cost_vp": 0,
+		"min_rp": 0,
+	},
+	"mecha_titanium": {
+		"title": "Titanium Mecha",
+		"texture": "res://assets/ludo/dice/atlas_mecha_titanium.png",
+		"atlas": true,
+		"base_color": "#1b2434",
+		"pip_color": "#ffb319",
+		"metallic": 0.78,
+		"roughness": 0.22,
+		"emission_energy": 0.12,
+		"pip_emission": 1.75,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_mecha_titanium.jpg",
+		"unlock_type": "free",
+		"cost_vp": 0,
+		"min_rp": 0,
+	},
+	"plasma_vortex": {
+		"title": "Vorteks Plasma",
+		"texture": "res://assets/ludo/dice/atlas_plasma_vortex.png",
+		"atlas": true,
+		"base_color": "#16092e",
+		"pip_color": "#ff4dff",
+		"metallic": 0.62,
+		"roughness": 0.18,
+		"emission_energy": 0.16,
+		"pip_emission": 1.90,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_plasma_vortex.jpg",
+		"unlock_type": "free",
+		"cost_vp": 0,
+		"min_rp": 0,
+	},
+	"matrix_cipher": {
+		"title": "Sandi Matriks",
+		"texture": "res://assets/ludo/dice/atlas_matrix_cipher.png",
+		"atlas": true,
+		"base_color": "#07140e",
+		"pip_color": "#2bff7a",
+		"metallic": 0.56,
+		"roughness": 0.20,
+		"emission_energy": 0.14,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_matrix_cipher.jpg",
+		"unlock_type": "free",
+		"cost_vp": 0,
+		"min_rp": 0,
+	},
+	"holo_prism": {
+		"title": "Prisma Hologram",
+		"texture": "res://assets/ludo/dice/atlas_holo_prism.png",
+		"atlas": true,
+		"base_color": "#dceeff",
+		"pip_color": "#0a38b8",
+		"metallic": 0.52,
+		"roughness": 0.14,
+		"emission_energy": 0.16,
+		"pip_emission": 0.45,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_holo_prism.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 300,
+		"min_rp": 0,
+	},
+	"cyber_samurai": {
+		"title": "Ronin Siber",
+		"texture": "res://assets/ludo/dice/atlas_cyber_samurai.png",
+		"atlas": true,
+		"base_color": "#120a10",
+		"pip_color": "#ff2448",
+		"metallic": 0.66,
+		"roughness": 0.20,
+		"emission_energy": 0.14,
+		"pip_emission": 1.95,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_cyber_samurai.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 550,
+		"min_rp": 0,
+	},
+	"ion_thruster": {
+		"title": "Pendorong Ion",
+		"texture": "res://assets/ludo/dice/atlas_ion_thruster.png",
+		"atlas": true,
+		"base_color": "#0c1d38",
+		"pip_color": "#6be8ff",
+		"metallic": 0.72,
+		"roughness": 0.18,
+		"emission_energy": 0.15,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_ion_thruster.jpg",
+		"unlock_type": "vp",
+		"cost_vp": 850,
+		"min_rp": 0,
+	},
+	"solar_fusion": {
+		"title": "Reaktor Surya",
+		"texture": "res://assets/ludo/dice/atlas_solar_fusion.png",
+		"atlas": true,
+		"base_color": "#1f1005",
+		"pip_color": "#ffd428",
+		"metallic": 0.74,
+		"roughness": 0.18,
+		"emission_energy": 0.16,
+		"pip_emission": 1.90,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_solar_fusion.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 50,
+	},
+	"cryo_zero": {
+		"title": "Krio Absolut",
+		"texture": "res://assets/ludo/dice/atlas_cryo_zero.png",
+		"atlas": true,
+		"base_color": "#0a2236",
+		"pip_color": "#5effde",
+		"metallic": 0.64,
+		"roughness": 0.14,
+		"emission_energy": 0.18,
+		"pip_emission": 1.85,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_cryo_zero.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 150,
+	},
+	"omega_singularity": {
+		"title": "Omega Singularitas",
+		"texture": "res://assets/ludo/dice/atlas_omega_singularity.png",
+		"atlas": true,
+		"base_color": "#090714",
+		"pip_color": "#ffd84d",
+		"metallic": 0.80,
+		"roughness": 0.16,
+		"emission_energy": 0.18,
+		"pip_emission": 2.00,
+		"show_pips": true,
+		"thumb": "res://assets/ludo/dice/dice_omega_singularity.jpg",
+		"unlock_type": "rank",
+		"cost_vp": 0,
+		"min_rp": 350,
+	},
 	"emas_garuda": {
 		"title": "Emas Garuda",
 		"texture": "res://assets/ludo/dice/atlas_emas_garuda.png",
@@ -1279,6 +1439,67 @@ static func is_dlc_board(board_id: String) -> bool:
 	var bid: String = board_id.strip_edges().to_lower()
 	return not BUILTIN_ORDER.has(bid) and not FileAccess.file_exists("%s/%s.json" % [BUILTIN_DIR, bid])
 
+static func _get_live_meta(primary_id: String, fallback_id: String = "") -> Dictionary:
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc == null or not dlc.has_method("get_item_meta"):
+		return {}
+	var m: Dictionary = dlc.call("get_item_meta", primary_id) as Dictionary
+	if m.is_empty() and fallback_id != "":
+		m = dlc.call("get_item_meta", fallback_id) as Dictionary
+	return m
+
+static func _apply_board_meta(data: Dictionary, bid: String) -> Dictionary:
+	var m: Dictionary = _get_live_meta("board_" + bid, bid)
+	if m.is_empty():
+		return data
+	if String(m.get("name", "")).strip_edges() != "":
+		data["title"] = String(m["name"]).strip_edges()
+	if String(m.get("desc", "")).strip_edges() != "":
+		data["subtitle"] = String(m["desc"]).strip_edges()
+	if m.has("board_scale") and float(m["board_scale"]) > 0.1:
+		data["board_scale"] = clampf(float(m["board_scale"]), 0.5, 2.0)
+	if m.has("ambient_energy"):
+		data["ambient_energy"] = clampf(float(m["ambient_energy"]), 0.05, 3.0)
+	if m.has("sun_energy"):
+		data["sun_energy"] = clampf(float(m["sun_energy"]), 0.05, 4.0)
+	return data
+
+static func _apply_dice_meta(d: Dictionary, did: String) -> Dictionary:
+	var m: Dictionary = _get_live_meta("dice_" + did, did)
+	if m.is_empty():
+		return d
+	if String(m.get("name", "")).strip_edges() != "":
+		d["title"] = String(m["name"]).strip_edges()
+	if m.has("scale") and float(m["scale"]) > 0.1:
+		d["scale"] = clampf(float(m["scale"]), 0.4, 2.5)
+	if String(m.get("primary_color", "")).strip_edges() != "":
+		d["base_color"] = String(m["primary_color"]).strip_edges()
+	if String(m.get("dot_color", "")).strip_edges() != "":
+		d["pip_color"] = String(m["dot_color"]).strip_edges()
+	if m.has("metallic"):
+		d["metallic"] = clampf(float(m["metallic"]), 0.0, 1.0)
+	if m.has("roughness"):
+		d["roughness"] = clampf(float(m["roughness"]), 0.0, 1.0)
+	if m.has("emission_energy"):
+		d["emission_energy"] = clampf(float(m["emission_energy"]), 0.0, 3.0)
+	return d
+
+static func _apply_flag_meta(d: Dictionary, fid: String) -> Dictionary:
+	var m: Dictionary = _get_live_meta("flag_" + fid, fid)
+	if m.is_empty():
+		return d
+	if String(m.get("name", "")).strip_edges() != "":
+		d["title"] = String(m["name"]).strip_edges()
+	if m.has("scale") and float(m["scale"]) > 0.1:
+		d["scale"] = clampf(float(m["scale"]), 0.4, 2.5)
+	if m.has("pole_height") and float(m["pole_height"]) > 0.2:
+		d["pole_height"] = clampf(float(m["pole_height"]), 0.5, 4.0)
+	if m.has("flag_width") and float(m["flag_width"]) > 0.2:
+		d["flag_width"] = clampf(float(m["flag_width"]), 0.5, 3.0)
+	if String(m.get("tint_color", "")).strip_edges() != "":
+		d["accent_color"] = String(m["tint_color"]).strip_edges()
+	return d
+
 static func load_board(board_id: String) -> Dictionary:
 	var bid: String = board_id.strip_edges().to_lower()
 	if bid == "":
@@ -1295,7 +1516,7 @@ static func load_board(board_id: String) -> Dictionary:
 	if data.is_empty():
 		return _fallback_def(bid)
 	data["id"] = String(data.get("id", bid))
-	return data
+	return _apply_board_meta(data, bid)
 
 static func _read_exact_board_json(board_id: String) -> Dictionary:
 	var bid: String = board_id.strip_edges().to_lower()
@@ -1591,7 +1812,7 @@ static func load_dice_def(dice_id: String) -> Dictionary:
 				cp["texture"] = core_tex
 			else:
 				cp.erase("texture")
-		return cp
+		return _apply_dice_meta(cp, did)
 
 	# Cek file JSON config di user://dlc/dice/<id>.json (atau fallback <id>.img dari URL proxy)
 	var jd: Dictionary = _read_json_file("%s/%s.json" % [DLC_DICE_DIR, did])
@@ -1746,7 +1967,7 @@ static func load_flag_def(flag_id: String) -> Dictionary:
 			var tex_b: Texture2D = load(tpath) as Texture2D
 			if tex_b != null:
 				cp["texture"] = tex_b
-		return cp
+		return _apply_flag_meta(cp, fid)
 
 	var jd: Dictionary = _read_json_file("%s/%s.json" % [DLC_FLAG_DIR, fid])
 	if jd.is_empty():

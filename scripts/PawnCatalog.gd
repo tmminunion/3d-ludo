@@ -595,16 +595,44 @@ static func _get_dlc_manager() -> Node:
 static func all_pawns() -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
+	var dlc: Node = _get_dlc_manager()
 	for c in CORE_PAWNS:
 		var d: Dictionary = (c as Dictionary).duplicate(true)
+		var cid: String = String(d["id"])
 		d["installed"] = true
 		d["unlock_type"] = "free"
 		d["unlock_cost"] = 0
 		d["unlock_hint"] = ""
+		d["offset_y"] = 0.0
+		d["scale_override"] = false
+		if dlc != null and dlc.has_method("get_item_meta"):
+			var meta: Dictionary = dlc.call("get_item_meta", "pawn_" + cid) as Dictionary
+			if bool(meta.get("hidden", false)):
+				continue
+			if meta.has("scale") and float(meta["scale"]) > 0.05:
+				d["scale"] = clampf(float(meta["scale"]), 0.1, 4.0)
+				d["scale_override"] = true
+			if meta.has("rot_y_deg"):
+				d["rot_y"] = deg_to_rad(float(meta["rot_y_deg"]))
+			if meta.has("offset_y"):
+				d["offset_y"] = clampf(float(meta["offset_y"]), -2.0, 2.0)
+			if String(meta.get("name", "")).strip_edges() != "":
+				d["name"] = String(meta["name"]).strip_edges()
+			if String(meta.get("rarity", "")).strip_edges() != "":
+				d["rarity"] = String(meta["rarity"]).strip_edges().to_upper()
+		if dlc != null and dlc.has_method("get_lock_info"):
+			var core_pkg: Dictionary = dlc.call("get_package", "pawn_" + cid) as Dictionary
+			if not core_pkg.is_empty():
+				var li: Dictionary = dlc.call("get_lock_info", "pawn_" + cid) as Dictionary
+				d["unlock_type"] = String(core_pkg.get("unlock_type", "free")).strip_edges().to_lower()
+				d["unlock_cost"] = maxi(0, int(core_pkg.get("cost_vp", 0)))
+				d["unlock_hint"] = String(li.get("hint", ""))
+				d["locked"] = not bool(li.get("unlocked", true))
+				d["lock_badge"] = String(li.get("badge", ""))
+				d["can_buy"] = bool(li.get("can_buy", false))
 		out.append(d)
-		seen[String(d["id"])] = true
+		seen[cid] = true
 
-	var dlc: Node = _get_dlc_manager()
 	if dlc != null:
 		var catalog: Array = dlc.get_packages() if dlc.has_method("get_packages") else []
 		for item in catalog:
@@ -623,16 +651,31 @@ static func all_pawns() -> Array:
 			var ucost: int = maxi(int(pk.get("cost_vp", 0)), int(pk.get("unlock_cost", 0)))
 			var lock_info: Dictionary = dlc.get_lock_info(pid) if dlc.has_method("get_lock_info") else {}
 			var rar: String = "LEGEND" if utype == "rank" else ("EPIC" if ucost > 0 else "RARE")
+			var dmeta: Dictionary = dlc.call("get_item_meta", pid) as Dictionary if dlc.has_method("get_item_meta") else {}
+			if bool(dmeta.get("hidden", false)):
+				continue
+			var has_sc: bool = dmeta.has("scale") and float(dmeta["scale"]) > 0.05
+			var d_scale: float = clampf(float(dmeta["scale"]), 0.1, 4.0) if has_sc else 0.96
+			var d_roty: float = deg_to_rad(float(dmeta.get("rot_y_deg", 0.0)))
+			var d_offy: float = clampf(float(dmeta.get("offset_y", 0.0)), -2.0, 2.0)
+			var d_name: String = String(dmeta.get("name", "")).strip_edges()
+			if d_name == "":
+				d_name = String(pk.get("title", pk.get("name", pid)))
+			var d_rar: String = String(dmeta.get("rarity", "")).strip_edges().to_upper()
+			if d_rar == "":
+				d_rar = rar
 			out.append({
 				"id": pid,
-				"name": String(pk.get("title", pk.get("name", pid))),
+				"name": d_name,
 				"desc": String(pk.get("description", "Skin Pion 3D Global DLC.")),
-				"rarity": rar,
+				"rarity": d_rar,
 				"source": "dlc",
 				"glb_path": inst_path,
 				"thumb_path": th_path,
-				"scale": 0.96,
-				"rot_y": 0.0,
+				"scale": d_scale,
+				"scale_override": has_sc,
+				"rot_y": d_roty,
+				"offset_y": d_offy,
 				"is_buddy": false,
 				"installed": is_inst,
 				"unlock_type": utype,
@@ -882,10 +925,14 @@ static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
 		node = _load_glb_scene_node(String(info["glb_path"]))
 	if node != null:
 		var sc: float = float(info.get("scale", 0.96))
-		if String(info.get("source", "core")) == "dlc":
+		var has_override: bool = bool(info.get("scale_override", false))
+		if String(info.get("source", "core")) == "dlc" and not has_override:
 			sc = _fit_scale(node, sc)
 		node.scale = Vector3(sc, sc, sc)
 		node.rotation.y = float(info.get("rot_y", 0.0))
+		var off_y: float = float(info.get("offset_y", 0.0))
+		if absf(off_y) > 0.001:
+			node.position.y += off_y
 		if not is_buddy:
 			apply_team_color_to_pawn(node, team_col)
 	return {"node": node, "is_buddy": is_buddy, "info": info}

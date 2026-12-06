@@ -555,6 +555,20 @@ func notify_unlock_changed() -> void:
 	dlc_updated.emit()
 
 
+func get_item_meta(pkg_id: String) -> Dictionary:
+	var pkg: Dictionary = get_package(pkg_id)
+	if pkg.is_empty():
+		return {}
+	var m: Variant = pkg.get("meta", null)
+	if m is Dictionary:
+		return (m as Dictionary).duplicate(true)
+	var raw: String = String(pkg.get("meta_json", "")).strip_edges()
+	if raw != "" and raw != "{}":
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			return (parsed as Dictionary).duplicate(true)
+	return {}
+
 func get_package(pkg_id: String) -> Dictionary:
 	var sid: String = _safe_id(pkg_id)
 	for item in packages:
