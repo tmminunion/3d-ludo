@@ -961,12 +961,17 @@ func _setup_players_and_pawns() -> void:
 
 	var ai_i: int = 0
 	for ti in _active_teams:
-		var is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else (int(ti) != _human_team)
-		var pname: String = PlayerProfile.player_name()
+		# Mode Bot Spectator sementara untuk Sky Bright: semua 4 tim jalan otomatis agar mudah diamati
+		var is_bot_spectator: bool = not online_mabar
+		var is_human_slot: bool = (int(ti) == _human_team) and not online_mabar
+		var is_ai: bool = true if is_bot_spectator else (not _sync.is_team_human(int(ti)))
+		var pname: String = (PlayerProfile.player_name() + " [BOT]") if is_human_slot else PlayerProfile.player_name()
 		var av_id: String = PlayerProfile.avatar_id()
 		var ai_pid: String = ""
 		var owner_peer: int = _sync.team_owner_peer(int(ti)) if online_mabar else 0
-		if is_ai:
+		if is_human_slot:
+			_ai_team_diff[int(ti)] = "hard"
+		elif is_ai:
 			var ai_acc: Dictionary = _match_ai_teams.get(ti, {}) as Dictionary
 			var anick: String = String(ai_acc.get("nickname", "")).strip_edges()
 			pname = anick if anick != "" else String(AI_NAMES[ai_i % AI_NAMES.size()])
