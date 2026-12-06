@@ -1,8 +1,9 @@
 extends VBoxContainer
-# MissionsPage.gd — Halaman Battle Pass & Misi Harian bergaya ToonKit cerah (selaras sub-lobby):
-# - Header: tombol 3D KEMBALI (biru), plakat judul BATTLE PASS & MISI (bingkai emas), pil reset, KLAIM SEMUA, & REFRESH
-# - Track Season Battle Pass: panel biru royal bingkai emas + kartu level emas + 8 kartu tier horizontal
-# - Panel Misi Harian Aktif: panel biru royal bingkai emas + daftar kartu misi glossy, progress bar, & tombol 3D
+# MissionsPage.gd — Halaman Battle Pass & Misi bergaya ToonKit Modern AAA (selaras mockup 193440.png):
+# - Header: tombol 3D KEMBALI (biru), plakat judul BATTLE PASS & MISI ber-mahkota & bintang PNG, pil Rank + REFRESH emas
+# - Track Season Battle Pass: kartu Lv.X bermahkota + 8 kartu Tier 3D berikon PNG glossy (tier aktif menyala emas) + garis node progress
+# - Panel Misi Harian Aktif: tab emas aktif + timer reset + daftar baris misi berikon PNG, progress bar, pil hadiah PNG, & tombol 3D GO/KLAIM/DIKLAIM
+# - Footer Banner: pita biru-emas dengan bintang PNG
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
@@ -10,12 +11,20 @@ const ToonStyle = preload("res://scripts/ToonStyle.gd")
 
 const GOLD: Color = ToonStyle.GOLD
 const AMBER: Color = Color(1.0, 0.62, 0.10)
-const EMERALD: Color = Color(0.18, 0.88, 0.44)
-const CRIMSON: Color = Color(0.95, 0.28, 0.36)
+const EMERALD: Color = Color(0.16, 0.84, 0.44)
+
+const ICO_COINS: String = "res://assets/ui/toon/icon_bp_coins.png"
+const ICO_GEMS: String = "res://assets/ui/toon/icon_bp_gems.png"
+const ICO_CROWN: String = "res://assets/ui/toon/icon_bp_crown.png"
+const ICO_CHEST: String = "res://assets/ui/toon/icon_bp_chest.png"
+const ICO_DICE: String = "res://assets/ui/toon/icon_rule_dice.png"
+const ICO_CAPTURE: String = "res://assets/ui/toon/icon_rule_capture.png"
+const ICO_SHIELD: String = "res://assets/ui/toon/icon_rule_shield.png"
+const ICO_STAR: String = "res://assets/ui/toon/icon_rule_star.png"
 
 signal back_requested
 
-var _daily_reset_lbl: Label = null
+var _rank_pill_lbl: Label = null
 var _claim_all_btn: Button = null
 var _pass_lv_lbl: Label = null
 var _pass_xp_lbl: Label = null
@@ -23,7 +32,7 @@ var _bp_bar: ToonProgressBar = null
 var _timer_lbl: Label = null
 var _bp_scroll: ScrollContainer = null
 var _bp_nodes_row: HBoxContainer = null
-var _missions_hdr_lbl: Label = null
+var _missions_hdr_btn: Button = null
 var _missions_reset_lbl: Label = null
 var _status_lbl: Label = null
 var _list_scroll: ScrollContainer = null
@@ -33,18 +42,18 @@ var _last_missions: Array = []
 var _claiming_all: bool = false
 
 const BP_TIER_STYLE: Array = [
-	{"badge": "2x",  "tag": "2x KLAIM",   "col": Color(0.16, 0.64, 0.98)},
-	{"badge": "3x",  "tag": "3x KLAIM",   "col": Color(0.18, 0.88, 0.44)},
-	{"badge": "3x",  "tag": "3x KLAIM",   "col": Color(1.00, 0.78, 0.18)},
-	{"badge": "3x",  "tag": "3x KLAIM",   "col": Color(0.98, 0.52, 0.14)},
-	{"badge": "1x",  "tag": "1.0x KLAIM", "col": Color(0.95, 0.28, 0.36)},
-	{"badge": "5x",  "tag": "5x KLAIM",   "col": Color(0.16, 0.74, 0.98)},
-	{"badge": "5x",  "tag": "5x KLAIM",   "col": Color(0.62, 0.36, 0.98)},
-	{"badge": "10x", "tag": "10x KLAIM",  "col": Color(1.00, 0.78, 0.18)},
+	{"icon": ICO_COINS,   "val": "2K",  "col": Color(1.00, 0.78, 0.18)},
+	{"icon": ICO_GEMS,    "val": "50",  "col": Color(0.18, 0.78, 1.00)},
+	{"icon": ICO_SHIELD,  "val": "3x",  "col": Color(0.60, 0.38, 1.00)},
+	{"icon": ICO_CROWN,   "val": "3x",  "col": Color(1.00, 0.76, 0.16)},
+	{"icon": ICO_CAPTURE, "val": "5x",  "col": Color(0.22, 0.74, 0.98)},
+	{"icon": ICO_DICE,    "val": "5x",  "col": Color(0.92, 0.96, 1.00)},
+	{"icon": ICO_CHEST,   "val": "1x",  "col": Color(0.68, 0.36, 0.98)},
+	{"icon": ICO_STAR,    "val": "10x", "col": Color(1.00, 0.82, 0.20)},
 ]
 
 class ToonProgressBar extends ProgressBar:
-	func _init(bar_h: float = 13.0, fill_col: Color = Color(0.18, 0.88, 0.44)) -> void:
+	func _init(bar_h: float = 12.0, fill_col: Color = Color(0.16, 0.84, 0.44)) -> void:
 		show_percentage = false
 		min_value = 0.0
 		max_value = 1.0
@@ -53,9 +62,9 @@ class ToonProgressBar extends ProgressBar:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var bg_sb := StyleBoxFlat.new()
-		bg_sb.bg_color = ToonStyle.PANEL_DEEP
+		bg_sb.bg_color = Color(0.03, 0.12, 0.38)
 		bg_sb.set_corner_radius_all(int(bar_h * 0.5))
-		bg_sb.border_color = Color(0.28, 0.56, 0.98)
+		bg_sb.border_color = Color(0.24, 0.54, 0.96)
 		bg_sb.set_border_width_all(2)
 		add_theme_stylebox_override("background", bg_sb)
 		var fill_sb := StyleBoxFlat.new()
@@ -101,45 +110,75 @@ func _scroll_bp(delta: int) -> void:
 	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_bp_scroll, "scroll_horizontal", target, 0.22)
 
-func _make_info_pill(txt: String, bg: Color, border: Color, fs: int = 12) -> Array:
+func _icon_tex(path: String, sz: int) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(sz, sz)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(path):
+		tr.texture = load(path) as Texture2D
+	return tr
+
+func _make_icon_pill(icon_path: String, txt: String, bg: Color, border: Color, fg: Color = Color(1, 1, 1), icon_sz: int = 20, fs: int = 13) -> Array:
 	var pc := PanelContainer.new()
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pc.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(bg, 16, border, 2, 4, 3), 12.0, 5.0, 12.0, 6.0))
-	var lb := UiTheme.label(txt, fs, Color(1.0, 1.0, 1.0), 3)
-	pc.add_child(lb)
+		ToonStyle.sbox(bg, 18, border, 2, 4, 3), 12.0, 5.0, 14.0, 6.0))
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 6)
+	pc.add_child(hb)
+	hb.add_child(_icon_tex(icon_path, icon_sz))
+	var lb := UiTheme.label(txt, fs, fg, 3)
+	hb.add_child(lb)
 	return [pc, lb]
 
 func _build_ui() -> void:
 	var outer := MarginContainer.new()
 	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	outer.add_theme_constant_override("margin_left", 18)
-	outer.add_theme_constant_override("margin_right", 18)
-	outer.add_theme_constant_override("margin_top", 12)
-	outer.add_theme_constant_override("margin_bottom", 12)
+	outer.add_theme_constant_override("margin_left", 16)
+	outer.add_theme_constant_override("margin_right", 16)
+	outer.add_theme_constant_override("margin_top", 10)
+	outer.add_theme_constant_override("margin_bottom", 10)
 	add_child(outer)
 
 	var root_vb := VBoxContainer.new()
 	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_vb.add_theme_constant_override("separation", 10)
+	root_vb.add_theme_constant_override("separation", 8)
 	outer.add_child(root_vb)
 
-	# 1. HEADER TOON
+	# 1. HEADER MODERN (KEMBALI | PLAKAT BATTLE PASS & MISI BERMAHKOTA | RANK PILL + REFRESH)
 	var head := HBoxContainer.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 10)
 	root_vb.add_child(head)
 
-	var back_btn: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(138, 48))
+	var back_btn: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(138, 46))
 	back_btn.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_btn)
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_wrap.add_child(ToonKit.title_plate("BATTLE PASS & MISI", 22))
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 26, GOLD, 4, 7, 10), 22.0, 5.0, 22.0, 8.0))
+	var phb := HBoxContainer.new()
+	phb.alignment = BoxContainer.ALIGNMENT_CENTER
+	phb.add_theme_constant_override("separation", 10)
+	plate.add_child(phb)
+	phb.add_child(_icon_tex(ICO_STAR, 24))
+	phb.add_child(_icon_tex(ICO_CROWN, 28))
+	var ttl_l := UiTheme.label("BATTLE PASS & MISI", 22, Color(1.0, 0.90, 0.34), 7)
+	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	phb.add_child(ttl_l)
+	phb.add_child(_icon_tex(ICO_STAR, 24))
+	title_wrap.add_child(plate)
 	head.add_child(title_wrap)
 
 	var right_hb := HBoxContainer.new()
@@ -147,16 +186,16 @@ func _build_ui() -> void:
 	right_hb.add_theme_constant_override("separation", 8)
 	head.add_child(right_hb)
 
-	var dr_pair: Array = _make_info_pill("Reset: --j --m", ToonStyle.PANEL_DEEP, GOLD, 12)
-	_daily_reset_lbl = dr_pair[1]
-	right_hb.add_child(dr_pair[0])
+	var rp_pair: Array = _make_icon_pill(ICO_GEMS, "Rank: S1-2026", ToonStyle.PANEL_DEEP, ToonStyle.PANEL_LIGHT, Color(1, 1, 1), 20, 12)
+	_rank_pill_lbl = rp_pair[1]
+	right_hb.add_child(rp_pair[0])
 
-	_claim_all_btn = ToonKit.btn("KLAIM SEMUA", "green", 14, Vector2(148, 46))
+	_claim_all_btn = ToonKit.btn("KLAIM SEMUA", "green", 13, Vector2(140, 44))
 	_claim_all_btn.visible = false
 	_claim_all_btn.pressed.connect(_on_claim_all_pressed)
 	right_hb.add_child(_claim_all_btn)
 
-	var sync_b: Button = ToonKit.btn("REFRESH", "gold", 15, Vector2(124, 48))
+	var sync_b: Button = ToonKit.btn("REFRESH", "gold", 14, Vector2(118, 46))
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -175,11 +214,11 @@ func _build_ui() -> void:
 	_countdown_timer.timeout.connect(_update_timers)
 	add_child(_countdown_timer)
 
-	# 2. TRACK SEASON BATTLE PASS (PANEL BIRU ROYAL BINGKAI EMAS)
+	# 2. TRACK SEASON BATTLE PASS (BIRU SAPPHIRE EMBOSS BINGKAI EMAS)
 	var bp_frame := PanelContainer.new()
 	bp_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bp_frame.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 24, GOLD, 4, 6, 8), 12.0, 10.0, 12.0, 12.0))
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 24, GOLD, 4, 7, 10), 10.0, 10.0, 10.0, 12.0))
 	root_vb.add_child(bp_frame)
 
 	var bp_hb := HBoxContainer.new()
@@ -188,42 +227,49 @@ func _build_ui() -> void:
 	bp_hb.add_theme_constant_override("separation", 8)
 	bp_frame.add_child(bp_hb)
 
-	var arr_l: Button = ToonKit.btn("<", "blue", 18, Vector2(40, 56))
-	arr_l.pressed.connect(func(): _scroll_bp(-240))
+	var arr_l: Button = ToonKit.btn("<", "gold", 18, Vector2(38, 60))
+	arr_l.pressed.connect(func(): _scroll_bp(-250))
 	bp_hb.add_child(arr_l)
 
-	# Kartu Level Emas Kiri
+	# Kartu Level Kiri Bermahkota Emas
 	var lv_box := PanelContainer.new()
-	lv_box.custom_minimum_size = Vector2(210, 152)
+	lv_box.custom_minimum_size = Vector2(204, 174)
 	lv_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, GOLD, 3, 5, 6), 14.0, 10.0, 14.0, 10.0))
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, GOLD, 3, 6, 6), 12.0, 8.0, 12.0, 10.0))
 	bp_hb.add_child(lv_box)
 
 	var lv_vb := VBoxContainer.new()
 	lv_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	lv_vb.add_theme_constant_override("separation", 5)
+	lv_vb.add_theme_constant_override("separation", 4)
 	lv_box.add_child(lv_vb)
 
-	var bp_pill := ToonKit.ToonPill.new("SEASON PASS", GOLD, ToonStyle.INK_BLUE, 11)
-	bp_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	lv_vb.add_child(bp_pill)
+	var lv_top := HBoxContainer.new()
+	lv_top.alignment = BoxContainer.ALIGNMENT_CENTER
+	lv_top.add_theme_constant_override("separation", 5)
+	lv_vb.add_child(lv_top)
+	lv_top.add_child(_icon_tex(ICO_CROWN, 24))
+	lv_top.add_child(UiTheme.label("SEASON PASS", 12, Color(1.0, 0.90, 0.36), 3))
 
-	_pass_lv_lbl = UiTheme.label("Lv. 1", 34, Color(1.0, 0.94, 0.56), 6)
+	_pass_lv_lbl = UiTheme.label("Lv. 1", 32, Color(1.0, 1.0, 1.0), 6)
 	lv_vb.add_child(_pass_lv_lbl)
 
-	_bp_bar = ToonProgressBar.new(12.0, GOLD)
+	_bp_bar = ToonProgressBar.new(11.0, GOLD)
 	lv_vb.add_child(_bp_bar)
 
-	_pass_xp_lbl = UiTheme.label("0 / 100 XP (0%)", 12, Color(1.0, 1.0, 1.0), 3)
+	_pass_xp_lbl = UiTheme.label("0 / 100 XP", 11, Color(0.92, 0.97, 1.0), 2)
 	lv_vb.add_child(_pass_xp_lbl)
 
-	_timer_lbl = UiTheme.label("Super Pass Sudah Aktif", 11, Color(1.0, 0.88, 0.44), 2)
+	_timer_lbl = UiTheme.label("Sisa Waktu: Aktif", 10, ToonStyle.TEXT_SOFT, 2)
 	lv_vb.add_child(_timer_lbl)
 
-	# Scrollbar Horizontal 8 Kartu Tier
+	var pass_pill := ToonKit.ToonPill.new("SUPER PASS AKTIF", GOLD, ToonStyle.INK_BLUE, 11)
+	pass_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv_vb.add_child(pass_pill)
+
+	# Scrollbar Horizontal 8 Kartu Tier + Node Progress
 	_bp_scroll = ScrollContainer.new()
 	_bp_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bp_scroll.custom_minimum_size = Vector2(0, 152)
+	_bp_scroll.custom_minimum_size = Vector2(0, 178)
 	_bp_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_bp_scroll.scroll_deadzone = 12
 	_bp_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -235,44 +281,42 @@ func _build_ui() -> void:
 	_bp_nodes_row.add_theme_constant_override("separation", 8)
 	_bp_scroll.add_child(_bp_nodes_row)
 
-	var arr_r: Button = ToonKit.btn(">", "blue", 18, Vector2(40, 56))
-	arr_r.pressed.connect(func(): _scroll_bp(240))
+	var arr_r: Button = ToonKit.btn(">", "gold", 18, Vector2(38, 60))
+	arr_r.pressed.connect(func(): _scroll_bp(250))
 	bp_hb.add_child(arr_r)
 
-	# 3. PANEL MISI HARIAN AKTIF (PANEL BIRU ROYAL BINGKAI EMAS)
+	# 3. PANEL MISI HARIAN AKTIF (BIRU SAPPHIRE EMBOSS BINGKAI EMAS)
 	var list_card := PanelContainer.new()
 	list_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, GOLD, 4, 6, 10), 14.0, 12.0, 14.0, 14.0))
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 24, GOLD, 4, 7, 10), 14.0, 10.0, 14.0, 12.0))
 	root_vb.add_child(list_card)
 
 	var list_vb := VBoxContainer.new()
 	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 10)
+	list_vb.add_theme_constant_override("separation", 8)
 	list_card.add_child(list_vb)
 
+	# Baris Header Tab Misi + Status + Timer Refresh
 	var m_hdr := HBoxContainer.new()
 	m_hdr.add_theme_constant_override("separation", 10)
 	m_hdr.alignment = BoxContainer.ALIGNMENT_CENTER
 	list_vb.add_child(m_hdr)
 
-	var hdr_pill: Array = _make_info_pill("MISI HARIAN AKTIF", ToonStyle.PANEL_DEEP, GOLD, 15)
-	_missions_hdr_lbl = hdr_pill[1]
-	_missions_hdr_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.36))
-	m_hdr.add_child(hdr_pill[0])
+	_missions_hdr_btn = ToonKit.btn("MISI HARIAN AKTIF", "gold", 14, Vector2(236, 40))
+	ToonKit.style_tab(_missions_hdr_btn, ToonStyle.kind_color("gold"), true, 14)
+	m_hdr.add_child(_missions_hdr_btn)
 
-	var mr_pair: Array = _make_info_pill("SELESAI DALAM: --j --m", ToonStyle.PANEL_DEEP, ToonStyle.PANEL_LIGHT, 12)
+	_status_lbl = UiTheme.label("Selesaikan misi untuk naikkan Level Pass & XP!", 12, Color(0.76, 1.0, 0.84), 2)
+	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	m_hdr.add_child(_status_lbl)
+
+	var mr_pair: Array = _make_icon_pill(ICO_STAR, "Refresh dalam: --j --m", ToonStyle.PANEL_DEEP, ToonStyle.PANEL_LIGHT, Color(1, 1, 1), 16, 12)
 	_missions_reset_lbl = mr_pair[1]
 	m_hdr.add_child(mr_pair[0])
-
-	var sp_hdr := Control.new()
-	sp_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m_hdr.add_child(sp_hdr)
-
-	_status_lbl = UiTheme.label("Selesaikan misi untuk naikkan Level Pass & XP!", 12, Color(0.68, 1.0, 0.78), 3)
-	m_hdr.add_child(_status_lbl)
 
 	_list_scroll = ScrollContainer.new()
 	_list_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -286,8 +330,26 @@ func _build_ui() -> void:
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	_list_box.add_theme_constant_override("separation", 9)
+	_list_box.add_theme_constant_override("separation", 7)
 	_list_scroll.add_child(_list_box)
+
+	# 4. FOOTER BANNER BAWAH (PERSIS MOCKUP)
+	var foot_wrap := CenterContainer.new()
+	foot_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.add_child(foot_wrap)
+
+	var foot_pill := PanelContainer.new()
+	foot_pill.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, ToonStyle.PANEL_LIGHT, 2, 4, 6), 24.0, 5.0, 24.0, 6.0))
+	foot_wrap.add_child(foot_pill)
+
+	var fhb := HBoxContainer.new()
+	fhb.alignment = BoxContainer.ALIGNMENT_CENTER
+	fhb.add_theme_constant_override("separation", 10)
+	foot_pill.add_child(fhb)
+	fhb.add_child(_icon_tex(ICO_STAR, 20))
+	fhb.add_child(UiTheme.label("Main, Selesaikan Misi, Dapatkan Hadiah Menarik!", 14, Color(1.0, 0.94, 0.56), 4))
+	fhb.add_child(_icon_tex(ICO_STAR, 20))
 
 func _make_scroll_friendly(node: Node) -> void:
 	if node is BaseButton:
@@ -308,15 +370,26 @@ func _level_progress_from_xp(total_xp: int) -> Dictionary:
 		req += 50
 	return {"level": lv, "in_lv": rem, "req": req}
 
-func _mission_visual(mid: String, title: String) -> Dictionary:
+func _mission_icon_path(mid: String, title: String) -> String:
 	var s: String = (mid + " " + title).to_lower()
 	if s.contains("win") or s.contains("menang"):
-		return {"tag": "WIN", "col": GOLD}
-	if s.contains("destroy") or s.contains("markas") or s.contains("boss") or s.contains("obj"):
-		return {"tag": "OBJ", "col": AMBER}
-	if s.contains("elim") or s.contains("kill") or s.contains("kalah") or s.contains("unit"):
-		return {"tag": "KO", "col": Color(0.16, 0.72, 0.98)}
-	return {"tag": "MISI", "col": ToonStyle.kind_color("blue")}
+		return ICO_CROWN
+	if s.contains("ludo") or s.contains("dadu") or s.contains("main"):
+		return ICO_DICE
+	if s.contains("elim") or s.contains("kill") or s.contains("tendang") or s.contains("makan"):
+		return ICO_CAPTURE
+	if s.contains("blok") or s.contains("bertahan"):
+		return ICO_SHIELD
+	return ICO_STAR
+
+func _reward_icon_path(rxp: int, rrp: int) -> String:
+	if rrp > 0:
+		return ICO_GEMS
+	if rxp >= 150:
+		return ICO_CROWN
+	if rxp >= 100:
+		return ICO_COINS
+	return ICO_STAR
 
 func _update_timers() -> void:
 	var wib_sec: int = int(Time.get_unix_time_from_system()) + 7 * 3600
@@ -324,30 +397,30 @@ func _update_timers() -> void:
 	var rem_s: int = maxi(0, 86400 - sec_in_day)
 	var hrs: int = rem_s / 3600
 	var mins: int = (rem_s % 3600) / 60
-	if _daily_reset_lbl != null:
-		_daily_reset_lbl.text = "Reset: %dj %02dm" % [hrs, mins]
 	if _missions_reset_lbl != null:
-		_missions_reset_lbl.text = "SELESAI DALAM: %dj %02dm" % [hrs, mins]
+		_missions_reset_lbl.text = "Refresh dalam: %d Jam %02d Menit" % [hrs, mins]
 
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	if _rank_pill_lbl != null:
+		var s_id: String = String(rc.active_season) if (rc != null and "active_season" in rc and String(rc.active_season) != "") else "S1-2026"
+		_rank_pill_lbl.text = "Rank: %s" % s_id
 	if _timer_lbl != null:
-		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null and rc.has_method("season_remaining_text"):
 			var s_rem: String = String(rc.season_remaining_text())
-			_timer_lbl.text = ("Season: %s" % s_rem) if s_rem != "" else "Super Pass Sudah Aktif"
+			_timer_lbl.text = ("Sisa Waktu: %s" % s_rem) if s_rem != "" else "Super Pass Aktif"
 		else:
-			_timer_lbl.text = "Super Pass Sudah Aktif"
+			_timer_lbl.text = "Super Pass Aktif"
 
 func _refresh_bp_track(xp: int) -> void:
 	var lp: Dictionary = _level_progress_from_xp(xp)
 	var lv_n: int = int(lp["level"])
 	var in_lv: int = int(lp["in_lv"])
 	var req_lv: int = maxi(1, int(lp["req"]))
-	var pct_lv: int = clampi(int(round(float(in_lv) * 100.0 / float(req_lv))), 0, 100)
 
 	if _pass_lv_lbl != null:
 		_pass_lv_lbl.text = "Lv. %d" % lv_n
 	if _pass_xp_lbl != null:
-		_pass_xp_lbl.text = "%d / %d XP (%d%%)" % [in_lv, req_lv, pct_lv]
+		_pass_xp_lbl.text = "%d / %d XP" % [in_lv, req_lv]
 	if _bp_bar != null:
 		_bp_bar.set_progress(float(in_lv), float(req_lv))
 	_update_timers()
@@ -357,44 +430,59 @@ func _refresh_bp_track(xp: int) -> void:
 	for ch in _bp_nodes_row.get_children():
 		ch.queue_free()
 
-	var start_lv: int = maxi(1, lv_n - 2)
+	var start_lv: int = maxi(1, lv_n - 1)
 	for offset in range(8):
 		var t_lv: int = start_lv + offset
 		var st_d: Dictionary = BP_TIER_STYLE[(t_lv - 1) % BP_TIER_STYLE.size()]
-		var t_col: Color = st_d["col"]
 		var passed: bool = lv_n > t_lv
 		var is_cur: bool = (lv_n == t_lv)
 
-		var bg_c: Color = Color(0.14, 0.34, 0.80) if is_cur else ToonStyle.PANEL_DEEP
-		var bd_c: Color = GOLD if is_cur else (EMERALD if passed else ToonStyle.PANEL_LIGHT)
+		var col_wrap := VBoxContainer.new()
+		col_wrap.custom_minimum_size = Vector2(114, 174)
+		col_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		col_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+		col_wrap.add_theme_constant_override("separation", 5)
+		_bp_nodes_row.add_child(col_wrap)
+
+		# Kartu Tier: Tier aktif kuning-emas menyala (persis mockup!), lainnya biru cobalt glossy
+		var bg_c: Color = Color(1.00, 0.84, 0.28) if is_cur else (Color(0.12, 0.36, 0.82) if passed else ToonStyle.PANEL_DEEP)
+		var bd_c: Color = Color(1.00, 0.96, 0.68) if is_cur else (EMERALD if passed else ToonStyle.PANEL_LIGHT)
 		var t_card := PanelContainer.new()
-		t_card.custom_minimum_size = Vector2(118, 146)
+		t_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		t_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(bg_c, 18, bd_c, 3 if is_cur else 2, 5 if is_cur else 4, 4), 8.0, 8.0, 8.0, 10.0))
-		_bp_nodes_row.add_child(t_card)
+			ToonStyle.sbox(bg_c, 18, bd_c, 3 if is_cur else 2, 5 if is_cur else 4, 5), 6.0, 6.0, 6.0, 8.0))
+		col_wrap.add_child(t_card)
 
 		var tvb := VBoxContainer.new()
 		tvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		tvb.add_theme_constant_override("separation", 6)
+		tvb.add_theme_constant_override("separation", 4)
 		t_card.add_child(tvb)
 
-		var hdr_col: Color = Color(1.0, 0.90, 0.36) if is_cur else (Color(0.95, 0.99, 1.0) if passed else ToonStyle.TEXT_SOFT)
-		tvb.add_child(UiTheme.label("TIER %d" % t_lv, 12, hdr_col, 3))
+		var hdr_col: Color = ToonStyle.INK_BLUE if is_cur else Color(0.92, 0.97, 1.0)
+		var hdr_ol: int = 0 if is_cur else 3
+		tvb.add_child(UiTheme.label("TIER %d" % t_lv, 11, hdr_col, hdr_ol))
 
-		var b_pill := ToonKit.ToonPill.new(String(st_d["badge"]), GOLD if is_cur else t_col, ToonStyle.INK_BLUE if (is_cur or t_col == GOLD) else Color(1, 1, 1), 16)
-		b_pill.custom_minimum_size = Vector2(56, 38)
-		b_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		tvb.add_child(b_pill)
+		tvb.add_child(_icon_tex(String(st_d["icon"]), 54))
 
-		tvb.add_child(UiTheme.label(String(st_d["tag"]), 11, Color(1.0, 1.0, 1.0) if (is_cur or passed) else ToonStyle.TEXT_SOFT, 2))
+		var val_col: Color = ToonStyle.INK_BLUE if is_cur else Color(1.0, 1.0, 1.0)
+		tvb.add_child(UiTheme.label(String(st_d["val"]), 15, val_col, 0 if is_cur else 4))
 
 		var pill_txt: String = "AKTIF" if is_cur else ("SELESAI" if passed else "Lv.%d" % t_lv)
-		var pill_bg: Color = GOLD if is_cur else (EMERALD if passed else Color(0.16, 0.28, 0.56))
+		var pill_bg: Color = Color(1.0, 0.96, 0.66) if is_cur else (EMERALD if passed else Color(0.08, 0.22, 0.56))
 		var pill_fg: Color = ToonStyle.INK_BLUE if is_cur else Color(1.0, 1.0, 1.0)
-		var st_pill := ToonKit.ToonPill.new(pill_txt, pill_bg, pill_fg, 11)
+		var st_pill := ToonKit.ToonPill.new(pill_txt, pill_bg, pill_fg, 10)
 		st_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		tvb.add_child(st_pill)
+
+		# Node progress bulat di bawah kartu tier
+		var dot := PanelContainer.new()
+		dot.custom_minimum_size = Vector2(18, 18)
+		dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var dot_bg: Color = GOLD if (is_cur or passed) else ToonStyle.PANEL_DEEP
+		var dot_bd: Color = Color(1, 1, 1) if is_cur else (GOLD if passed else ToonStyle.PANEL_LIGHT)
+		dot.add_theme_stylebox_override("panel", ToonStyle.sbox(dot_bg, 9, dot_bd, 2, 2, 2))
+		col_wrap.add_child(dot)
 
 func _on_claim_all_pressed() -> void:
 	_claiming_all = true
@@ -478,8 +566,8 @@ func _render_list() -> void:
 				if int(d0.get("claimed", 0)) == 0:
 					ready_n += 1
 
-	if _missions_hdr_lbl != null:
-		_missions_hdr_lbl.text = "MISI HARIAN AKTIF" if total_n == 0 else ("MISI HARIAN AKTIF (%d/%d)" % [done_n, total_n])
+	if _missions_hdr_btn != null:
+		_missions_hdr_btn.text = "MISI HARIAN AKTIF" if total_n == 0 else ("MISI HARIAN AKTIF (%d/%d)" % [done_n, total_n])
 	if _claim_all_btn != null:
 		_claim_all_btn.visible = ready_n > 0
 		_claim_all_btn.text = "KLAIM SEMUA (%d)" % ready_n
@@ -500,17 +588,14 @@ func _render_list() -> void:
 		var rrp: int = int(d.get("reward_rp", 0))
 		var claimed: bool = int(d.get("claimed", 0)) == 1
 		var done: bool = prog >= tgt
-		var pct: int = clampi(int(round(float(prog) * 100.0 / float(tgt))), 0, 100)
-		var vis: Dictionary = _mission_visual(mid, title)
-		var vcol: Color = vis["col"]
-
 		var ready_claim: bool = done and not claimed
-		var row_bd: Color = EMERALD if ready_claim else (GOLD if done else ToonStyle.PANEL_LIGHT)
+
+		var row_bd: Color = GOLD if ready_claim else (EMERALD if done else Color(0.24, 0.56, 0.96, 0.70))
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 74)
+		card.custom_minimum_size = Vector2(0, 58)
 		card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, row_bd, 3 if ready_claim else 2, 5 if ready_claim else 4, 4), 14.0, 9.0, 14.0, 11.0))
+			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, row_bd, 3 if ready_claim else 2, 4 if ready_claim else 3, 3), 12.0, 6.0, 12.0, 7.0))
 		_list_box.add_child(card)
 
 		var hb := HBoxContainer.new()
@@ -518,47 +603,38 @@ func _render_list() -> void:
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(hb)
 
-		var tag_fg: Color = ToonStyle.INK_BLUE if vcol == GOLD else Color(1.0, 1.0, 1.0)
-		var tag_pill := ToonKit.ToonPill.new(String(vis["tag"]), vcol, tag_fg, 13)
-		tag_pill.custom_minimum_size = Vector2(58, 38)
-		hb.add_child(tag_pill)
+		# Kiri: Ikon PNG 3D glossy
+		hb.add_child(_icon_tex(_mission_icon_path(mid, title), 34))
 
-		var vb := VBoxContainer.new()
-		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 6)
-		hb.add_child(vb)
-
-		var tl := UiTheme.label(title, 15, Color(1.0, 1.0, 1.0), 4)
+		# Judul Misi
+		var tl := UiTheme.label(title, 15, Color(1.0, 1.0, 1.0), 3)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		vb.add_child(tl)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(tl)
 
-		var m_bar := ToonProgressBar.new(12.0, EMERALD if done else ToonStyle.PANEL_LIGHT)
+		# Progres angka + bar ramping membulat
+		var prog_lbl := UiTheme.label("%d / %d" % [mini(prog, tgt), tgt], 13, Color(0.90, 0.96, 1.0), 3)
+		prog_lbl.custom_minimum_size = Vector2(46, 0)
+		hb.add_child(prog_lbl)
+
+		var m_bar := ToonProgressBar.new(11.0, EMERALD if done else ToonStyle.PANEL_LIGHT)
+		m_bar.custom_minimum_size = Vector2(180, 11)
+		m_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		m_bar.set_progress(float(mini(prog, tgt)), float(tgt))
-		vb.add_child(m_bar)
+		hb.add_child(m_bar)
 
-		var st_lbl := UiTheme.label("SELESAI" if done else ("%d / %d" % [prog, tgt]), 14, Color(0.55, 1.0, 0.68) if done else Color(1.0, 0.90, 0.36), 3)
-		st_lbl.custom_minimum_size = Vector2(88, 0)
-		hb.add_child(st_lbl)
+		# Pil hadiah gelap dengan ikon PNG 3D
+		var rew_txt: String = "+%d XP" % rxp if rrp <= 0 else "+%d XP +%d PTS" % [rxp, rrp]
+		var rew_pair: Array = _make_icon_pill(_reward_icon_path(rxp, rrp), rew_txt, Color(0.03, 0.12, 0.36), GOLD, Color(1.0, 0.92, 0.42), 22, 13)
+		rew_pair[0].custom_minimum_size = Vector2(126, 36)
+		hb.add_child(rew_pair[0])
 
-		var rew_cap := PanelContainer.new()
-		rew_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rew_cap.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(Color(0.04, 0.14, 0.44), 14, GOLD, 2, 3, 2), 12.0, 5.0, 12.0, 6.0))
-		hb.add_child(rew_cap)
-		var rtv := VBoxContainer.new()
-		rtv.alignment = BoxContainer.ALIGNMENT_CENTER
-		rtv.add_theme_constant_override("separation", 0)
-		rew_cap.add_child(rtv)
-		rtv.add_child(UiTheme.label("+%d XP" % rxp, 13, Color(1.0, 0.90, 0.36), 3))
-		if rrp > 0:
-			rtv.add_child(UiTheme.label("+%d PTS" % rrp, 11, ToonStyle.TEXT_SOFT, 2))
-
+		# Kanan: Tombol 3D KLAIM (emas) / DIKLAIM (hijau) / GO > (biru langit)
 		if claimed:
-			hb.add_child(ToonKit.done_btn("DIKLAIM", 14, Vector2(120, 44)))
+			hb.add_child(ToonKit.done_btn("DIKLAIM", 14, Vector2(112, 40)))
 		elif done:
 			var mid_cap: String = mid
-			var claim_b: Button = ToonKit.btn("KLAIM", "green", 14, Vector2(120, 44))
+			var claim_b: Button = ToonKit.btn("KLAIM", "gold", 14, Vector2(112, 40))
 			claim_b.pressed.connect(func():
 				var rc: Node = get_node_or_null("/root/RankingClient")
 				if rc != null and rc.has_method("claim_mission"):
@@ -566,12 +642,12 @@ func _render_list() -> void:
 			)
 			hb.add_child(claim_b)
 		else:
-			var pr_b: Button = ToonKit.btn("%d%%" % pct, "slate", 14, Vector2(120, 44))
-			pr_b.disabled = true
-			hb.add_child(pr_b)
+			var go_b: Button = ToonKit.btn("GO >", "blue", 14, Vector2(112, 40))
+			go_b.pressed.connect(func(): back_requested.emit())
+			hb.add_child(go_b)
 		_make_scroll_friendly(card)
 
 	var bot_sp := Control.new()
-	bot_sp.custom_minimum_size = Vector2(0, 16)
+	bot_sp.custom_minimum_size = Vector2(0, 10)
 	bot_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_list_box.add_child(bot_sp)
