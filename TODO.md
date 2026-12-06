@@ -116,3 +116,31 @@
 - [x] **11.1 Generator 10 Atlas UV 3×2 & Thumbnail Pameran 3D (`tools/gen_futuristic_dice.py` → `assets/ludo/dice/`):** Bangun 10 skin dadu futuristik (`quantum_core`, `mecha_titanium`, `plasma_vortex`, `matrix_cipher`, `holo_prism`, `cyber_samurai`, `ion_thruster`, `solar_fusion`, `cryo_zero`, `omega_singularity`) lengkap dengan pola PCB/karbon/matriks/singularitas, bingkai chamfer neon, dan thumbnail kubus 3D isometrik di atas pedestal reaktor.
 - [x] **11.2 Emisi HDR Mata Dadu pada Dadu Atlas (`modes/ludo/LudoBoardBuilder.gd`):** Aktifkan dukungan `pip_emission` selektif untuk dadu ber-atlas UV agar mata dadu laser berpendar tajam di 3D tanpa mencuci warna bodi gelap.
 - [x] **11.3 Registrasi Katalog & Preferensi AI (`modes/ludo/LudoCatalog.gd`, `modes/ludo/LudoMode.gd`):** Daftarkan ke-10 dadu baru ke `BUILTIN_DICE_ORDER` & `BUILTIN_DICE` (4 Gratis, 3 VP, 3 Rank sesuai skala baru) serta tambahkan ke variasi dadu lawan AI.
+
+---
+
+## Phase 12: Koleksi Map Fantasi Baru & Variasi Bentuk Base (Next — dikerjakan satu per satu)
+Pola tiap map (ikuti Phase 10): `modes/ludo/boards/<id>.json` (`tile_style`, `center_style`, `yard_deco`, aturan) + gaya baru di `modes/ludo/LudoBoardBuilder.gd` + `poster_<id>.jpg` & `bg_<id>.jpg` di `assets/ludo/` + daftar di `BUILTIN_ORDER` (`LudoCatalog.gd`) + perbarui `web-studio/data/manifest.json` (`python3 tools/export_studio_manifest.py`). Arah visual: **fantasi cerah biru-emas, bukan sci-fi**.
+
+### Tema papan baru (urutan prioritas)
+- [x] **12.1 Kastil Penyihir (`kastil_penyihir`) — kode & aset selesai, belum diuji di Godot/perangkat (uji di 12.15):** menara melayang di tiap sudut, lantai catur rune bercahaya, Kristal Sihir melayang di pusat. Implementasi: `tile_style: rune` (cincin rune + belah ketupat bercahaya), `yard_deco: wizard_tower`, `center_style: magic_crystal`, jalur `rolling` (amp 0.34), `tools/gen_kastil_penyihir_art.py` (poster & backdrop), terdaftar di `LudoCatalog.gd` (+5 PTS) & lobi (`SIHIR · PAPAN 3D`, partikel firefly). Manifest Studio belum diregenerasi (menunggu map Gurun Malam & Sawah Aurora selesai).
+- [x] **12.2 Hutan Naga Kayangan (`hutan_naga`) — kode & aset selesai, belum diuji di Godot/perangkat (uji di 12.15):** akar pohon raksasa sebagai jalur, lentera peri, naga kecil melingkar di pusat. Implementasi: `tile_style: root` (serat kayu, lumut sudut, urat & bintik cahaya hijau), `yard_deco: fairy_lantern` (tiang lentera + daun + jamur), `center_style: dragon_coil` (tunggul berakar + naga zamrud 2 gulungan bertanduk emas), jalur `rolling` (amp 0.30), `tools/gen_hutan_naga_art.py`, terdaftar di `LudoCatalog.gd` (+5 PTS) & lobi (`RIMBA · PAPAN 3D`).
+- [ ] **12.3 Gunung Api Bromo Fantasi (`bromo_fantasi`):** jalur batu hitam dengan retakan lava bercahaya, kawah menyala di tengah sebagai home.
+- [ ] **12.4 Istana Es Krim Awan (`istana_awan`):** jalur wafer & krim di atas awan, nuansa "dessert kingdom" (bedakan dari Candy Lollipop).
+- [ ] **12.5 Kerajaan Bawah Laut Atlantis (`atlantis`):** ubin giok & gelembung, kerang raksasa di pusat (bedakan dari Samudra Karang).
+- [ ] **12.6 Pasar Malam Lampion (`pasar_lampion`):** lantai kayu, lampion menggantung, bianglala di pusat.
+- [ ] **12.7 Wayang Kulit Bayangan (`wayang_bayangan`):** papan layar kain, siluet gunungan, budaya Nusantara.
+- [ ] **12.8 Hutan Jamur Raksasa (`hutan_jamur`):** jalur di atas topi jamur, kunang-kunang, warna 4 base mudah dibedakan.
+
+### Variasi bentuk base model (jalur naik-turun)
+Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); hanya tinggi (sumbu Y) tiap petak yang berbeda, pion melangkah naik/turun mengikuti selisih tinggi. Opsi `base_style` di JSON papan (`flat` = default, `rolling`, `terrace`, `spiral`).
+- [x] **12.9 Dasar teknis ketinggian petak (kode selesai; uji di 12.13):** `base_style` + fungsi tinggi petak per indeks di `LudoBoardBuilder.gd`; animasi lompat pion mengikuti selisih tinggi antar petak; kamera & raycast sentuh tidak meleset di petak tinggi; fallback `flat` bila tidak ada opsi. Implementasi: `"board": {"elevation": {"style": "rolling", "amp": 0.34}}` di JSON papan; `LudoBoardBuilder.track_elev(idx)` dipakai petak, panah, bintang & `pawn_world_pos` (satu bukit per sisi, tinggi nol di pintu masuk lane home).
+- [x] **12.10 Gaya `rolling` — jalur bergelombang (kode selesai; aktifkan per map lewat JSON, uji di 12.13):** tinggi petak mengikuti kurva halus (naik di tikungan, turun di lurusan) seperti bukit/ombak; pion tetap jelas dari kamera atas.
+- [ ] **12.11 Gaya `terrace` — empat teras bertangga:** tiap sisi beda level (mis. Biru terendah, Kuning tertinggi) dengan tangga/ramp pendek di sudut; periksa petak tinggi tidak menutupi petak di belakangnya dari sudut kamera.
+- [ ] **12.12 Gaya `spiral` — spiral ke pusat (versi spesial untuk satu map):** jalur luar rendah, kolom home menanjak seperti tangga ke podium tengah; cocok untuk Kastil Penyihir atau Hutan Jamur.
+- [ ] **12.13 Uji gaya naik-turun:** sentuhan petak, kamera, performa di Android; pastikan aturan makan/blokade/home tidak berubah.
+
+### Pendukung tiap map
+- [ ] **12.14 Aset per map:** poster + backdrop (`poster_<id>.jpg`, `bg_<id>.jpg`) dan thumbnail DLC; daftarkan di katalog & manifest Studio.
+- [ ] **12.15 Uji tiap map:** muat di Lobi, 2P & 4P, format Klasik & Cepat, performa di perangkat Android.
+- [ ] **12.16 Redesign Lobi/sub-menu bertema Fantasi** (referensi biru-emas bubbly; ganti gaya `CyberUiKit`/`CyberPageKit` yang sci-fi) — sub-task terpisah, tentukan cakupan dulu.

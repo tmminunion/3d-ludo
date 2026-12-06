@@ -201,6 +201,19 @@ static func grid_to_world(cell: Vector2i, y: float = 0.24) -> Vector3:
 		(float(cell.y) - BOARD_ORIGIN_OFFSET) * TILE_STEP
 	)
 
+# --- Jalur naik-turun (base_style): hanya mengubah tinggi (Y) petak jalur; urutan petak & aturan tidak berubah ---
+# Diatur per map lewat JSON: "board": { "elevation": { "style": "flat|rolling", "amp": 0.34 } }
+static var elev_style: String = "flat"
+static var elev_amp: float = 0.0
+
+# Tinggi tambahan petak jalur ke-idx (0..51). `rolling`: satu bukit per sisi (13 petak), nol di petak pintu masuk kolom home
+# (idx 11, 24, 37, 50) agar pion masuk lane home dari ketinggian dasar.
+static func track_elev(idx: int) -> float:
+	if elev_style == "rolling" and elev_amp > 0.0:
+		var s: float = sin(PI * fposmod(float(idx) - 11.0, 13.0) / 13.0)
+		return elev_amp * s * s
+	return 0.0
+
 static func lounge_seat_pos(team_idx: int, pawn_idx: int, tile_h: float = 0.24) -> Vector3:
 	var ti: int = clampi(team_idx, 0, 3)
 	var pi: int = clampi(pawn_idx, 0, 3)
@@ -229,7 +242,7 @@ static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: flo
 		return yard_slot_world(ti, pi, tile_h, yard_elev)
 	if steps <= 50:
 		var g_idx: int = (int(START_TRACK_INDEX[ti]) + steps) % 52
-		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02)
+		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02 + track_elev(g_idx))
 	if steps <= 55:
 		var lane: Array = HOME_LANES[ti] as Array
 		var step_i: int = steps - 51
@@ -457,6 +470,59 @@ static func _generate_tile_texture(style: String, base_col: Color, accent_col: C
 				elif x >= sz - 8 or y >= sz - 8:
 					c_px = c_px.darkened(0.14)
 				img.set_pixel(x, y, c_px)
+	elif style == "rune":
+		# Ubin batu sihir: cincin rune bercahaya + belah ketupat tengah + 4 titik sudut emas
+		var glow_c: Color = base_col.lerp(accent_col, 0.78).lightened(0.10)
+		var mid: float = float(sz) * 0.5
+		for y in range(8, sz - 8):
+			for x in range(8, sz - 8):
+				var rdx: float = float(x) - mid + 0.5
+				var rdy: float = float(y) - mid + 0.5
+				var rdist: float = sqrt(rdx * rdx + rdy * rdy)
+				var ring_d: float = absf(rdist - 38.0)
+				var dia_d: float = absf(absf(rdx) + absf(rdy) - 25.0)
+				var ra: float = 0.0
+				if ring_d < 1.8:
+					ra = maxf(ra, (1.8 - ring_d) / 1.8 * 0.85)
+				if dia_d < 1.6:
+					ra = maxf(ra, (1.6 - dia_d) / 1.6 * 0.70)
+				if rdist < 4.5:
+					ra = maxf(ra, 0.95)
+				if ra > 0.0:
+					img.set_pixel(x, y, _blend_px(img.get_pixel(x, y), glow_c, ra))
+		for rcx in [13, sz - 14]:
+			for rcy in [13, sz - 14]:
+				for rox in range(-2, 3):
+					for roy in range(-2, 3):
+						img.set_pixel(clampi(rcx + rox, 0, sz - 1), clampi(rcy + roy, 0, sz - 1), accent_col)
+	elif style == "root":
+		# Ubin akar pohon raksasa: serat kayu bergelombang, lumut di sudut, urat & bintik cahaya hijau
+		var moss_c: Color = base_col.lerp(accent_col, 0.55).darkened(0.12)
+		var vein_c: Color = base_col.lerp(accent_col, 0.85).lightened(0.12)
+		for y in range(6, sz - 6):
+			for x in range(6, sz - 6):
+				var grain: float = sin(float(y) * 0.34 + sin(float(x) * 0.09) * 2.4)
+				var gpx: Color = img.get_pixel(x, y)
+				if grain > 0.72:
+					gpx = gpx.darkened(0.10)
+				elif grain < -0.78:
+					gpx = gpx.lightened(0.07)
+				var mdx: float = minf(float(x), float(sz - 1 - x))
+				var mdy: float = minf(float(y), float(sz - 1 - y))
+				var corner_d: float = sqrt(mdx * mdx + mdy * mdy)
+				if corner_d < 30.0:
+					var mn: float = sin(float(x) * 0.5) * sin(float(y) * 0.45)
+					if corner_d < 20.0 + mn * 6.0:
+						gpx = _blend_px(gpx, moss_c, 0.80)
+				img.set_pixel(x, y, gpx)
+		for vi in range(18, sz - 18):
+			var vy: int = int(float(sz) * 0.5 + sin(float(vi) * 0.12) * 9.0)
+			img.set_pixel(vi, clampi(vy, 0, sz - 1), vein_c)
+			img.set_pixel(vi, clampi(vy + 1, 0, sz - 1), vein_c.darkened(0.25))
+		for fp in [Vector2i(34, 40), Vector2i(88, 36), Vector2i(60, 92), Vector2i(98, 84)]:
+			for fdx in range(-1, 2):
+				for fdy in range(-1, 2):
+					img.set_pixel(clampi(fp.x + fdx, 0, sz - 1), clampi(fp.y + fdy, 0, sz - 1), accent_col.lightened(0.35))
 	elif style == "coral":
 		# Ubin mutiara laut dengan riak gelombang caustics pirus & bingkai kerang berkilau
 		var pearl_hi: Color = Color(0.98, 1.0, 1.0)
@@ -1816,6 +1882,448 @@ static func _build_glacier_terraces(root: Node3D) -> void:
 					cl.rotation_degrees.y = float((col * 2 + ci) * 55)
 					root.add_child(cl)
 
+
+# Bukit pasir + batu gurun malam untuk map Gurun Malam (base geometry unik)
+static func _build_desert_rock_3d(sand_col: Color, rock_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "DesertRock3D"
+	var rock_m := _mat(rock_col, 0.88, 0.04)
+	var sand_m := _mat(sand_col, 0.92, 0.0)
+	var sizes: Array = [
+		Vector3(0.55, 0.42, 0.48),
+		Vector3(0.38, 0.28, 0.34),
+		Vector3(0.32, 0.22, 0.30),
+	]
+	var offsets: Array = [
+		Vector3(0.0, 0.18, 0.0),
+		Vector3(0.28, 0.10, 0.18),
+		Vector3(-0.22, 0.08, -0.16),
+	]
+	for i in range(sizes.size()):
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = (sizes[i] as Vector3) * scale_f
+		mi.mesh = box
+		mi.material_override = rock_m if i == 0 else sand_m
+		mi.position = (offsets[i] as Vector3) * scale_f
+		mi.rotation_degrees = Vector3(float(i * 12), float(i * 37), float(i * 8))
+		n.add_child(mi)
+	return n
+
+static func _build_desert_dunes(root: Node3D) -> void:
+	var deep_sand := _mat(Color(0.42, 0.30, 0.16), 0.94, 0.0)
+	var mid_sand := _mat(Color(0.62, 0.48, 0.28), 0.90, 0.0)
+	var bright_sand := _mat(Color(0.82, 0.68, 0.42), 0.86, 0.0)
+	var rock_col := Color(0.28, 0.22, 0.16)
+	var moon_rim := _mat(Color(0.55, 0.68, 0.88), 0.55, 0.08, 0.12)
+
+	for side in [-1.0, 1.0]:
+		for tier in range(2):
+			var y: float = -0.58 - 0.50 * float(tier)
+			var z: float = side * (9.8 + 2.7 * float(tier))
+			for col in range(3):
+				var x: float = float(col - 1) * (5.5 + 0.5 * float(tier))
+				var w: float = 5.2 + 0.5 * float(tier)
+				# Badan bukit pasir bertingkat
+				_add_box(root, Vector3(w, 0.72, 2.6), Vector3(x, y - 0.28, z), deep_sand)
+				_add_box(root, Vector3(w * 0.92, 0.28, 2.1), Vector3(x, y + 0.12, z), mid_sand)
+				# Puncak gundukan halus
+				_add_box(root, Vector3(w * 0.55, 0.18, 1.2), Vector3(x + side * 0.15, y + 0.32, z), bright_sand)
+				# Garis cahaya bulan di sisi luar
+				_add_box(root, Vector3(w * 0.98, 0.06, 0.12), Vector3(x, y + 0.22, z - side * 1.22), moon_rim)
+				# Batu gurun acak di beberapa petak
+				if (col + tier) % 2 == 0:
+					var rock := _build_desert_rock_3d(Color(0.72, 0.58, 0.36), rock_col, 0.85 - 0.12 * float(tier))
+					rock.position = Vector3(x + float(col - 1) * 0.4, y + 0.38, z + side * 0.25)
+					rock.rotation_degrees.y = float((col * 3 + tier) * 41)
+					root.add_child(rock)
+
+# ---------------------------------------------------------------- KASTIL PENYIHIR (menara markas + kristal sihir pusat)
+static func _build_wizard_tower_3d(stone_col: Color, roof_col: Color, gold_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "WizardTower3D"
+	var stone_m := _mat(stone_col, 0.78, 0.04)
+	var roof_m := _mat(roof_col, 0.55, 0.10)
+	var gold_m := _mat(gold_col, 0.28, 0.62, 0.30)
+	var glow_m := _mat(glow_col, 0.10, 0.10, 2.2)
+
+	var body := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.24
+	bm.bottom_radius = 0.30
+	bm.height = 0.72
+	bm.radial_segments = 8
+	body.mesh = bm
+	body.position.y = 0.36
+	body.material_override = stone_m
+	n.add_child(body)
+
+	var band := MeshInstance3D.new()
+	var bnd := CylinderMesh.new()
+	bnd.top_radius = 0.30
+	bnd.bottom_radius = 0.30
+	bnd.height = 0.05
+	bnd.radial_segments = 8
+	band.mesh = bnd
+	band.position.y = 0.74
+	band.material_override = gold_m
+	n.add_child(band)
+
+	var turret := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.19
+	tm.bottom_radius = 0.22
+	tm.height = 0.30
+	tm.radial_segments = 8
+	turret.mesh = tm
+	turret.position.y = 0.91
+	turret.material_override = stone_m
+	n.add_child(turret)
+
+	var roof := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.0
+	rm.bottom_radius = 0.30
+	rm.height = 0.56
+	rm.radial_segments = 8
+	roof.mesh = rm
+	roof.position.y = 1.34
+	roof.material_override = roof_m
+	n.add_child(roof)
+
+	var orb := MeshInstance3D.new()
+	var om := SphereMesh.new()
+	om.radius = 0.06
+	om.height = 0.12
+	orb.mesh = om
+	orb.position.y = 1.66
+	orb.material_override = glow_m
+	n.add_child(orb)
+
+	for wy in [0.34, 0.92]:
+		var win := MeshInstance3D.new()
+		var wm := BoxMesh.new()
+		wm.size = Vector3(0.08, 0.15, 0.03)
+		win.mesh = wm
+		win.position = Vector3(0.0, float(wy), 0.27 if float(wy) < 0.5 else 0.20)
+		win.material_override = glow_m
+		n.add_child(win)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_magic_crystal_base_3d(stone_col: Color, gold_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "MagicCrystalBase3D"
+	var stone_m := _mat(stone_col, 0.62, 0.10)
+	var gold_m := _mat(gold_col, 0.26, 0.64, 0.34)
+	var glow_m := _mat(glow_col, 0.10, 0.10, 2.0)
+
+	var step_defs: Array = [[0.96, 0.10], [0.72, 0.10]]
+	var y_acc: float = 0.0
+	for sd in step_defs:
+		var st := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = float(sd[0]) * 0.94
+		sm.bottom_radius = float(sd[0])
+		sm.height = float(sd[1])
+		sm.radial_segments = 16
+		st.mesh = sm
+		st.position.y = y_acc + float(sd[1]) * 0.5
+		st.material_override = stone_m
+		n.add_child(st)
+		y_acc += float(sd[1])
+
+	var ring := MeshInstance3D.new()
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.62
+	rim.outer_radius = 0.72
+	ring.mesh = rim
+	ring.scale = Vector3(1.0, 0.45, 1.0)
+	ring.position.y = y_acc + 0.02
+	ring.material_override = gold_m
+	n.add_child(ring)
+
+	for gi in range(4):
+		var ga: float = float(gi) * PI * 0.5 + PI * 0.25
+		var gem := MeshInstance3D.new()
+		var gm := SphereMesh.new()
+		gm.radius = 0.055
+		gm.height = 0.11
+		gem.mesh = gm
+		gem.position = Vector3(cos(ga) * 0.82, 0.14, sin(ga) * 0.82)
+		gem.material_override = glow_m
+		n.add_child(gem)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_magic_crystal_crown_3d(glow_col: Color, gold_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "MagicCrystalCrown3D"
+	var crystal_m := _mat(glow_col.lightened(0.10), 0.08, 0.30, 1.7)
+	var gold_m := _mat(gold_col, 0.24, 0.66, 0.40)
+
+	for flip in [1.0, -1.0]:
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.30
+		cm.height = 0.52
+		cm.radial_segments = 4
+		cone.mesh = cm
+		cone.position.y = 0.26 * float(flip)
+		if float(flip) < 0.0:
+			cone.rotation_degrees.x = 180.0
+		cone.rotation_degrees.y = 45.0
+		cone.material_override = crystal_m
+		n.add_child(cone)
+
+	var halo := MeshInstance3D.new()
+	var hm := TorusMesh.new()
+	hm.inner_radius = 0.50
+	hm.outer_radius = 0.55
+	halo.mesh = hm
+	halo.rotation_degrees = Vector3(18.0, 0.0, 12.0)
+	halo.material_override = gold_m
+	n.add_child(halo)
+
+	for oi in range(3):
+		var oa: float = float(oi) * TAU / 3.0
+		var gem := MeshInstance3D.new()
+		var gm := SphereMesh.new()
+		gm.radius = 0.04
+		gm.height = 0.08
+		gem.mesh = gm
+		gem.position = Vector3(cos(oa) * 0.58, sin(oa * 2.0) * 0.12, sin(oa) * 0.58)
+		gem.material_override = gold_m
+		n.add_child(gem)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+# ---------------------------------------------------------------- HUTAN NAGA KAYANGAN (lentera peri + naga melingkar)
+static func _build_fairy_lantern_3d(wood_col: Color, glow_col: Color, leaf_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "FairyLantern3D"
+	var wood_m := _mat(wood_col, 0.86, 0.02)
+	var leaf_m := _mat(leaf_col, 0.70, 0.02)
+	var glow_m := _mat(glow_col, 0.10, 0.05, 2.4)
+	var cap_m := _mat(glow_col.lerp(Color(1.0, 0.35, 0.45), 0.55), 0.50, 0.02, 0.35)
+	var stem_m := _mat(Color(0.95, 0.92, 0.84), 0.80, 0.0)
+
+	var pole := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.035
+	pm.bottom_radius = 0.055
+	pm.height = 1.0
+	pm.radial_segments = 6
+	pole.mesh = pm
+	pole.position.y = 0.5
+	pole.material_override = wood_m
+	n.add_child(pole)
+
+	var arm := MeshInstance3D.new()
+	var am := BoxMesh.new()
+	am.size = Vector3(0.34, 0.035, 0.035)
+	arm.mesh = am
+	arm.position = Vector3(0.15, 0.96, 0.0)
+	arm.material_override = wood_m
+	n.add_child(arm)
+
+	var lamp := MeshInstance3D.new()
+	var lm := SphereMesh.new()
+	lm.radius = 0.09
+	lm.height = 0.20
+	lamp.mesh = lm
+	lamp.position = Vector3(0.31, 0.82, 0.0)
+	lamp.material_override = glow_m
+	n.add_child(lamp)
+
+	for li in range(2):
+		var leaf := MeshInstance3D.new()
+		var lf := SphereMesh.new()
+		lf.radius = 0.12
+		lf.height = 0.24
+		leaf.mesh = lf
+		leaf.scale = Vector3(1.0, 0.28, 0.55)
+		leaf.position = Vector3(-0.08 + float(li) * 0.16, 0.92 - float(li) * 0.04, 0.02)
+		leaf.rotation_degrees = Vector3(0.0, float(li) * 50.0, 18.0 - float(li) * 36.0)
+		leaf.material_override = leaf_m
+		n.add_child(leaf)
+
+	var stem := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.035
+	sm.bottom_radius = 0.045
+	sm.height = 0.14
+	sm.radial_segments = 6
+	stem.mesh = sm
+	stem.position = Vector3(-0.18, 0.07, 0.10)
+	stem.material_override = stem_m
+	n.add_child(stem)
+	var cap := MeshInstance3D.new()
+	var cm := SphereMesh.new()
+	cm.radius = 0.10
+	cm.height = 0.20
+	cap.mesh = cm
+	cap.scale = Vector3(1.0, 0.62, 1.0)
+	cap.position = Vector3(-0.18, 0.16, 0.10)
+	cap.material_override = cap_m
+	n.add_child(cap)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_dragon_stump_3d(bark_col: Color, moss_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "DragonStumpBase3D"
+	var bark_m := _mat(bark_col, 0.88, 0.02)
+	var moss_m := _mat(moss_col, 0.82, 0.0)
+	var glow_m := _mat(glow_col, 0.10, 0.05, 2.0)
+
+	var trunk := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.78
+	tm.bottom_radius = 0.98
+	tm.height = 0.24
+	tm.radial_segments = 14
+	trunk.mesh = tm
+	trunk.position.y = 0.12
+	trunk.material_override = bark_m
+	n.add_child(trunk)
+
+	var top := MeshInstance3D.new()
+	var tpm := CylinderMesh.new()
+	tpm.top_radius = 0.74
+	tpm.bottom_radius = 0.78
+	tpm.height = 0.06
+	tpm.radial_segments = 14
+	top.mesh = tpm
+	top.position.y = 0.27
+	top.material_override = moss_m
+	n.add_child(top)
+
+	for ri in range(5):
+		var ra: float = float(ri) * TAU / 5.0 + 0.3
+		var rt := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.07
+		rm.bottom_radius = 0.13
+		rm.height = 0.50
+		rm.radial_segments = 6
+		rt.mesh = rm
+		rt.position = Vector3(cos(ra) * 0.92, 0.10, sin(ra) * 0.92)
+		rt.rotation = Vector3(sin(ra) * 1.05, 0.0, -cos(ra) * 1.05)
+		rt.material_override = bark_m
+		n.add_child(rt)
+
+	for gi in range(4):
+		var ga: float = float(gi) * PI * 0.5 + PI * 0.25
+		var gem := MeshInstance3D.new()
+		var gm := SphereMesh.new()
+		gm.radius = 0.05
+		gm.height = 0.10
+		gem.mesh = gm
+		gem.position = Vector3(cos(ga) * 0.62, 0.33, sin(ga) * 0.62)
+		gem.material_override = glow_m
+		n.add_child(gem)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_dragon_coil_3d(body_col: Color, glow_col: Color, gold_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "DragonCoil3D"
+	var body_m := _mat(body_col, 0.46, 0.18, 0.12)
+	var belly_m := _mat(body_col.lightened(0.34), 0.52, 0.10)
+	var gold_m := _mat(gold_col, 0.26, 0.62, 0.35)
+	var eye_m := _mat(glow_col, 0.10, 0.05, 2.6)
+
+	# Badan melingkar 2 gulungan (torus bertumpuk)
+	for ci in range(2):
+		var coil := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.30 - float(ci) * 0.06
+		tm.outer_radius = 0.50 - float(ci) * 0.08
+		coil.mesh = tm
+		coil.position.y = -0.18 + float(ci) * 0.26
+		coil.rotation_degrees.y = float(ci) * 40.0
+		coil.material_override = body_m if ci == 0 else belly_m
+		n.add_child(coil)
+
+	# Duri emas di punggung gulungan bawah
+	for si in range(8):
+		var sa: float = float(si) * TAU / 8.0
+		var spike := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = 0.0
+		sm.bottom_radius = 0.045
+		sm.height = 0.14
+		sm.radial_segments = 4
+		spike.mesh = sm
+		spike.position = Vector3(cos(sa) * 0.50, -0.02, sin(sa) * 0.50)
+		spike.material_override = gold_m
+		n.add_child(spike)
+
+	# Leher naik ke atas + kepala
+	var neck := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.10
+	nm.bottom_radius = 0.16
+	nm.height = 0.50
+	nm.radial_segments = 8
+	neck.mesh = nm
+	neck.position = Vector3(0.10, 0.28, 0.0)
+	neck.rotation_degrees.z = -10.0
+	neck.material_override = body_m
+	n.add_child(neck)
+
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.15
+	hm.height = 0.28
+	head.mesh = hm
+	head.position = Vector3(0.14, 0.58, 0.0)
+	head.material_override = body_m
+	n.add_child(head)
+
+	var snout := MeshInstance3D.new()
+	var snm := CylinderMesh.new()
+	snm.top_radius = 0.0
+	snm.bottom_radius = 0.09
+	snm.height = 0.20
+	snm.radial_segments = 6
+	snout.mesh = snm
+	snout.position = Vector3(0.30, 0.55, 0.0)
+	snout.rotation_degrees.z = -90.0
+	snout.material_override = belly_m
+	n.add_child(snout)
+
+	for side in [-1.0, 1.0]:
+		var horn := MeshInstance3D.new()
+		var hnm := CylinderMesh.new()
+		hnm.top_radius = 0.0
+		hnm.bottom_radius = 0.035
+		hnm.height = 0.18
+		hnm.radial_segments = 4
+		horn.mesh = hnm
+		horn.position = Vector3(0.08, 0.72, 0.07 * float(side))
+		horn.rotation_degrees = Vector3(18.0 * float(side), 0.0, 38.0)
+		horn.material_override = gold_m
+		n.add_child(horn)
+		var eye := MeshInstance3D.new()
+		var em := SphereMesh.new()
+		em.radius = 0.028
+		em.height = 0.056
+		eye.mesh = em
+		eye.position = Vector3(0.22, 0.62, 0.095 * float(side))
+		eye.material_override = eye_m
+		n.add_child(eye)
+
+	n.scale = Vector3.ONE * scale_f
+	return n
+
 static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "LudoBoardRoot"
@@ -1841,6 +2349,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	var yard_deco: String = String(brd_d.get("yard_deco", "")).strip_edges().to_lower()
 	var home_step_rise: float = clampf(float(brd_d.get("home_step_rise", 0.05)), 0.02, 0.30)
 	var lounge_enabled: bool = bool(brd_d.get("lounge_enabled", true))
+	var elev_raw: Variant = brd_d.get("elevation", {})
+	var elev_d: Dictionary = elev_raw as Dictionary if elev_raw is Dictionary else {}
+	elev_style = String(elev_d.get("style", "flat")).strip_edges().to_lower()
+	if elev_style != "rolling":
+		elev_style = "flat"
+	elev_amp = clampf(float(elev_d.get("amp", 0.34)), 0.0, 0.60) if elev_style != "flat" else 0.0
 
 	# 1. Environment (Soft Filmic + Sky IBL + Aesthetic Lifted-Shadow LUT + 360° Studio Lighting)
 	var env := Environment.new()
@@ -1931,6 +2445,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	# 3. 52 Petak Jalur Keliling Bertekstur Modular
 	var tile_rough: float = 0.20 if tile_style == "ice" else (0.28 if tile_style == "coral" else (0.38 if tile_style == "metallic" else (0.34 if tile_style == "marble" else 0.54)))
 	var tile_metal: float = 0.28 if tile_style == "ice" else (0.18 if tile_style == "coral" else (0.42 if tile_style == "metallic" else (0.14 if tile_style == "marble" else 0.06)))
+	if tile_style == "rune":
+		tile_rough = 0.34
+		tile_metal = 0.22
+	elif tile_style == "root":
+		tile_rough = 0.80
+		tile_metal = 0.02
 	var tile_m_a := _create_tile_mat(tile_style, tile_col, trim_col, tile_rough, tile_metal)
 	var tile_m_b := _create_tile_mat(tile_style, tile_alt, trim_col, tile_rough + 0.04, tile_metal)
 	var star_m := _mat(star_col, 0.24, 0.58, 0.32)
@@ -1939,11 +2459,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 
 	for idx in range(TRACK_GRID.size()):
 		var cell: Vector2i = TRACK_GRID[idx]
+		var t_elev: float = track_elev(idx)
 		var tmi := MeshInstance3D.new()
 		var tbm := BoxMesh.new()
-		tbm.size = Vector3(TILE_STEP * 0.88, tile_h, TILE_STEP * 0.88)
+		tbm.size = Vector3(TILE_STEP * 0.88, tile_h + t_elev, TILE_STEP * 0.88)
 		tmi.mesh = tbm
-		tmi.position = grid_to_world(cell, tile_h * 0.5)
+		tmi.position = grid_to_world(cell, (tile_h + t_elev) * 0.5)
 		var start_team: int = START_TRACK_INDEX.find(idx)
 		if start_team >= 0:
 			tmi.material_override = _create_tile_mat(tile_style, team_cols[start_team] as Color, Color(1.0, 1.0, 1.0), 0.36, 0.12, 0.08)
@@ -1960,7 +2481,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			var acm := PrismMesh.new()
 			acm.size = Vector3(0.36, 0.44, 0.06)
 			arr.mesh = acm
-			arr.position = grid_to_world(cell, tile_h + 0.035)
+			arr.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
 			arr.rotation = Vector3(PI * 0.5, atan2(dir_v.x, dir_v.y), 0.0)
 			arr.material_override = arrow_m
 			root.add_child(arr)
@@ -1974,7 +2495,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			stm.height = 0.07
 			stm.radial_segments = 5
 			st.mesh = stm
-			st.position = grid_to_world(cell, tile_h + 0.035)
+			st.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
 			st.material_override = star_m
 			root.add_child(st)
 
@@ -2184,6 +2705,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				elif yard_deco == "ice_crystal":
 					deco_node = _build_ice_cluster_3d(trim_col.lerp(tc, 0.28), star_col, 0.72)
 					deco_node.rotation_degrees.y = float(ci_d) * 40.0
+				elif yard_deco == "wizard_tower":
+					deco_node = _build_wizard_tower_3d(tile_alt.lerp(tc, 0.22), tc.darkened(0.10), trim_col, crown_col, 0.55)
+					deco_node.rotation_degrees.y = float(ci_d) * 90.0
+				elif yard_deco == "fairy_lantern":
+					deco_node = _build_fairy_lantern_3d(frame_col.lightened(0.10), trim_col, tc.lerp(Color(0.30, 0.78, 0.38), 0.55), 0.58)
+					deco_node.rotation_degrees.y = float(ci_d) * 70.0
 				if deco_node != null:
 					deco_node.position = Vector3(y_pos.x + dc_off.x * 0.95, yard_h, y_pos.z + dc_off.y * 0.95)
 					root.add_child(deco_node)
@@ -2259,6 +2786,22 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		root.add_child(ice_base)
 		crown_node = _build_ice_obelisk_crown_3d(crown_col, star_col, 1.10)
 		crown_node.position = Vector3(0.0, center_h + 1.02, 0.0)
+		root.add_child(crown_node)
+	elif center_style == "magic_crystal":
+		var mc_base := _build_magic_crystal_base_3d(center_col.lightened(0.20), trim_col, crown_col, 1.04)
+		mc_base.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(mc_base)
+		crown_node = _build_magic_crystal_crown_3d(crown_col, trim_col, 1.0)
+		crown_node.name = "CenterMagicCrystal"
+		crown_node.position = Vector3(0.0, center_h + 0.92, 0.0)
+		root.add_child(crown_node)
+	elif center_style == "dragon_coil":
+		var dr_base := _build_dragon_stump_3d(center_col.lightened(0.10), trim_col.darkened(0.32), trim_col, 1.04)
+		dr_base.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(dr_base)
+		crown_node = _build_dragon_coil_3d(trim_col.darkened(0.30), trim_col, crown_col, 1.0)
+		crown_node.name = "CenterDragonCoil"
+		crown_node.position = Vector3(0.0, center_h + 0.70, 0.0)
 		root.add_child(crown_node)
 	elif center_style == "blackhole":
 		var bh_root := Node3D.new()
@@ -2405,6 +2948,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		_build_reef_terraces(root)
 	elif yard_deco == "ice_crystal":
 		_build_glacier_terraces(root)
+	elif yard_deco == "dunes":
+		_build_desert_dunes(root)
 
 	# 8. Props 3D Modular dari JSON (hanya dasar island & ring agar bersih saat orbit 360°)
 	var props_arr: Array = board_def.get("props", []) as Array
@@ -2428,6 +2973,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		"tile_height": tile_h,
 		"yard_elevation": yard_elev,
 		"home_step_rise": home_step_rise,
+		"elevation_style": elev_style,
+		"elevation_amp": elev_amp,
 		"center_style": center_style,
 		"lounge_enabled": lounge_enabled,
 		"team_colors": team_cols,
