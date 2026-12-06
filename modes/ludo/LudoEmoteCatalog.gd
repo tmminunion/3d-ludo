@@ -429,3 +429,9 @@ static func get_lock_info(emote_id: String) -> Dictionary:
 
 	# Default: semua emote & objek lempar 3D terbuka gratis
 	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": "dlc_" + pkg_id}
+
+static func all_emotes() -> Array:
+	return list_emotes()
+
+static func is_unlocked(emote_id: String) -> bool:
+	return bool(get_lock_info(emote_id).get("unlocked", true))
