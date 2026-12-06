@@ -1039,7 +1039,7 @@ func _currency_pill(kind: String, amount: int) -> Control:
 	pn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pn.custom_minimum_size = Vector2(0, 44)
 	var rim: Color = Color(1.0, 0.80, 0.22, 0.88) if kind == "coin" else Color(NEON.r, NEON.g, NEON.b, 0.88)
-	var sb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.92), 22, rim, 2, 0.42)
+	var sb: StyleBoxFlat = ToonStyle.sbox(ToonStyle.PANEL_DEEP, 22, ToonStyle.GOLD if kind == "coin" else ToonStyle.PANEL_LIGHT, 3, 5, 5)
 	sb.content_margin_left = 8; sb.content_margin_right = 6
 	sb.content_margin_top = 4; sb.content_margin_bottom = 4
 	pn.add_theme_stylebox_override("panel", sb)
@@ -1132,7 +1132,7 @@ func _build_ui() -> void:
 	# Profile Chip neon kiri
 	var prof_chip := PanelContainer.new()
 	prof_chip.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var chip_sb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.92), 18, Color(NEON.r, NEON.g, NEON.b, 0.88), 2, 0.50)
+	var chip_sb: StyleBoxFlat = ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, ToonStyle.GOLD, 3, 5, 6)
 	chip_sb.content_margin_left = 7; chip_sb.content_margin_right = 14
 	chip_sb.content_margin_top = 6; chip_sb.content_margin_bottom = 6
 	prof_chip.add_theme_stylebox_override("panel", chip_sb)
@@ -1177,7 +1177,7 @@ func _build_ui() -> void:
 	rank_row.add_theme_constant_override("separation", 6)
 	rank_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	pv.add_child(rank_row)
-	_prof_lv_l = UiTheme.label("★ LV.%d" % PlayerProfile.level(), 12, Color(1.0, 0.86, 0.26), 4)
+	_prof_lv_l = UiTheme.label("LV.%d" % PlayerProfile.level(), 12, ToonStyle.GOLD, 4)
 	_prof_lv_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	rank_row.add_child(_prof_lv_l)
 	_prof_rank_l = UiTheme.label("· " + PlayerProfile.rank_title(), 12, Color(0.56, 0.88, 1.0), 3)
@@ -1258,13 +1258,9 @@ func _build_ui() -> void:
 		title.add_theme_constant_override("shadow_offset_y", 4)
 		logo_box.add_child(title)
 
-	var ribbon := HexBanner.new()
+	var ribbon := ToonKit.title_plate("PILIH MAP LUDO", 18)
 	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	logo_stack.add_child(ribbon)
-	var sec_lbl := UiTheme.label("PILIH MAP LUDO", 18, Color(0.95, 0.99, 1.0), 5)
-	sec_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sec_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ribbon.add_child(sec_lbl)
 
 	# Kanan: GearButton + RankButton + Pill VP & PTS
 	var right_pills := HBoxContainer.new()
@@ -1273,13 +1269,11 @@ func _build_ui() -> void:
 	right_pills.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	header.add_child(right_pills)
 
-	var gear_btn := GearButton.new()
-	gear_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var gear_btn := ToonKit.ToonIconBtn.new("gear", 46.0, ToonStyle.PANEL_BLUE)
 	gear_btn.pressed.connect(_toggle_settings)
 	right_pills.add_child(gear_btn)
 
-	var rank_btn := RankButton.new()
-	rank_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rank_btn := ToonKit.ToonIconBtn.new("trophy", 46.0, ToonStyle.PANEL_BLUE)
 	rank_btn.pressed.connect(func(): rank_requested.emit())
 	right_pills.add_child(rank_btn)
 
@@ -1775,20 +1769,20 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	rule_row.mouse_filter = Control.MOUSE_FILTER_PASS
 	ov.add_child(rule_row)
 
-	var six_txt: String = "🎲 6×0"
+	var six_txt: String = "6x0"
 	var six_bg: Color = Color(0.32, 0.08, 0.12, 0.92)
 	var six_fg: Color = Color(1.0, 0.64, 0.68)
 	if bonus_six:
 		if max_six == 2:
-			six_txt = "🎲 6×2"
+			six_txt = "6x2"
 			six_bg = Color(0.30, 0.19, 0.04, 0.92)
 			six_fg = Color(1.0, 0.86, 0.36)
 		elif max_six >= 3:
-			six_txt = "🎲 6×%d" % max_six
+			six_txt = "6x%d" % max_six
 			six_bg = Color(0.05, 0.24, 0.16, 0.92)
 			six_fg = Color(0.45, 1.0, 0.72)
 		else:
-			six_txt = "🎲 6×∞"
+			six_txt = "6xINF"
 			six_bg = Color(0.05, 0.24, 0.16, 0.92)
 			six_fg = Color(0.45, 1.0, 0.72)
 	var six_pill := UiTheme.pill(six_txt, six_bg, six_fg)
@@ -1796,7 +1790,7 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	six_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_row.add_child(six_pill)
 
-	var cap_txt: String = "⚔ +1" if bonus_cap else "⚔ +0"
+	var cap_txt: String = "KO +1" if bonus_cap else "KO +0"
 	var cap_bg: Color = Color(0.06, 0.18, 0.32, 0.92) if bonus_cap else Color(0.28, 0.10, 0.12, 0.92)
 	var cap_fg: Color = Color(0.60, 0.92, 1.0) if bonus_cap else Color(1.0, 0.68, 0.68)
 	var cap_pill := UiTheme.pill(cap_txt, cap_bg, cap_fg)
@@ -1805,46 +1799,31 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	rule_row.add_child(cap_pill)
 
 	if has_blockade:
-		var blk_pill := UiTheme.pill("🛡 ×2", Color(0.22, 0.10, 0.34, 0.92), Color(0.86, 0.70, 1.0))
+		var blk_pill := UiTheme.pill("BLOK x2", Color(0.22, 0.10, 0.34, 0.92), Color(0.86, 0.70, 1.0))
 		blk_pill.add_theme_font_size_override("font_size", 11)
 		blk_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rule_row.add_child(blk_pill)
 
-	var info_btn := Button.new()
-	info_btn.text = "ⓘ"
-	info_btn.focus_mode = Control.FOCUS_NONE
-	info_btn.custom_minimum_size = Vector2(26, 24)
-	info_btn.add_theme_font_size_override("font_size", 12)
-	info_btn.add_theme_color_override("font_color", Color(0.86, 0.95, 1.0))
-	var info_sb := _neon_box(Color(0.08, 0.16, 0.30, 0.94), 12, Color(0.35, 0.82, 1.0, 0.78), 1, 0.15)
-	info_sb.content_margin_left = 4
-	info_sb.content_margin_right = 4
-	info_sb.content_margin_top = 1
-	info_sb.content_margin_bottom = 1
-	for st in ["normal", "hover", "pressed"]:
-		info_btn.add_theme_stylebox_override(st, info_sb)
+	var info_btn: Button = ToonKit.btn("i", "blue", 12, Vector2(28, 26))
 	var bd_cap: Dictionary = bd
 	info_btn.pressed.connect(func(): _open_rules_modal(bd_cap))
 	rule_row.add_child(info_btn)
 
-	# Tombol HexBulletButton menyala sesuai warna signature kartu
-	var cta_txt: String = Loc.t("ludo.play", "MAIN ▶")
-	var cta_bg: Color = accent.darkened(0.14)
-	var cta_rim: Color = accent.lightened(0.48)
-	var cta_fs: int = 20
+	# Tombol 3D emboss ToonKit
+	var cta_txt: String = Loc.t("ludo.play", "MAIN >>")
+	var cta_kind: String = "green"
+	var cta_fs: int = 19
 	if not unlocked:
 		if bool(li.get("can_buy", false)):
 			cta_txt = Loc.f("ludo.unlock_vp", [int(li.get("cost_vp", 0))], "BUKA (%d VP)")
-			cta_bg = Color(0.62, 0.44, 0.08)
-			cta_rim = Color(1.0, 0.88, 0.36)
+			cta_kind = "gold"
 			cta_fs = 16
 		else:
 			cta_txt = Loc.t("ludo.locked", "TERKUNCI")
-			cta_bg = Color(0.12, 0.15, 0.24)
-			cta_rim = Color(0.42, 0.48, 0.62)
+			cta_kind = "slate"
 			cta_fs = 16
 
-	var cta_btn := HexBulletButton.new(cta_txt, cta_bg, cta_fs, Vector2(232, 50), cta_rim)
+	var cta_btn: Button = ToonKit.btn(cta_txt, cta_kind, cta_fs, Vector2(228, 48))
 	cta_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cta_btn.pressed.connect(func():
 		_select_board_by_index(idx, true)

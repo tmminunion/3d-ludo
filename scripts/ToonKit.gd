@@ -88,7 +88,9 @@ class ToonPanel extends VBoxContainer:
 		var inner := PanelContainer.new()
 		inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		inner.add_theme_stylebox_override("panel", TS.sbox(Color(0.16, 0.42, 0.95, 0.30), 24, Color(0.50, 0.76, 1.0, 0.55), 2))
+		var in_sb: StyleBoxFlat = TS.sbox(Color(0.24, 0.56, 1.0, 0.24), 24, Color(0.66, 0.88, 1.0, 0.65), 2, 2)
+		in_sb.border_width_top = 3
+		inner.add_theme_stylebox_override("panel", in_sb)
 		outer.add_child(inner)
 
 		var mc := MarginContainer.new()
@@ -105,8 +107,26 @@ class ToonPanel extends VBoxContainer:
 		body.add_theme_constant_override("separation", 12)
 		mc.add_child(body)
 
-	func _star() -> Label:
-		return UiTheme.label("★", 18, TS.GOLD, 4)
+	class SparkleDot extends Control:
+		func _init() -> void:
+			custom_minimum_size = Vector2(16, 16)
+			size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+		func _draw() -> void:
+			var c: Vector2 = size * 0.5
+			var r: float = minf(size.x, size.y) * 0.46
+			var ri: float = r * 0.36
+			var pts := PackedVector2Array([
+				c + Vector2(0, -r), c + Vector2(ri, -ri),
+				c + Vector2(r, 0),  c + Vector2(ri, ri),
+				c + Vector2(0, r),  c + Vector2(-ri, ri),
+				c + Vector2(-r, 0), c + Vector2(-ri, -ri),
+			])
+			draw_colored_polygon(pts, TS.GOLD)
+			draw_circle(c, ri * 0.55, Color(1.0, 0.98, 0.82))
+
+	func _star() -> Control:
+		return SparkleDot.new()
 
 # ---------------------------------------------------------------- PANGGUNG KARAKTER
 class StageFx extends Control:
@@ -504,7 +524,7 @@ static func wallet_pill(kind: String, fs: int = 17) -> Array:
 static func title_plate(txt: String, fs: int = 26) -> Control:
 	var pc := PanelContainer.new()
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pc.add_theme_stylebox_override("panel", TS.with_margins(TS.sbox(TS.PANEL_DEEP, 26, TS.GOLD, 4, 6, 8), 34.0, 4.0, 34.0, 9.0))
+	pc.add_theme_stylebox_override("panel", TS.with_margins(TS.sbox(TS.PANEL_DEEP, 26, TS.GOLD, 4, 8, 10), 34.0, 5.0, 34.0, 10.0))
 	var lb := UiTheme.label(txt, fs, Color(1.0, 0.86, 0.30), 8)
 	lb.add_theme_color_override("font_outline_color", Color(0.04, 0.12, 0.42))
 	var fv := FontVariation.new()
@@ -527,7 +547,7 @@ static func _mark_selected(b: Button, base: Color, pad_h: float) -> void:
 
 # Tab/segmen: terpilih = berwarna + bingkai putih, tidak terpilih = biru redup
 static func style_tab(b: Button, col: Color, selected: bool, fs: int = 16) -> void:
-	var base: Color = col if selected else Color(0.14, 0.32, 0.70)
+	var base: Color = col if selected else Color(0.14, 0.38, 0.82)
 	var txt_col: Color = TS.contrast_text(base) if selected else Color(0.88, 0.94, 1.0)
 	var ol: Color = base.lightened(0.45) if txt_col.r < 0.5 else Color(-1, -1, -1)
 	TS.style_button(b, base, fs, 18, txt_col, ol, 10.0)
