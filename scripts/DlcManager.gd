@@ -254,10 +254,10 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 						var k_s: String = String(p.get("kind", "")).strip_edges().to_lower()
 						if k_s == "pawn" and _is_core_pawn_id(String(p.get("id", ""))):
 							continue
-						if is_act and (is_req or k_s == "ludo"):
+						# Semua aset Mabar Ludo (map, dadu, pion, bendera) selalu auto-load agar tampil sinkron saat Mabar
+						var is_mabar_asset: bool = (k_s == "ludo" or k_s == "dice" or k_s == "pawn" or k_s == "flag")
+						if is_act and (is_req or is_mabar_asset):
 							_enqueue_pkg_if_needed(p, false)
-						elif is_act and (k_s == "pawn" or k_s == "dice" or k_s == "flag"):
-							_enqueue_thumb_only(p)
 		else:
 			last_debug_status = "DLC ERR manifest parse (b=%d)" % body.size()
 			dlc_updated.emit()
