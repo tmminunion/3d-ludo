@@ -35,14 +35,14 @@ modes/sky_spiral/
 - [x] Bangun pulau-pulau langit dekoratif & pencahayaan Sky IBL cerah.
 
 ### Fase 3 — Controller Gameplay & Animasi 3D (`SkySpiralMode.gd`)
-- [ ] Integrasikan 90 pion Core (`PawnCatalog.instantiate_pawn`) agar langsung tampil di 4 markas Lantai 1.
-- [ ] Kamera 3D dinamis yang otomatis meninggi mengikuti pion di Lantai 1/2/3 + drag orbit bebas.
-- [ ] Sistem giliran, lempar dadu 3D/HUD, pilihan pion, dan AI bot pintar (memprioritaskan trampolin & menghindari perosotan).
-- [ ] Animasi khusus: **lompatan busur tinggi** saat kena Trampolin & **meluncur cepat** saat kena Perosotan + efek suara `Sfx`.
+- [x] Integrasikan 90 pion Core (`PawnCatalog.instantiate_pawn`) agar langsung tampil di 4 markas Lantai 1.
+- [x] Kamera 3D dinamis yang otomatis meninggi mengikuti pion di Lantai 1/2/3 + drag orbit bebas.
+- [x] Sistem giliran, lempar dadu 3D/HUD, pilihan pion, dan AI bot pintar (memprioritaskan trampolin & menghindari perosotan).
+- [x] Animasi khusus: **lompatan busur tinggi** saat kena Trampolin & **meluncur cepat** saat kena Perosotan + efek suara `Sfx`.
 
 ### Fase 4 — Integrasi Menu & Seleksi Mode (`Main.gd` & `LudoMainLobby.gd`)
-- [ ] Tambahkan kartu/tab mode **"SKY SPIRAL (3 LANTAI)"** di `LudoMainLobby.gd` / `LudoLobby.gd` dengan poster konsep Sky Spiral.
-- [ ] Hubungkan rute `mode_id == "sky_spiral"` di `scripts/Main.gd` menuju `SkySpiralMode.gd` tanpa menyentuh alur Ludo Classic.
+- [x] Tambahkan kartu/tab mode **"SKY SPIRAL (3 LANTAI)"** di `LudoMainLobby.gd` / `LudoLobby.gd` dengan poster konsep Sky Spiral.
+- [x] Hubungkan rute `mode_id == "sky_spiral"` di `scripts/Main.gd` menuju `SkySpiralMode.gd` tanpa menyentuh alur Ludo Classic.
 
 ### Fase 5 — Ekspansi Map & Mabar Online
 - [ ] Tambah variasi aset map Sky Spiral JSON lain (mis. `sky_spiral_monas.json`, `sky_spiral_candi.json`) cukup lewat file JSON tanpa ubah kode logic.

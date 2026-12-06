@@ -33,6 +33,7 @@ signal rank_requested
 signal battle_pass_requested
 signal shop_requested
 signal season_requested
+signal sky_spiral_requested
 
 var _boards: Array = []
 var _selected_idx: int = 0
@@ -1182,6 +1183,10 @@ func _build_ui() -> void:
 	var shop_btn := CyberNavBtn.new("shop", "SHOP", Color(0.20, 0.88, 1.0))
 	shop_btn.pressed.connect(func(): shop_requested.emit())
 	left_nav.add_child(shop_btn)
+
+	var spiral_btn := CyberNavBtn.new("star", "SKY SPIRAL", Color(0.18, 0.88, 0.56))
+	spiral_btn.pressed.connect(func(): sky_spiral_requested.emit())
+	left_nav.add_child(spiral_btn)
 
 	var daily_btn := CyberNavBtn.new("hadiah", "HADIAH", Color(1.0, 0.42, 0.78))
 	daily_btn.badge_count = 1 if bool(PlayerProfile.daily_status().get("can_claim", false)) else 0

@@ -8,6 +8,7 @@ const LoginGateScript = preload("res://scripts/LoginGate.gd")
 const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
 const LudoModeScript = preload("res://modes/ludo/LudoMode.gd")
+const SkySpiralModeScript = preload("res://modes/sky_spiral/SkySpiralMode.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const ProfilePageScript = preload("res://scripts/ProfilePage.gd")
@@ -142,6 +143,8 @@ func _show_main_lobby(keep_splash: Node = null) -> void:
 		_main_lobby.connect("shop_requested", Callable(self, "_show_shop_page"))
 	if _main_lobby.has_signal("season_requested"):
 		_main_lobby.connect("season_requested", Callable(self, "_show_season_page"))
+	if _main_lobby.has_signal("sky_spiral_requested"):
+		_main_lobby.connect("sky_spiral_requested", Callable(self, "_on_start_sky_spiral"))
 
 func _mount_themed_page(pg: Control, bg_path: String, tint_top: Color, tint_bot: Color) -> void:
 	var wrap := Control.new()
@@ -358,6 +361,13 @@ func _on_sub_state_changed(st: Dictionary) -> void:
 	for k in st.keys():
 		_lobby_state[k] = st[k]
 
+func _on_start_sky_spiral() -> void:
+	_last_match_opts = {
+		"game_mode": "sky_spiral",
+		"map_path": "res://modes/sky_spiral/maps/sky_spiral_temple.json",
+	}
+	_launch_match(_last_match_opts)
+
 func _on_start_ludo(_mode_id: String, options: Dictionary) -> void:
 	_last_match_opts = options.duplicate(true)
 	_launch_match(_last_match_opts)
@@ -365,7 +375,8 @@ func _on_start_ludo(_mode_id: String, options: Dictionary) -> void:
 func _launch_match(opts: Dictionary) -> void:
 	_clear_ui()
 	_stop_mode()
-	var mode_node: Node = LudoModeScript.new()
+	var is_spiral: bool = String(opts.get("game_mode", "classic")) == "sky_spiral"
+	var mode_node: Node = SkySpiralModeScript.new() if is_spiral else LudoModeScript.new()
 	add_child(mode_node)
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
