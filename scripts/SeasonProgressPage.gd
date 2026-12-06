@@ -530,27 +530,27 @@ func _fallback_gift_icon(cat_key: String) -> Texture2D:
 func _build_gift_card(cat_label: String, cat_key: String, item_id: String, accent: Color, tier_name: String, reached: bool, enforce_locks: bool) -> PanelContainer:
 	var info: Dictionary = _resolve_gift_info(cat_key, item_id)
 	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_horizontal = Control.SIZE_SHRINK_END
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card.custom_minimum_size = Vector2(0, 78)
-	var border_c: Color = EMERALD if reached else (accent if not enforce_locks else AMBER)
-	var bg_c: Color = Color(0.08, 0.30, 0.68) if reached else ToonStyle.PANEL_DEEP
+	card.custom_minimum_size = Vector2(174, 58)
+	var border_c: Color = EMERALD if reached else (accent.lightened(0.12) if not enforce_locks else AMBER)
+	var bg_c: Color = Color(0.08, 0.28, 0.62, 0.96) if reached else Color(0.05, 0.16, 0.42, 0.96)
 	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(bg_c, 16, border_c, 2, 4, 4), 10.0, 7.0, 10.0, 9.0))
+		ToonStyle.sbox(bg_c, 13, border_c, 2, 3, 3), 7.0, 5.0, 8.0, 6.0))
 
 	var hb := HBoxContainer.new()
 	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 10)
+	hb.add_theme_constant_override("separation", 8)
 	card.add_child(hb)
 
-	# Kotak preview visual kiri (compact 52x52)
+	# Kotak preview visual mungil & tajam (40x40)
 	var icon_box := PanelContainer.new()
-	icon_box.custom_minimum_size = Vector2(52, 52)
+	icon_box.custom_minimum_size = Vector2(40, 40)
 	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon_box.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var sw: Color = info["swatch"] as Color
-	icon_box.add_theme_stylebox_override("panel", ToonStyle.sbox(sw.darkened(0.45), 12, accent, 2, 3, 2))
+	icon_box.add_theme_stylebox_override("panel", ToonStyle.sbox(sw.darkened(0.48), 10, accent, 2, 2, 2))
 	hb.add_child(icon_box)
 
 	var tex: Texture2D = info["tex"] as Texture2D
@@ -562,37 +562,39 @@ func _build_gift_card(cat_label: String, cat_key: String, item_id: String, accen
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cat_key == "avatar" else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.texture = tex
-		tr.modulate = Color(1, 1, 1, 1) if (reached or not enforce_locks) else Color(0.60, 0.66, 0.78, 0.90)
+		tr.modulate = Color(1, 1, 1, 1) if (reached or not enforce_locks) else Color(0.58, 0.64, 0.78, 0.88)
 		icon_box.add_child(tr)
 
-	# Info kanan compact
+	# Info kanan super ringkas & bersih
 	var ivb := VBoxContainer.new()
 	ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ivb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ivb.add_theme_constant_override("separation", 2)
+	ivb.add_theme_constant_override("separation", 1)
 	hb.add_child(ivb)
 
-	var cat_lbl := UiTheme.label("GIFT - %s" % cat_label, 10, accent.lightened(0.22), 2)
-	cat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	ivb.add_child(cat_lbl)
+	var top_r := HBoxContainer.new()
+	top_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_r.add_theme_constant_override("separation", 4)
+	ivb.add_child(top_r)
 
-	var nm_lbl := UiTheme.label(String(info["title"]), 13, Color(1.0, 1.0, 1.0), 3)
+	var cat_lbl := UiTheme.label(cat_label, 9, accent.lightened(0.26), 1)
+	cat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	cat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_r.add_child(cat_lbl)
+
+	var st_col: Color = EMERALD if reached else (CYAN if not enforce_locks else AMBER)
+	var st_short: String = "MILIKMU" if reached else ("OPEN" if not enforce_locks else "LOCK")
+	var badge_l := UiTheme.label(st_short, 8, st_col.lightened(0.18), 1)
+	badge_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top_r.add_child(badge_l)
+
+	var nm_lbl := UiTheme.label(String(info["title"]), 11, Color(1.0, 1.0, 1.0), 2)
 	nm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	nm_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	ivb.add_child(nm_lbl)
 
-	var st_txt: String = ""
-	var st_col: Color = EMERALD
-	if reached:
-		st_txt = "TERBUKA - MILIKMU"
-		st_col = EMERALD
-	elif enforce_locks:
-		st_txt = "BUKA DI %s" % tier_name.to_upper()
-		st_col = AMBER
-	else:
-		st_txt = "BEBAS - TARGET %s" % tier_name.to_upper()
-		st_col = CYAN
-	var st_lbl := UiTheme.label(st_txt, 10, st_col.lightened(0.12), 1)
+	var sub_txt: String = "Terbuka" if reached else (("Target " + tier_name) if not enforce_locks else ("Buka di " + tier_name))
+	var st_lbl := UiTheme.label(sub_txt, 9, TEXT_SOFT, 1)
 	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	st_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	ivb.add_child(st_lbl)
@@ -688,41 +690,56 @@ func _render_ladder_and_subs() -> void:
 		for ch in _sub_row.get_children():
 			ch.queue_free()
 
-		# Kiri: Kartu Showcase Rank (ToonStyle)
+		# Kiri: Kartu Showcase Rank Estetik (luas & elegan di sisi kiri)
 		var left_card := PanelContainer.new()
-		left_card.custom_minimum_size = Vector2(216, 0)
+		left_card.custom_minimum_size = Vector2(248, 0)
+		left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		left_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var c_bd: Color = GOLD if is_exact else (EMERALD if done_sub else sel_col)
+		var c_bg: Color = Color(0.08, 0.22, 0.52, 0.96) if is_exact else ToonStyle.PANEL_DEEP
 		left_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, c_bd, 3, 5, 5), 12.0, 10.0, 12.0, 12.0))
+			ToonStyle.sbox(c_bg, 20, c_bd, 3, 6, 6), 14.0, 10.0, 14.0, 12.0))
 		_sub_row.add_child(left_card)
 
 		var cvb := VBoxContainer.new()
 		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		cvb.add_theme_constant_override("separation", 5)
+		cvb.add_theme_constant_override("separation", 6)
 		left_card.add_child(cvb)
 
-		var st_pill := ToonKit.ToonPill.new("TIER %d / %d" % [sel_idx + 1, _major_tiers().size()], sel_col.darkened(0.25), Color(1.0, 1.0, 1.0), 10)
+		var st_pill := ToonKit.ToonPill.new("★ TIER %d / %d" % [sel_idx + 1, _major_tiers().size()], sel_col.darkened(0.28), Color(1.0, 1.0, 1.0), 10)
 		st_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cvb.add_child(st_pill)
 
 		var emb_c := CenterContainer.new()
 		cvb.add_child(emb_c)
+		var emb_halo := PanelContainer.new()
+		emb_halo.custom_minimum_size = Vector2(106, 106)
+		emb_halo.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(Color(0.04, 0.13, 0.34, 0.95), 53, c_bd, 3, 5, 5), 8.0, 8.0, 8.0, 8.0))
+		emb_c.add_child(emb_halo)
 		var d_tex := TextureRect.new()
-		d_tex.custom_minimum_size = Vector2(88, 88)
+		d_tex.custom_minimum_size = Vector2(86, 86)
 		d_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		d_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		d_tex.texture = CyberPageKit.rank_texture(sel_idx)
 		d_tex.modulate = Color(1.0, 1.0, 1.0, 1.0) if (done_sub or is_exact) else Color(0.80, 0.88, 0.98, 0.92)
-		emb_c.add_child(d_tex)
+		emb_halo.add_child(d_tex)
 
-		cvb.add_child(UiTheme.label(sel_key.to_upper(), 20, Color(1.0, 1.0, 1.0), 4))
+		cvb.add_child(UiTheme.label(sel_key.to_upper(), 22, GOLD if is_exact else Color(1.0, 1.0, 1.0), 4))
 
 		var cap_rp: int = int(sel_td.get("cap", req_rp))
 		var range_txt: String = ("Rentang : %d - %d PTS" % [req_rp, maxi(req_rp, cap_rp - 1)]) if cap_rp > req_rp else ("Syarat : %d+ PTS" % req_rp)
 		cvb.add_child(UiTheme.label(range_txt, 11, TEXT_SOFT, 1))
+
+		# Mini progress bar menuju tier terpilih
+		var tier_pb := _make_bar(8.0, c_bd)
+		tier_pb.custom_minimum_size = Vector2(180, 8)
+		tier_pb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var pct_to_tier: float = 100.0 if done_sub else clampf(float(rp) * 100.0 / float(maxi(1, req_rp)), 0.0, 100.0)
+		tier_pb.value = pct_to_tier
+		cvb.add_child(tier_pb)
 
 		var rib_txt: String = "POSISI SAAT INI" if is_exact else ("TERCAPAI" if done_sub else "KURANG %d PTS" % maxi(0, req_rp - rp))
 		var rib_bg: Color = GOLD if is_exact else (Color(0.12, 0.62, 0.36) if done_sub else Color(0.14, 0.48, 0.92))
@@ -731,34 +748,36 @@ func _render_ladder_and_subs() -> void:
 		rib_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cvb.add_child(rib_pill)
 
-		# Kanan: 4 Kotak Gift Hadiah Naik Rank (Compact 2x2 — tidak terlalu besar)
+		# Kanan: 4 Kotak Gift Hadiah Naik Rank (Compact lebih kecil & rata sebelah kanan)
 		var gift_wrap := VBoxContainer.new()
-		gift_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gift_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gift_wrap.size_flags_horizontal = Control.SIZE_SHRINK_END
+		gift_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		gift_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-		gift_wrap.add_theme_constant_override("separation", 8)
+		gift_wrap.add_theme_constant_override("separation", 6)
 		_sub_row.add_child(gift_wrap)
 
 		var g_hdr_row := HBoxContainer.new()
+		g_hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g_hdr_row.alignment = BoxContainer.ALIGNMENT_END
 		g_hdr_row.add_theme_constant_override("separation", 6)
 		gift_wrap.add_child(g_hdr_row)
 		if ResourceLoader.exists("res://assets/ui/toon/icon_bp_chest.png"):
 			var ch_ic := TextureRect.new()
 			ch_ic.texture = load("res://assets/ui/toon/icon_bp_chest.png") as Texture2D
-			ch_ic.custom_minimum_size = Vector2(20, 20)
+			ch_ic.custom_minimum_size = Vector2(18, 18)
 			ch_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ch_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			g_hdr_row.add_child(ch_ic)
-		var g_hdr := UiTheme.label("HADIAH BUKA ITEM - %s (4 SLOT)" % sel_key.to_upper(), 12, GOLD, 2)
-		g_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var g_hdr := UiTheme.label("HADIAH %s · 4 SLOT" % sel_key.to_upper(), 11, GOLD, 2)
+		g_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		g_hdr_row.add_child(g_hdr)
 
 		var gift_grid := GridContainer.new()
 		gift_grid.columns = 2
-		gift_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		gift_grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		gift_grid.add_theme_constant_override("h_separation", 10)
-		gift_grid.add_theme_constant_override("v_separation", 10)
+		gift_grid.size_flags_horizontal = Control.SIZE_SHRINK_END
+		gift_grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		gift_grid.add_theme_constant_override("h_separation", 8)
+		gift_grid.add_theme_constant_override("v_separation", 8)
 		gift_wrap.add_child(gift_grid)
 
 		gift_grid.add_child(_build_gift_card("AVATAR", "avatar", String(rewards.get("avatar", "av_01")), CYAN, sel_key, done_sub, enforce_locks))
@@ -766,13 +785,15 @@ func _render_ladder_and_subs() -> void:
 		gift_grid.add_child(_build_gift_card("BENDERA", "flag", String(rewards.get("flag", "classic")), EMERALD, sel_key, done_sub, enforce_locks))
 		gift_grid.add_child(_build_gift_card("DADU 3D", "dice", String(rewards.get("dice", "classic")), VIOLET, sel_key, done_sub, enforce_locks))
 
-		# Strip info ringkas di bawah kotak hadiah agar ruang terasa rapi & terarah
+		# Strip info ringkas rata kanan di bawah kotak hadiah
 		var tip_bar := PanelContainer.new()
 		tip_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tip_bar.custom_minimum_size = Vector2(356, 0)
 		tip_bar.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(Color(0.06, 0.24, 0.64, 0.90), 12, ToonStyle.PANEL_LIGHT, 2, 3, 2), 12.0, 6.0, 12.0, 7.0))
-		var tip_lbl := UiTheme.label("Menangkan pertandingan 3D Ludo untuk mengumpulkan PTS dan membuka semua hadiah rank %s." % sel_key.to_upper(), 11, TEXT_SOFT, 1)
-		tip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			ToonStyle.sbox(Color(0.05, 0.20, 0.54, 0.92), 11, ToonStyle.PANEL_LIGHT, 2, 2, 2), 10.0, 5.0, 10.0, 6.0))
+		var tip_txt: String = "Mode OPEN: semua hadiah bebas dipakai sambil kejar %s." % sel_key.to_upper() if not enforce_locks else "Capai %d PTS untuk membuka 4 hadiah %s." % [req_rp, sel_key.to_upper()]
+		var tip_lbl := UiTheme.label(tip_txt, 10, TEXT_SOFT, 1)
+		tip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tip_bar.add_child(tip_lbl)
 		gift_wrap.add_child(tip_bar)
