@@ -900,13 +900,13 @@ func _load_all_boards() -> Array:
 			"lock": li,
 			"rules": rules,
 		})
-	out.insert(mini(1, out.size()), {
+	out.append({
 		"id": "sky_spiral_temple",
 		"title": "Sky Spiral 3 Lantai",
-		"subtitle": "Papan 3 lantai menanjak dengan Trampolin & Perosotan Pelangi",
-		"category": "MODE BARU · 3 LANTAI",
-		"accent": Color(0.18, 0.88, 0.56),
-		"lock": {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
+		"subtitle": "Prototype papan 3 lantai (Development) dengan Trampolin & Perosotan",
+		"category": "DEVELOPMENT · 3 LANTAI",
+		"accent": Color(0.95, 0.68, 0.18),
+		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
 		"rules": {},
 	})
 	return out
