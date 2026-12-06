@@ -111,7 +111,7 @@ func _apply_camera_transform() -> void:
 func _spawn_all_pawns() -> void:
 	_pawns.clear()
 	_finished_counts = [0, 0, 0, 0]
-	var player_pawn_id: String = PlayerProfile.get_selected_pawn()
+	var player_pawn_id: String = PlayerProfile.pawn_id()
 	var team_pawn_ids: Array = ["", "", "", ""]
 	team_pawn_ids[_player_team] = player_pawn_id
 	for ti in range(4):
