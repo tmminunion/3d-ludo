@@ -1045,27 +1045,43 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 				if mname == "teamprimary" or mname == "team_primary":
 					var nm := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm.albedo_color = pawn_tcol
+					nm.emission_enabled = false
+					nm.emission_energy_multiplier = 0.0
+					nm.metallic = clampf(nm.metallic, 0.04, 0.22)
+					nm.roughness = clampf(nm.roughness, 0.36, 0.56)
 					mi.set_surface_override_material(si, nm)
 					found_team_slot = true
 				elif mname in ["teamaccent", "team_accent", "deepred", "deep_red", "rosemask", "rose_mask", "emerald", "lavaorange", "lava_orange"]:
 					var nm2 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm2.albedo_color = pawn_pcol
+					nm2.emission_enabled = false
+					nm2.emission_energy_multiplier = 0.0
+					nm2.metallic = clampf(nm2.metallic, 0.08, 0.28)
+					nm2.roughness = clampf(nm2.roughness, 0.32, 0.50)
 					mi.set_surface_override_material(si, nm2)
 					found_team_slot = true
 				elif mname in ["teamglow", "team_glow", "neoncyan", "neon_cyan", "neonmagenta", "neon_magenta"]:
 					var nm3 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm3.albedo_color = pawn_gcol
-					nm3.emission_enabled = true
-					nm3.emission = pawn_gcol
-					nm3.emission_energy_multiplier = 0.24
+					nm3.emission_enabled = false
+					nm3.emission_energy_multiplier = 0.0
+					nm3.metallic = 0.24
+					nm3.roughness = 0.22
+					nm3.clearcoat_enabled = true
+					nm3.clearcoat = 0.65
+					nm3.clearcoat_roughness = 0.18
 					mi.set_surface_override_material(si, nm3)
 					found_team_slot = true
 				elif mname in ["iceblue", "ice_blue", "crystal"]:
 					var nm4 := (mat.duplicate() as StandardMaterial3D) if mat is StandardMaterial3D else StandardMaterial3D.new()
 					nm4.albedo_color = pawn_soft
-					nm4.emission_enabled = true
-					nm4.emission = pawn_soft
-					nm4.emission_energy_multiplier = 0.18
+					nm4.emission_enabled = false
+					nm4.emission_energy_multiplier = 0.0
+					nm4.metallic = 0.18
+					nm4.roughness = 0.20
+					nm4.clearcoat_enabled = true
+					nm4.clearcoat = 0.72
+					nm4.clearcoat_roughness = 0.15
 					mi.set_surface_override_material(si, nm4)
 					found_team_slot = true
 
@@ -1104,7 +1120,13 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					var nmf := sm.duplicate() as StandardMaterial3D
 					if sm.emission_enabled and sm.emission_energy_multiplier > 0.25:
 						nmf.albedo_color = pawn_gcol
-						nmf.emission = pawn_gcol
+						nmf.emission_enabled = false
+						nmf.emission_energy_multiplier = 0.0
+						nmf.metallic = 0.22
+						nmf.roughness = 0.22
+						nmf.clearcoat_enabled = true
+						nmf.clearcoat = 0.60
+						nmf.clearcoat_roughness = 0.18
 					elif v < 0.48:
 						nmf.albedo_color = pawn_pcol
 					else:
@@ -1186,7 +1208,7 @@ static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
 # - Matikan emission pada warna netral/putih (ef=[0.5,0.5,0.5] pada karakter chibi DLC)
 # - Batasi pendaran aksen neon/TeamGlow maks 0.25 agar shading 3D & warna tim tetap jelas
 # - Pastikan shading per-pixel & roughness minimal 0.35
-static func normalize_pawn_materials(root_node: Node, emission_scale: float = 1.0) -> void:
+static func normalize_pawn_materials(root_node: Node, _emission_scale: float = 0.0) -> void:
 	if root_node == null:
 		return
 	var stack: Array = [root_node]
@@ -1204,28 +1226,24 @@ static func normalize_pawn_materials(root_node: Node, emission_scale: float = 1.
 			if not (mat is StandardMaterial3D):
 				continue
 			var sm := mat as StandardMaterial3D
-			var need_fix: bool = false
-			if sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
-				need_fix = true
-			if sm.emission_enabled:
-				need_fix = true
-			if sm.roughness < 0.35:
-				need_fix = true
+			var is_gloss_accent: bool = sm.clearcoat_enabled or sm.metallic >= 0.45
+			var min_rough: float = 0.20 if is_gloss_accent else 0.36
+			var need_fix: bool = (
+				sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED
+				or sm.emission_enabled
+				or sm.roughness < min_rough
+			)
 			if not need_fix:
 				continue
 			var nm := sm.duplicate() as StandardMaterial3D
 			if nm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 				nm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-			if nm.roughness < 0.35:
-				nm.roughness = 0.35
 			if nm.emission_enabled:
-				var em: Color = nm.emission
-				# Warna netral/putih/abu (mis. kulit/wajah chibi) dimatikan total agar tidak silau datar
-				if em.s < 0.16 or emission_scale <= 0.01:
-					nm.emission_enabled = false
-					nm.emission_energy_multiplier = 0.0
-				else:
-					nm.emission_energy_multiplier = minf(nm.emission_energy_multiplier, 0.25) * emission_scale
+				# Matikan semua emission glow agar pion tampil estetik memakai shading PBR normal
+				nm.emission_enabled = false
+				nm.emission_energy_multiplier = 0.0
+			if nm.roughness < min_rough:
+				nm.roughness = min_rough
 			mi.set_surface_override_material(si, nm)
 
 static func pick_ai_pawn_id(seed_idx: int, exclude_id: String = "") -> String:
