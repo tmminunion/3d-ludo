@@ -910,6 +910,8 @@ func _board_category(bid: String, li: Dictionary) -> String:
 	match bid:
 		"samudra_karang":
 			return "SAMUDRA · PAPAN 3D"
+		"istana_langit":
+			return "TANGGA 3D · ISTANA LANGIT"
 		"kutub_kristal":
 			return "AURORA ES · PAPAN 3D"
 		"sky_island":

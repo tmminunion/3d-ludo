@@ -209,6 +209,10 @@ static var elev_amp: float = 0.0
 # Tinggi tambahan petak jalur ke-idx (0..51). `rolling`: satu bukit per sisi (13 petak), nol di petak pintu masuk kolom home
 # (idx 11, 24, 37, 50) agar pion masuk lane home dari ketinggian dasar.
 static func track_elev(idx: int) -> float:
+	if elev_style == "pyramid" and elev_amp > 0.0:
+		var cell: Vector2i = TRACK_GRID[posmod(idx, TRACK_GRID.size())]
+		var d: int = maxi(absi(cell.x - 7), absi(cell.y - 7))
+		return elev_amp * clampf(float(7 - d) / 5.0, 0.0, 1.0)
 	if elev_style == "rolling" and elev_amp > 0.0:
 		var s: float = sin(PI * fposmod(float(idx) - 11.0, 13.0) / 13.0)
 		return elev_amp * s * s
