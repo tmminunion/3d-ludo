@@ -1,25 +1,34 @@
 extends VBoxContainer
-# SeasonProgressPage.gd — Halaman Road to Raja / Season Progress bergaya ToonKit cerah (selaras sub-lobby):
-# - Header: tombol 3D KEMBALI (biru), plakat ROAD TO RAJA (bingkai emas), pil Season + VP, & tombol 3D SYNC (emas)
-# - Kolom Kiri: Panel Pangkat Aktif (emblem, tier, PTS, progress bar, kartu akun, 4 statistik)
-# - Kolom Kanan: Panel Jalur Tembusan Rank (6 tier interaktif) & Panel Deskripsi Rank (kartu stage + pil status)
+# SeasonProgressPage.gd — Halaman Road to Raja / Season & Pangkat bergaya Modern Futuristik (Cyber-Glass HUD):
+# - Header: tombol KEMBALI, plakat holografik SEASON & PANGKAT, pil Season + VP, & tombol SYNC (Ranking + DLC Studio)
+# - Kolom Kiri: Panel Pangkat Aktif (emblem berpendar, tier, PTS, progress bar neon, kartu akun, 4 statistik)
+# - Kolom Kanan Atas: Jalur Tembusan Rank (6 tier interaktif)
+# - Kolom Kanan Bawah: Deskripsi Rank (kiri: showcase pangkat; kanan: 4 kotak Gift Avatar, Pion, Bendera, Dadu sync Studio)
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
-const ToonKit = preload("res://scripts/ToonKit.gd")
-const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
+const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 
-const GOLD: Color = ToonStyle.GOLD
-const AMBER: Color = Color(1.0, 0.68, 0.14)
-const EMERALD: Color = Color(0.18, 0.88, 0.44)
+const BG_GLASS: Color = Color(0.035, 0.075, 0.165, 0.88)
+const BG_TILE: Color = Color(0.055, 0.115, 0.240, 0.92)
+const BG_TILE_HI: Color = Color(0.085, 0.195, 0.390, 0.96)
+const CYAN: Color = Color(0.18, 0.88, 1.00)
+const GOLD: Color = Color(1.00, 0.82, 0.24)
+const EMERALD: Color = Color(0.18, 0.94, 0.60)
+const VIOLET: Color = Color(0.76, 0.42, 1.00)
+const AMBER: Color = Color(1.00, 0.62, 0.18)
+const BORDER_DIM: Color = Color(0.22, 0.44, 0.72, 0.65)
+const TEXT_SOFT: Color = Color(0.70, 0.84, 0.98)
 
 signal back_requested
 
 var _season_pill: Label = null
 var _vp_pill: Label = null
 var _hero_panel: PanelContainer = null
+var _hero_emblem_ring: PanelContainer = null
 var _hero_emblem_tex: TextureRect = null
 var _hero_stars_lbl: Label = null
 var _hero_tier_lbl: Label = null
@@ -36,6 +45,7 @@ var _stat_wr: Label = null
 var _stat_streak: Label = null
 var _ladder_row: HBoxContainer = null
 var _sub_hdr_lbl: Label = null
+var _sync_mode_pill: Label = null
 var _sub_row: HBoxContainer = null
 var _countdown_timer: Timer = null
 
@@ -44,12 +54,12 @@ var _cached_rp: int = 0
 var _cached_tier: String = "Prajurit"
 
 const MAJOR_TIER_STYLE: Array = [
-	{"key": "Prajurit",   "title": "PRAJURIT",   "stars": 1, "col": Color(0.92, 0.58, 0.24)},
-	{"key": "Ksatria",    "title": "KSATRIA",    "stars": 2, "col": Color(0.86, 0.56, 0.30)},
-	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96)},
-	{"key": "Adipati",    "title": "ADIPATI",    "stars": 4, "col": Color(1.00, 0.80, 0.22)},
-	{"key": "Patih",      "title": "PATIH",      "stars": 5, "col": Color(0.18, 0.82, 1.00)},
-	{"key": "Raja",       "title": "RAJA",       "stars": 6, "col": Color(0.84, 0.38, 1.00)},
+	{"key": "Prajurit",   "title": "PRAJURIT",   "stars": 1, "col": Color(0.56, 0.80, 1.00)},
+	{"key": "Ksatria",    "title": "KSATRIA",    "stars": 2, "col": Color(1.00, 0.74, 0.24)},
+	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.24, 0.90, 1.00)},
+	{"key": "Adipati",    "title": "ADIPATI",    "stars": 4, "col": Color(0.28, 0.96, 0.68)},
+	{"key": "Patih",      "title": "PATIH",      "stars": 5, "col": Color(0.78, 0.42, 1.00)},
+	{"key": "Raja",       "title": "RAJA",       "stars": 6, "col": Color(1.00, 0.42, 0.34)},
 ]
 
 func _major_tiers() -> Array:
@@ -65,26 +75,65 @@ func _major_tiers() -> Array:
 func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_connect_client()
+	_connect_clients()
 	_build_ui()
 	refresh()
 
-func _connect_client() -> void:
+func _connect_clients() -> void:
 	var rc: Node = get_node_or_null("/root/RankingClient")
-	if rc == null:
-		return
-	if rc.has_signal("leaderboard_loaded") and not rc.leaderboard_loaded.is_connected(_on_synced):
+	if rc != null and rc.has_signal("leaderboard_loaded") and not rc.leaderboard_loaded.is_connected(_on_synced):
 		rc.leaderboard_loaded.connect(_on_synced)
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_signal("dlc_updated") and not dlc.dlc_updated.is_connected(_on_dlc_updated):
+		dlc.dlc_updated.connect(_on_dlc_updated)
 
 func _on_synced(_ok: bool, _data: Dictionary) -> void:
 	_render_state(false)
 
-func _make_pill(txt: String, bg: Color, border: Color, fg: Color = Color(1, 1, 1), fs: int = 13) -> Array:
+func _on_dlc_updated() -> void:
+	_render_ladder_and_subs()
+
+func _glass_box(bg: Color, radius: int, border: Color, bw: int = 2, glow_size: int = 10, glow_alpha: float = 0.28) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(radius)
+	sb.border_color = border
+	sb.set_border_width_all(bw)
+	sb.shadow_color = Color(border.r, border.g, border.b, glow_alpha)
+	sb.shadow_size = glow_size
+	sb.shadow_offset = Vector2(0, 2)
+	return sb
+
+func _with_pad(sb: StyleBoxFlat, l: float, t: float, r: float, b: float) -> StyleBoxFlat:
+	sb.content_margin_left = l
+	sb.content_margin_top = t
+	sb.content_margin_right = r
+	sb.content_margin_bottom = b
+	return sb
+
+func _make_cyber_btn(txt: String, accent: Color, min_sz: Vector2, fs: int = 14) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.custom_minimum_size = min_sz
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_size_override("font_size", fs)
+	b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	b.add_theme_color_override("font_pressed_color", Color(0.92, 0.96, 1.0))
+	var norm := _with_pad(_glass_box(Color(accent.r * 0.22, accent.g * 0.26, accent.b * 0.34, 0.92), 14, accent, 2, 10, 0.36), 14, 6, 14, 6)
+	var hov := _with_pad(_glass_box(Color(accent.r * 0.34, accent.g * 0.38, accent.b * 0.48, 0.98), 14, accent.lightened(0.25), 2, 14, 0.55), 14, 6, 14, 6)
+	var prs := _with_pad(_glass_box(Color(accent.r * 0.16, accent.g * 0.20, accent.b * 0.26, 0.96), 14, accent, 2, 6, 0.25), 14, 7, 14, 5)
+	b.add_theme_stylebox_override("normal", norm)
+	b.add_theme_stylebox_override("hover", hov)
+	b.add_theme_stylebox_override("pressed", prs)
+	b.add_theme_stylebox_override("focus", hov)
+	return b
+
+func _make_pill(txt: String, bg: Color, border: Color, fg: Color = Color(1, 1, 1), fs: int = 12) -> Array:
 	var pc := PanelContainer.new()
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pc.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(bg, 16, border, 2, 4, 3), 12.0, 5.0, 12.0, 6.0))
-	var lb := UiTheme.label(txt, fs, fg, 3)
+	pc.add_theme_stylebox_override("panel", _with_pad(_glass_box(bg, 14, border, 2, 6, 0.28), 12.0, 4.0, 12.0, 5.0))
+	var lb := UiTheme.label(txt, fs, fg, 2)
 	pc.add_child(lb)
 	return [pc, lb]
 
@@ -97,32 +146,30 @@ func _make_bar(bar_h: float, fill_col: Color) -> ProgressBar:
 	pb.custom_minimum_size = Vector2(0, bar_h)
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bg_sb := StyleBoxFlat.new()
-	bg_sb.bg_color = ToonStyle.PANEL_DEEP
+	bg_sb.bg_color = Color(0.02, 0.05, 0.12, 0.95)
 	bg_sb.set_corner_radius_all(int(bar_h * 0.5))
-	bg_sb.border_color = ToonStyle.PANEL_LIGHT
-	bg_sb.set_border_width_all(2)
+	bg_sb.border_color = BORDER_DIM
+	bg_sb.set_border_width_all(1)
 	pb.add_theme_stylebox_override("background", bg_sb)
 	var fill_sb := StyleBoxFlat.new()
 	fill_sb.bg_color = fill_col
 	fill_sb.set_corner_radius_all(int(bar_h * 0.5))
-	fill_sb.border_color = fill_col.lightened(0.4)
-	fill_sb.border_width_top = 2
-	fill_sb.border_width_bottom = 2
+	fill_sb.shadow_color = Color(fill_col.r, fill_col.g, fill_col.b, 0.55)
+	fill_sb.shadow_size = 8
 	pb.add_theme_stylebox_override("fill", fill_sb)
 	return pb
 
 func _make_stat_tile(title_txt: String, accent: Color) -> Dictionary:
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, accent, 2, 4, 3), 10.0, 6.0, 10.0, 8.0))
+	tile.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_TILE, 14, Color(accent.r, accent.g, accent.b, 0.78), 2, 6, 0.22), 10.0, 6.0, 10.0, 7.0))
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 1)
 	tile.add_child(vb)
-	var k_l := UiTheme.label(title_txt, 11, ToonStyle.TEXT_SOFT, 2)
+	var k_l := UiTheme.label(title_txt.to_upper(), 10, TEXT_SOFT, 1)
 	vb.add_child(k_l)
-	var v_l := UiTheme.label("0", 17, Color(1.0, 0.92, 0.42), 4)
+	var v_l := UiTheme.label("0", 17, accent.lightened(0.18), 3)
 	vb.add_child(v_l)
 	return {"panel": tile, "val": v_l}
 
@@ -142,43 +189,36 @@ func _build_ui() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	outer.add_child(root_vb)
 
-	# 1. HEADER TOON
+	# 1. HEADER FUTURISTIK
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	root_vb.add_child(head)
 
-	var back_b: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(138, 48))
+	var back_b: Button = _make_cyber_btn("◀ KEMBALI", CYAN, Vector2(132, 44), 14)
 	back_b.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_b)
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 26, GOLD, 4, 8, 10), 22.0, 5.0, 22.0, 9.0))
+	plate.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_GLASS, 22, CYAN, 2, 16, 0.35), 24.0, 6.0, 24.0, 7.0))
 	var phb := HBoxContainer.new()
 	phb.alignment = BoxContainer.ALIGNMENT_CENTER
 	phb.add_theme_constant_override("separation", 10)
 	plate.add_child(phb)
-	for ip in ["res://assets/ui/toon/icon_bp_crown.png"]:
-		if ResourceLoader.exists(ip):
-			var tr := TextureRect.new()
-			tr.texture = load(ip) as Texture2D
-			tr.custom_minimum_size = Vector2(28, 28)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			phb.add_child(tr)
-	var ttl_l := UiTheme.label("SEASON & PANGKAT", 22, Color(1.0, 0.90, 0.34), 7)
-	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	if ResourceLoader.exists("res://assets/ui/toon/icon_bp_crown.png"):
+		var tr := TextureRect.new()
+		tr.texture = load("res://assets/ui/toon/icon_bp_crown.png") as Texture2D
+		tr.custom_minimum_size = Vector2(26, 26)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		phb.add_child(tr)
+	var ttl_l := UiTheme.label("SEASON & PANGKAT", 20, Color(0.96, 0.98, 1.0), 4)
+	ttl_l.add_theme_color_override("font_outline_color", Color(0.04, 0.14, 0.28))
 	phb.add_child(ttl_l)
-	if ResourceLoader.exists("res://assets/ui/toon/icon_rule_star.png"):
-		var tr2 := TextureRect.new()
-		tr2.texture = load("res://assets/ui/toon/icon_rule_star.png") as Texture2D
-		tr2.custom_minimum_size = Vector2(24, 24)
-		tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		phb.add_child(tr2)
+	var tag_pair: Array = _make_pill("ROAD TO RAJA", Color(0.10, 0.24, 0.44, 0.9), GOLD, GOLD, 10)
+	phb.add_child(tag_pair[0])
 	title_wrap.add_child(plate)
 	head.add_child(title_wrap)
 
@@ -187,15 +227,15 @@ func _build_ui() -> void:
 	right_hb.alignment = BoxContainer.ALIGNMENT_END
 	head.add_child(right_hb)
 
-	var sp_pair: Array = _make_pill("S1-2026", ToonStyle.PANEL_DEEP, ToonStyle.PANEL_LIGHT, Color(1, 1, 1), 13)
+	var sp_pair: Array = _make_pill("S1-2026", BG_TILE, CYAN, Color(0.86, 0.96, 1.0), 12)
 	_season_pill = sp_pair[1]
 	right_hb.add_child(sp_pair[0])
 
-	var vp_pair: Array = _make_pill("0 VP", ToonStyle.PANEL_DEEP, GOLD, Color(1.0, 0.90, 0.36), 13)
+	var vp_pair: Array = _make_pill("0 VP", BG_TILE, GOLD, GOLD, 12)
 	_vp_pill = vp_pair[1]
 	right_hb.add_child(vp_pair[0])
 
-	var sync_b: Button = ToonKit.btn("SYNC", "gold", 15, Vector2(106, 48))
+	var sync_b: Button = _make_cyber_btn("⟳ SYNC", GOLD, Vector2(104, 44), 14)
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -203,6 +243,9 @@ func _build_ui() -> void:
 				rc.flush_queue()
 			if rc.has_method("fetch_leaderboard"):
 				rc.fetch_leaderboard(25)
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("refresh_manifest"):
+			dlc.call("refresh_manifest")
 	)
 	right_hb.add_child(sync_b)
 
@@ -221,10 +264,9 @@ func _build_ui() -> void:
 
 	# --- Kolom Kiri: Panel Pangkat Aktif ---
 	_hero_panel = PanelContainer.new()
-	_hero_panel.custom_minimum_size = Vector2(318, 0)
+	_hero_panel.custom_minimum_size = Vector2(308, 0)
 	_hero_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_hero_panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, GOLD, 4, 6, 10), 16.0, 14.0, 16.0, 14.0))
+	_hero_panel.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_GLASS, 22, CYAN, 2, 16, 0.28), 16.0, 14.0, 16.0, 14.0))
 	body.add_child(_hero_panel)
 
 	var hero_vb := VBoxContainer.new()
@@ -233,33 +275,39 @@ func _build_ui() -> void:
 	hero_vb.add_theme_constant_override("separation", 6)
 	_hero_panel.add_child(hero_vb)
 
-	var hero_pill := ToonKit.ToonPill.new("PANGKAT AKTIF", GOLD, ToonStyle.INK_BLUE, 12)
-	hero_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	hero_vb.add_child(hero_pill)
+	var hero_pill_pair: Array = _make_pill("PANGKAT AKTIF", Color(0.08, 0.20, 0.36, 0.95), GOLD, GOLD, 11)
+	hero_pill_pair[0].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hero_vb.add_child(hero_pill_pair[0])
 
 	var emb_center := CenterContainer.new()
 	emb_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_vb.add_child(emb_center)
+
+	_hero_emblem_ring = PanelContainer.new()
+	_hero_emblem_ring.custom_minimum_size = Vector2(138, 138)
+	_hero_emblem_ring.add_theme_stylebox_override("panel", _with_pad(_glass_box(Color(0.04, 0.10, 0.22, 0.85), 69, CYAN, 2, 18, 0.42), 10, 10, 10, 10))
+	emb_center.add_child(_hero_emblem_ring)
+
 	_hero_emblem_tex = TextureRect.new()
-	_hero_emblem_tex.custom_minimum_size = Vector2(132, 132)
+	_hero_emblem_tex.custom_minimum_size = Vector2(114, 114)
 	_hero_emblem_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_emblem_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_hero_emblem_tex.texture = CyberPageKit.rank_texture(0)
-	emb_center.add_child(_hero_emblem_tex)
+	_hero_emblem_ring.add_child(_hero_emblem_tex)
 
-	_hero_stars_lbl = UiTheme.label("TIER 1 / 6", 12, Color(1.0, 0.90, 0.36), 3)
+	_hero_stars_lbl = UiTheme.label("TIER 1 / 6", 11, CYAN, 2)
 	hero_vb.add_child(_hero_stars_lbl)
 
-	_hero_tier_lbl = UiTheme.label("PRAJURIT", 24, Color(1.0, 1.0, 1.0), 6)
+	_hero_tier_lbl = UiTheme.label("PRAJURIT", 24, Color(1.0, 1.0, 1.0), 4)
 	hero_vb.add_child(_hero_tier_lbl)
 
-	_hero_rp_lbl = UiTheme.label("0 PTS  |  Lv. 1", 13, ToonStyle.TEXT_SOFT, 3)
+	_hero_rp_lbl = UiTheme.label("0 PTS  |  Lv. 1", 13, TEXT_SOFT, 2)
 	hero_vb.add_child(_hero_rp_lbl)
 
-	_hero_bar = _make_bar(13.0, GOLD)
+	_hero_bar = _make_bar(12.0, CYAN)
 	hero_vb.add_child(_hero_bar)
 
-	_next_lbl = UiTheme.label("Pencapaian berikutnya: memuat...", 11, Color(0.68, 1.0, 0.78), 2)
+	_next_lbl = UiTheme.label("Menuju Ksatria...", 11, EMERALD, 1)
 	_next_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hero_vb.add_child(_next_lbl)
 
@@ -270,8 +318,7 @@ func _build_ui() -> void:
 	# Kartu Identitas Akun Pemain
 	var acct_card := PanelContainer.new()
 	acct_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acct_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, ToonStyle.PANEL_LIGHT, 2, 4, 4), 10.0, 8.0, 10.0, 8.0))
+	acct_card.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_TILE, 16, BORDER_DIM, 2, 6, 0.20), 10.0, 8.0, 10.0, 8.0))
 	hero_vb.add_child(acct_card)
 
 	var acct_hb := HBoxContainer.new()
@@ -283,7 +330,7 @@ func _build_ui() -> void:
 	_acct_avatar_ring.custom_minimum_size = Vector2(46, 46)
 	_acct_avatar_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_acct_avatar_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	_acct_avatar_ring.add_theme_stylebox_override("panel", ToonStyle.sbox(ToonStyle.PANEL_DEEP, 23, GOLD, 3))
+	_acct_avatar_ring.add_theme_stylebox_override("panel", _glass_box(BG_TILE, 23, GOLD, 2, 6, 0.35))
 	acct_hb.add_child(_acct_avatar_ring)
 
 	_acct_avatar_tex = TextureRect.new()
@@ -298,12 +345,12 @@ func _build_ui() -> void:
 	acct_info.add_theme_constant_override("separation", 2)
 	acct_hb.add_child(acct_info)
 
-	_acct_name_lbl = UiTheme.label("Pemain", 14, Color(1.0, 1.0, 1.0), 3)
+	_acct_name_lbl = UiTheme.label("Pemain", 14, Color(1.0, 1.0, 1.0), 2)
 	_acct_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_acct_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	acct_info.add_child(_acct_name_lbl)
 
-	_acct_status_lbl = UiTheme.label("Mode Tamu · Lv. 1", 11, ToonStyle.TEXT_SOFT, 2)
+	_acct_status_lbl = UiTheme.label("Mode Tamu · Lv. 1", 11, TEXT_SOFT, 1)
 	_acct_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_acct_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	acct_info.add_child(_acct_status_lbl)
@@ -316,9 +363,9 @@ func _build_ui() -> void:
 	hero_vb.add_child(stat_grid)
 
 	var t_wins: Dictionary = _make_stat_tile("Kemenangan", GOLD)
-	var t_matches: Dictionary = _make_stat_tile("Match", ToonStyle.PANEL_LIGHT)
+	var t_matches: Dictionary = _make_stat_tile("Match", CYAN)
 	var t_wr: Dictionary = _make_stat_tile("Winrate", EMERALD)
-	var t_streak: Dictionary = _make_stat_tile("Win Streak", AMBER)
+	var t_streak: Dictionary = _make_stat_tile("Win Streak", VIOLET)
 	_stat_wins = t_wins["val"] as Label
 	_stat_matches = t_matches["val"] as Label
 	_stat_wr = t_wr["val"] as Label
@@ -328,7 +375,7 @@ func _build_ui() -> void:
 	stat_grid.add_child(t_wr["panel"] as Control)
 	stat_grid.add_child(t_streak["panel"] as Control)
 
-	# --- Kolom Kanan: JALUR TEMBUSAN RANK + DESKRIPSI RANK ---
+	# --- Kolom Kanan: JALUR TEMBUSAN RANK + DESKRIPSI RANK & 4 KOTAK GIFT ---
 	var right_vb := VBoxContainer.new()
 	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -338,30 +385,28 @@ func _build_ui() -> void:
 	# Kanan Atas: JALUR TEMBUSAN RANK
 	var track_box := PanelContainer.new()
 	track_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	track_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 24, GOLD, 4, 6, 8), 14.0, 12.0, 14.0, 14.0))
+	track_box.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_GLASS, 20, CYAN, 2, 14, 0.24), 14.0, 10.0, 14.0, 12.0))
 	right_vb.add_child(track_box)
 
 	var track_vb := VBoxContainer.new()
 	track_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	track_vb.add_theme_constant_override("separation", 10)
+	track_vb.add_theme_constant_override("separation", 8)
 	track_box.add_child(track_vb)
 
-	var th_pill := ToonKit.ToonPill.new("JALUR TEMBUSAN RANK", GOLD, ToonStyle.INK_BLUE, 13)
-	th_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	track_vb.add_child(th_pill)
+	var th_pair: Array = _make_pill("JALUR TEMBUSAN RANK  >>>", Color(0.06, 0.16, 0.32, 0.92), CYAN, CYAN, 11)
+	th_pair[0].size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	track_vb.add_child(th_pair[0])
 
 	_ladder_row = HBoxContainer.new()
 	_ladder_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ladder_row.add_theme_constant_override("separation", 8)
 	track_vb.add_child(_ladder_row)
 
-	# Kanan Bawah: DESKRIPSI RANK
+	# Kanan Bawah: DESKRIPSI RANK + 4 KOTAK HADIAH (AVATAR, PION, BENDERA, DADU)
 	var sub_box := PanelContainer.new()
 	sub_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sub_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 24, GOLD, 4, 6, 8), 14.0, 12.0, 14.0, 14.0))
+	sub_box.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_GLASS, 20, GOLD, 2, 16, 0.24), 14.0, 10.0, 14.0, 12.0))
 	right_vb.add_child(sub_box)
 
 	var sub_vb := VBoxContainer.new()
@@ -370,15 +415,28 @@ func _build_ui() -> void:
 	sub_vb.add_theme_constant_override("separation", 10)
 	sub_box.add_child(sub_vb)
 
-	var sh_pair: Array = _make_pill("DESKRIPSI RANK", ToonStyle.PANEL_DEEP, GOLD, Color(1.0, 0.90, 0.36), 13)
+	var sub_hdr_row := HBoxContainer.new()
+	sub_hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_hdr_row.add_theme_constant_override("separation", 8)
+	sub_vb.add_child(sub_hdr_row)
+
+	var sh_pair: Array = _make_pill("DESKRIPSI RANK", Color(0.08, 0.18, 0.34, 0.94), GOLD, GOLD, 12)
 	sh_pair[0].size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_sub_hdr_lbl = sh_pair[1]
-	sub_vb.add_child(sh_pair[0])
+	sub_hdr_row.add_child(sh_pair[0])
+
+	var hdr_sp := Control.new()
+	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_hdr_row.add_child(hdr_sp)
+
+	var sm_pair: Array = _make_pill("SYNC STUDIO · HADIAH RANK", BG_TILE, EMERALD, EMERALD, 10)
+	_sync_mode_pill = sm_pair[1]
+	sub_hdr_row.add_child(sm_pair[0])
 
 	_sub_row = HBoxContainer.new()
 	_sub_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sub_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_sub_row.add_theme_constant_override("separation", 10)
+	_sub_row.add_theme_constant_override("separation", 12)
 	sub_vb.add_child(_sub_row)
 
 func _major_index_for_rp(rp: int) -> int:
@@ -392,7 +450,7 @@ func _update_season_pill() -> void:
 	_season_pill.text = season_s
 
 func refresh() -> void:
-	_connect_client()
+	_connect_clients()
 	_render_state(true)
 
 func refresh_all() -> void:
@@ -438,10 +496,14 @@ func _render_state(reset_selection: bool) -> void:
 		_vp_pill.text = "%d VP" % vp
 
 	var cur_td: Dictionary = _major_tiers()[cur_major_idx]
+	var cur_col: Color = cur_td["col"] as Color
+	if _hero_emblem_ring != null:
+		_hero_emblem_ring.add_theme_stylebox_override("panel", _with_pad(_glass_box(Color(0.04, 0.10, 0.22, 0.90), 69, cur_col, 3, 20, 0.50), 10, 10, 10, 10))
 	if _hero_emblem_tex != null:
 		_hero_emblem_tex.texture = CyberPageKit.rank_texture(cur_major_idx)
 	if _hero_stars_lbl != null:
 		_hero_stars_lbl.text = "TIER %d / %d" % [cur_major_idx + 1, MAJOR_TIER_STYLE.size()]
+		_hero_stars_lbl.add_theme_color_override("font_color", cur_col)
 	var is_unranked: bool = tier_s.strip_edges().to_lower() in ["unranked", "belum berperingkat"]
 	if _hero_tier_lbl != null:
 		_hero_tier_lbl.text = "BELUM BERPERINGKAT" if is_unranked else String(cur_td["title"])
@@ -476,6 +538,124 @@ func _render_state(reset_selection: bool) -> void:
 	_refresh_account_card(lv_n)
 	_render_ladder_and_subs()
 
+func _resolve_gift_info(cat: String, item_id: String) -> Dictionary:
+	var clean_id: String = item_id.strip_edges()
+	var title: String = clean_id.replace("_", " ").capitalize()
+	var tex: Texture2D = null
+	var swatch: Color = CYAN
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+
+	if cat == "avatar":
+		tex = AvatarCatalog.load_avatar(clean_id)
+		swatch = CYAN
+		for av in AvatarCatalog.AVATARS:
+			if av is Dictionary and String((av as Dictionary).get("id", "")) == clean_id:
+				title = String((av as Dictionary).get("name", title))
+				break
+	elif cat == "pawn":
+		swatch = GOLD
+		var p_def: Dictionary = PawnCatalog.get_pawn(clean_id)
+		if not p_def.is_empty():
+			title = String(p_def.get("name", title))
+		var t_path: String = "res://assets/pawns/thumbs/%s.jpg" % clean_id
+		if ResourceLoader.exists(t_path):
+			tex = load(t_path) as Texture2D
+		elif dlc != null and dlc.has_method("get_thumb_texture"):
+			tex = dlc.call("get_thumb_texture", clean_id) as Texture2D
+	elif cat == "flag":
+		swatch = EMERALD
+		title = LudoCatalog.get_flag_title(clean_id)
+		var fdef: Dictionary = LudoCatalog.load_flag_def(clean_id)
+		if fdef.has("texture") and fdef["texture"] is Texture2D:
+			tex = fdef["texture"] as Texture2D
+		elif fdef.has("primary_color") and fdef["primary_color"] is Color:
+			swatch = fdef["primary_color"] as Color
+		if tex == null and dlc != null and dlc.has_method("get_thumb_texture"):
+			tex = dlc.call("get_thumb_texture", clean_id) as Texture2D
+	elif cat == "dice":
+		swatch = VIOLET
+		title = LudoCatalog.get_dice_title(clean_id)
+		tex = LudoCatalog.get_dice_thumb_texture(clean_id)
+		var ddef: Dictionary = LudoCatalog.load_dice_def(clean_id)
+		if ddef.has("base_color") and ddef["base_color"] is Color:
+			swatch = ddef["base_color"] as Color
+		if tex == null and dlc != null and dlc.has_method("get_thumb_texture"):
+			tex = dlc.call("get_thumb_texture", clean_id) as Texture2D
+
+	return {"id": clean_id, "title": title, "tex": tex, "swatch": swatch}
+
+func _build_gift_card(cat_label: String, cat_key: String, item_id: String, accent: Color, tier_name: String, reached: bool, enforce_locks: bool) -> PanelContainer:
+	var info: Dictionary = _resolve_gift_info(cat_key, item_id)
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var border_c: Color = EMERALD if reached else (Color(accent.r, accent.g, accent.b, 0.85) if not enforce_locks else Color(0.95, 0.56, 0.22, 0.85))
+	card.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_TILE, 16, border_c, 2, 10, 0.24), 10.0, 8.0, 10.0, 8.0))
+
+	var hb := HBoxContainer.new()
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hb.add_theme_constant_override("separation", 10)
+	card.add_child(hb)
+
+	# Kotak preview visual kiri
+	var icon_box := PanelContainer.new()
+	icon_box.custom_minimum_size = Vector2(64, 64)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_box.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var sw: Color = info["swatch"] as Color
+	icon_box.add_theme_stylebox_override("panel", _glass_box(Color(sw.r * 0.22, sw.g * 0.26, sw.b * 0.34, 0.96), 14, accent, 2, 8, 0.32))
+	hb.add_child(icon_box)
+
+	var tex: Texture2D = info["tex"] as Texture2D
+	if tex != null:
+		var tr := TextureRect.new()
+		tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if cat_key == "avatar" else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.texture = tex
+		tr.modulate = Color(1, 1, 1, 1) if (reached or not enforce_locks) else Color(0.55, 0.60, 0.70, 0.90)
+		icon_box.add_child(tr)
+	else:
+		var glyph := UiTheme.label("🎲" if cat_key == "dice" else ("🚩" if cat_key == "flag" else ("♟" if cat_key == "pawn" else "👤")), 26, sw.lightened(0.25), 2)
+		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		icon_box.add_child(glyph)
+
+	# Info kanan
+	var ivb := VBoxContainer.new()
+	ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ivb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ivb.add_theme_constant_override("separation", 3)
+	hb.add_child(ivb)
+
+	var cat_lbl := UiTheme.label("GIFT · %s" % cat_label, 10, accent, 1)
+	cat_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	ivb.add_child(cat_lbl)
+
+	var nm_lbl := UiTheme.label(String(info["title"]), 13, Color(0.98, 0.99, 1.0), 2)
+	nm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	nm_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ivb.add_child(nm_lbl)
+
+	var st_txt: String = ""
+	var st_col: Color = EMERALD
+	if reached:
+		st_txt = "✓ TERBUKA · MILIKMU"
+		st_col = EMERALD
+	elif enforce_locks:
+		st_txt = "🔒 BUKA DI %s" % tier_name.to_upper()
+		st_col = AMBER
+	else:
+		st_txt = "★ BEBAS · TARGET %s" % tier_name.to_upper()
+		st_col = CYAN
+	var st_lbl := UiTheme.label(st_txt, 10, st_col, 1)
+	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	st_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ivb.add_child(st_lbl)
+
+	return card
+
 func _render_ladder_and_subs() -> void:
 	var rp: int = _cached_rp
 	var tier_s: String = _cached_tier
@@ -493,14 +673,14 @@ func _render_ladder_and_subs() -> void:
 			var is_cur: bool = (i == cur_major_idx)
 			var is_sel: bool = (i == sel_idx)
 			var unlocked: bool = rp >= base_rp
+			var t_col: Color = td["col"] as Color
 
 			var tile := PanelContainer.new()
 			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tile.custom_minimum_size = Vector2(0, 114)
-			var bg_c: Color = Color(0.14, 0.36, 0.84) if is_sel else ToonStyle.PANEL_DEEP
-			var bd_c: Color = Color(1, 1, 1) if is_sel else (GOLD if is_cur else (EMERALD if unlocked else ToonStyle.PANEL_LIGHT))
-			tile.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-				ToonStyle.sbox(bg_c, 18, bd_c, 3 if is_sel else 2, 5 if is_sel else 4, 4), 6.0, 8.0, 6.0, 8.0))
+			tile.custom_minimum_size = Vector2(0, 108)
+			var bg_c: Color = BG_TILE_HI if is_sel else BG_TILE
+			var bd_c: Color = t_col if is_sel else (GOLD if is_cur else (EMERALD if unlocked else BORDER_DIM))
+			tile.add_theme_stylebox_override("panel", _with_pad(_glass_box(bg_c, 16, bd_c, 3 if is_sel else 2, 12 if is_sel else 6, 0.40 if is_sel else 0.18), 6.0, 8.0, 6.0, 8.0))
 			tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			var idx_cap: int = i
 			tile.gui_input.connect(func(ev: InputEvent):
@@ -512,96 +692,125 @@ func _render_ladder_and_subs() -> void:
 			var tvb := VBoxContainer.new()
 			tvb.alignment = BoxContainer.ALIGNMENT_CENTER
 			tvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tvb.add_theme_constant_override("separation", 4)
+			tvb.add_theme_constant_override("separation", 3)
 			tile.add_child(tvb)
 
 			var emb := TextureRect.new()
-			emb.custom_minimum_size = Vector2(54, 54)
+			emb.custom_minimum_size = Vector2(52, 52)
 			emb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			emb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			emb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			emb.texture = CyberPageKit.rank_texture(i)
-			emb.modulate = Color(1, 1, 1, 1) if (unlocked or is_sel) else Color(0.76, 0.82, 0.92, 0.88)
+			emb.modulate = Color(1, 1, 1, 1) if (unlocked or is_sel) else Color(0.68, 0.76, 0.88, 0.82)
 			tvb.add_child(emb)
 
-			var nl := UiTheme.label(String(td["title"]), 11, Color(1.0, 0.92, 0.42) if is_sel else Color(1.0, 1.0, 1.0), 3)
+			var nl := UiTheme.label(String(td["title"]), 11, GOLD if is_sel else Color(0.96, 0.98, 1.0), 2)
 			nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tvb.add_child(nl)
 
 			var st_txt: String = "AKTIF" if is_cur else ("TERBUKA" if unlocked else "%d PTS" % base_rp)
-			var st_col: Color = Color(1.0, 0.90, 0.36) if is_cur else (Color(0.55, 1.0, 0.68) if unlocked else ToonStyle.TEXT_SOFT)
-			var sl := UiTheme.label(st_txt, 10, st_col, 2)
+			var st_col: Color = GOLD if is_cur else (EMERALD if unlocked else TEXT_SOFT)
+			var sl := UiTheme.label(st_txt, 10, st_col, 1)
 			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tvb.add_child(sl)
 
 	var sel_td: Dictionary = _major_tiers()[sel_idx]
+	var sel_key: String = String(sel_td["key"])
+	var sel_col: Color = sel_td["col"] as Color
 	var sel_subs: Array = sel_td["sub_mins"]
+	var req_rp: int = int(sel_subs[0])
+	var is_exact: bool = (sel_key.to_lower() == eff_tier_lo)
+	var done_sub: bool = rp >= req_rp
+
+	# Baca konfigurasi hadiah rank live dari DlcManager (sync Studio / Admin Panel)
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	var r_cfg: Dictionary = dlc.call("get_rank_rewards_config") as Dictionary if (dlc != null and dlc.has_method("get_rank_rewards_config")) else {}
+	var enforce_locks: bool = bool(r_cfg.get("enforce_rank_locks", false))
+	var rewards: Dictionary = dlc.call("get_rank_reward_for_tier", sel_key) as Dictionary if (dlc != null and dlc.has_method("get_rank_reward_for_tier")) else {
+		"avatar": "av_01", "pawn": "classic_buddy", "flag": "classic", "dice": "classic"
+	}
 
 	if _sub_hdr_lbl != null:
-		_sub_hdr_lbl.text = "DESKRIPSI RANK  ·  %s" % String(sel_td["key"]).to_upper()
+		_sub_hdr_lbl.text = "DESKRIPSI RANK  ·  %s" % sel_key.to_upper()
+	if _sync_mode_pill != null:
+		_sync_mode_pill.text = "🔒 KUNCI RANK AKTIF (STUDIO)" if enforce_locks else "★ MODE BEBAS · SYNC STUDIO"
+		_sync_mode_pill.add_theme_color_override("font_color", AMBER if enforce_locks else EMERALD)
 
 	if _sub_row != null:
 		for ch in _sub_row.get_children():
 			ch.queue_free()
-		var labels: Array = ["C", "B", "A"] if sel_subs.size() == 3 else ["PEAK"]
-		var stages: Array = ["STAGE I", "STAGE II", "STAGE III"] if sel_subs.size() == 3 else ["TIER %d / %d" % [sel_idx + 1, _major_tiers().size()]]
 
-		for s_i in range(sel_subs.size()):
-			var req_rp: int = int(sel_subs[s_i])
-			var sub_label: String = ("%s %s" % [String(sel_td["key"]), String(labels[s_i])]) if sel_subs.size() == 3 else String(sel_td["key"])
-			var is_exact: bool = (sub_label.to_lower() == eff_tier_lo)
-			var done_sub: bool = rp >= req_rp
+		# Kiri: Kartu Showcase Rank
+		var left_card := PanelContainer.new()
+		left_card.custom_minimum_size = Vector2(236, 0)
+		left_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var c_bd: Color = GOLD if is_exact else (EMERALD if done_sub else sel_col)
+		left_card.add_theme_stylebox_override("panel", _with_pad(_glass_box(BG_TILE, 18, c_bd, 2, 14, 0.30), 14.0, 12.0, 14.0, 12.0))
+		_sub_row.add_child(left_card)
 
-			var card := PanelContainer.new()
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			var c_bd: Color = GOLD if is_exact else (EMERALD if done_sub else ToonStyle.PANEL_LIGHT)
-			card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-				ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, c_bd, 3 if is_exact else 2, 5 if is_exact else 4, 6), 16.0, 14.0, 16.0, 14.0))
-			_sub_row.add_child(card)
+		var cvb := VBoxContainer.new()
+		cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		cvb.add_theme_constant_override("separation", 6)
+		left_card.add_child(cvb)
 
-			var cvb := VBoxContainer.new()
-			cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cvb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			cvb.alignment = BoxContainer.ALIGNMENT_CENTER
-			cvb.add_theme_constant_override("separation", 6)
-			card.add_child(cvb)
+		var st_pair: Array = _make_pill("TIER %d / %d" % [sel_idx + 1, _major_tiers().size()], Color(0.06, 0.16, 0.32, 0.95), sel_col, sel_col, 11)
+		st_pair[0].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cvb.add_child(st_pair[0])
 
-			var st_pill := ToonKit.ToonPill.new(String(stages[s_i]), ToonStyle.PANEL_BLUE, Color(1, 1, 1), 12)
-			st_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			cvb.add_child(st_pill)
+		var emb_c := CenterContainer.new()
+		cvb.add_child(emb_c)
+		var d_tex := TextureRect.new()
+		d_tex.custom_minimum_size = Vector2(102, 102)
+		d_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		d_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		d_tex.texture = CyberPageKit.rank_texture(sel_idx)
+		d_tex.modulate = Color(1.0, 1.0, 1.0, 1.0) if (done_sub or is_exact) else Color(0.76, 0.84, 0.94, 0.90)
+		emb_c.add_child(d_tex)
 
-			var emb_c := CenterContainer.new()
-			cvb.add_child(emb_c)
-			var d_tex := TextureRect.new()
-			var esz: float = 104.0 if sel_subs.size() == 1 else 86.0
-			d_tex.custom_minimum_size = Vector2(esz, esz)
-			d_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			d_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			d_tex.texture = CyberPageKit.rank_texture(sel_idx)
-			d_tex.modulate = Color(1.0, 1.0, 1.0, 1.0) if (done_sub or is_exact) else Color(0.84, 0.88, 0.96, 0.94)
-			emb_c.add_child(d_tex)
+		cvb.add_child(UiTheme.label(sel_key.to_upper(), 21, Color(1.0, 1.0, 1.0), 4))
 
-			var d_name := UiTheme.label(sub_label.to_upper(), 22 if sel_subs.size() == 1 else 18, Color(1.0, 1.0, 1.0), 5)
-			cvb.add_child(d_name)
+		var cap_rp: int = int(sel_td.get("cap", req_rp))
+		var range_txt: String = ("Rentang : %d - %d PTS" % [req_rp, maxi(req_rp, cap_rp - 1)]) if cap_rp > req_rp else ("Syarat : %d+ PTS" % req_rp)
+		cvb.add_child(UiTheme.label(range_txt, 12, TEXT_SOFT, 1))
 
-			var cap_rp: int = int(sel_td.get("cap", req_rp))
-			var range_txt: String = ("Rentang : %d - %d PTS" % [req_rp, maxi(req_rp, cap_rp - 1)]) if cap_rp > req_rp else ("Syarat : %d+ PTS" % req_rp)
-			cvb.add_child(UiTheme.label(range_txt, 13, ToonStyle.TEXT_SOFT, 2))
+		var rib_txt: String = "POSISI SAAT INI" if is_exact else ("TERCAPAI" if done_sub else "KURANG %d PTS" % maxi(0, req_rp - rp))
+		var rib_col: Color = GOLD if is_exact else (EMERALD if done_sub else CYAN)
+		var rib_pair: Array = _make_pill(rib_txt, Color(rib_col.r * 0.22, rib_col.g * 0.25, rib_col.b * 0.30, 0.95), rib_col, rib_col, 12)
+		rib_pair[0].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cvb.add_child(rib_pair[0])
 
-			var rib_txt: String = "POSISI SAAT INI" if is_exact else ("TERCAPAI" if done_sub else "Kurang : %d PTS" % maxi(0, req_rp - rp))
-			var rib_bg: Color = GOLD if is_exact else (EMERALD if done_sub else ToonStyle.kind_color("blue"))
-			var rib_fg: Color = ToonStyle.INK_BLUE if is_exact else Color(1.0, 1.0, 1.0)
-			var rib_pill := ToonKit.ToonPill.new(rib_txt, rib_bg, rib_fg, 13)
-			rib_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			cvb.add_child(rib_pill)
+		# Kanan: 4 Kotak Gift Hadiah Naik Rank (Grid 2x2: Avatar, Pion, Bendera, Dadu)
+		var gift_wrap := VBoxContainer.new()
+		gift_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gift_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gift_wrap.add_theme_constant_override("separation", 8)
+		_sub_row.add_child(gift_wrap)
+
+		var g_hdr := UiTheme.label("HADIAH BUKA ITEM · %s (4 SLOT)" % sel_key.to_upper(), 11, CYAN, 1)
+		g_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		gift_wrap.add_child(g_hdr)
+
+		var gift_grid := GridContainer.new()
+		gift_grid.columns = 2
+		gift_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gift_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gift_grid.add_theme_constant_override("h_separation", 10)
+		gift_grid.add_theme_constant_override("v_separation", 10)
+		gift_wrap.add_child(gift_grid)
+
+		gift_grid.add_child(_build_gift_card("AVATAR", "avatar", String(rewards.get("avatar", "av_01")), CYAN, sel_key, done_sub, enforce_locks))
+		gift_grid.add_child(_build_gift_card("PION 3D", "pawn", String(rewards.get("pawn", "classic_buddy")), GOLD, sel_key, done_sub, enforce_locks))
+		gift_grid.add_child(_build_gift_card("BENDERA", "flag", String(rewards.get("flag", "classic")), EMERALD, sel_key, done_sub, enforce_locks))
+		gift_grid.add_child(_build_gift_card("DADU 3D", "dice", String(rewards.get("dice", "classic")), VIOLET, sel_key, done_sub, enforce_locks))
 
 func _refresh_account_card(lv_n: int) -> void:
 	if _acct_avatar_tex != null:
 		_acct_avatar_tex.texture = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
 	if _acct_avatar_ring != null:
 		var fcol: Color = AvatarCatalog.frame_color(PlayerProfile.frame_id())
-		_acct_avatar_ring.add_theme_stylebox_override("panel", ToonStyle.sbox(ToonStyle.PANEL_DEEP, 23, fcol, 3))
+		_acct_avatar_ring.add_theme_stylebox_override("panel", _glass_box(BG_TILE, 23, fcol, 2, 8, 0.38))
 	if _acct_name_lbl != null:
 		_acct_name_lbl.text = PlayerProfile.player_name()
 	if _acct_status_lbl != null:
@@ -610,7 +819,7 @@ func _refresh_account_card(lv_n: int) -> void:
 		if linked:
 			var em: String = String(ga.email_masked) if "email_masked" in ga else "Google"
 			_acct_status_lbl.text = "Google · %s" % em
-			_acct_status_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.68))
+			_acct_status_lbl.add_theme_color_override("font_color", EMERALD)
 		else:
 			_acct_status_lbl.text = "Mode Tamu · Lv. %d" % lv_n
-			_acct_status_lbl.add_theme_color_override("font_color", ToonStyle.TEXT_SOFT)
+			_acct_status_lbl.add_theme_color_override("font_color", TEXT_SOFT)

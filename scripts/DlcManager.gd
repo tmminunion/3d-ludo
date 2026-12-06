@@ -583,6 +583,54 @@ func get_gameplay_config() -> Dictionary:
 		"has_override": not m.is_empty(),
 	}
 
+const DEFAULT_RANK_REWARDS: Dictionary = {
+	"Prajurit":   {"avatar": "av_01", "pawn": "classic_buddy", "flag": "classic",           "dice": "classic"},
+	"Ksatria":    {"avatar": "av_12", "pawn": "ksatria_merah", "flag": "flag_komodo_flame", "dice": "royal_gold"},
+	"Tumenggung": {"avatar": "av_22", "pawn": "samurai_api",   "flag": "flag_cyber_pulse",  "dice": "cyber_neon"},
+	"Adipati":    {"avatar": "av_32", "pawn": "pion_mecha",    "flag": "flag_quantum_core", "dice": "quantum_core"},
+	"Patih":      {"avatar": "av_42", "pawn": "kitsune_cyber", "flag": "flag_phoenix_crest","dice": "plasma_vortex"},
+	"Raja":       {"avatar": "av_48", "pawn": "raja_dadu",     "flag": "royal_crown",       "dice": "omega_singularity"},
+}
+
+func get_rank_rewards_config() -> Dictionary:
+	var m: Dictionary = get_item_meta("config_rank_rewards")
+	var tiers_out: Dictionary = {}
+	var srv_tiers: Dictionary = m.get("tiers", {}) as Dictionary if (m.get("tiers") is Dictionary) else {}
+	for tkey in DEFAULT_RANK_REWARDS.keys():
+		var base_row: Dictionary = (DEFAULT_RANK_REWARDS[tkey] as Dictionary).duplicate(true)
+		if srv_tiers.has(tkey) and srv_tiers[tkey] is Dictionary:
+			var srow: Dictionary = srv_tiers[tkey] as Dictionary
+			for cat in ["avatar", "pawn", "flag", "dice"]:
+				var val: String = String(srow.get(cat, "")).strip_edges()
+				if val != "":
+					base_row[cat] = val
+		tiers_out[tkey] = base_row
+	return {
+		"enforce_rank_locks": bool(m.get("enforce_rank_locks", false)),
+		"tiers": tiers_out,
+		"has_override": not m.is_empty(),
+	}
+
+func get_rank_reward_for_tier(tier_key: String) -> Dictionary:
+	var cfg: Dictionary = get_rank_rewards_config()
+	var tiers: Dictionary = cfg.get("tiers", {}) as Dictionary
+	if tiers.has(tier_key) and tiers[tier_key] is Dictionary:
+		return (tiers[tier_key] as Dictionary).duplicate(true)
+	return (DEFAULT_RANK_REWARDS["Prajurit"] as Dictionary).duplicate(true)
+
+func get_rank_requirement_for_item(category: String, item_id: String) -> Dictionary:
+	var cfg: Dictionary = get_rank_rewards_config()
+	var enforce: bool = bool(cfg.get("enforce_rank_locks", false))
+	var tiers: Dictionary = cfg.get("tiers", {}) as Dictionary
+	var cat_lo: String = category.strip_edges().to_lower()
+	var id_lo: String = item_id.strip_edges().to_lower()
+	for tkey in ["Prajurit", "Ksatria", "Tumenggung", "Adipati", "Patih", "Raja"]:
+		if tiers.has(tkey) and tiers[tkey] is Dictionary:
+			var row: Dictionary = tiers[tkey] as Dictionary
+			if String(row.get(cat_lo, "")).strip_edges().to_lower() == id_lo:
+				return {"tier": tkey, "enforce": enforce}
+	return {"tier": "", "enforce": false}
+
 func get_package(pkg_id: String) -> Dictionary:
 	var sid: String = _safe_id(pkg_id)
 	for item in packages:
