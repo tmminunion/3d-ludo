@@ -115,11 +115,37 @@ static func load_avatar(avatar_id: String) -> Texture2D:
 		return load_avatar(DEFAULT_AVATAR)
 	return null
 
+
+static func _apply_live_meta(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = raw.duplicate(true)
+	var ml: MainLoop = Engine.get_main_loop()
+	if not (ml is SceneTree):
+		return out
+	var dlc: Node = (ml as SceneTree).root.get_node_or_null("DlcManager")
+	if dlc == null or not dlc.has_method("get_item_meta"):
+		return out
+	var aid: String = String(out.get("id", "")).strip_edges().to_lower()
+	var meta: Dictionary = dlc.call("get_item_meta", "avatar_" + aid) as Dictionary
+	if meta.is_empty():
+		return out
+	var ov_name: String = String(meta.get("name", meta.get("title", ""))).strip_edges()
+	if ov_name != "":
+		out["name"] = ov_name
+		out["title"] = ov_name
+	var ov_rar: String = String(meta.get("rarity", "")).strip_edges().to_upper()
+	if ov_rar != "":
+		out["rarity"] = ov_rar
+	if meta.has("scale"):
+		out["scale"] = clampf(float(meta["scale"]), 0.25, 3.0)
+	if meta.has("hidden"):
+		out["hidden"] = bool(meta["hidden"])
+	return out
+
 static func get_info(avatar_id: String) -> Dictionary:
 	for a in AVATARS:
 		if String(a["id"]) == avatar_id:
-			return a
-	return AVATARS[0]
+			return _apply_live_meta(a)
+	return _apply_live_meta(AVATARS[0])
 
 static func is_default_locked(avatar_id: String) -> bool:
 	return bool(get_info(avatar_id).get("locked", false))
@@ -134,7 +160,9 @@ static func get_tab_avatars(tab_idx: int) -> Array:
 	var end: int = mini(start + int(t["count"]), AVATARS.size())
 	var out: Array = []
 	for i in range(start, end):
-		out.append(AVATARS[i])
+		var item: Dictionary = _apply_live_meta(AVATARS[i])
+		if not bool(item.get("hidden", false)):
+			out.append(item)
 	return out
 
 static func find_tab_index(avatar_id: String) -> int:

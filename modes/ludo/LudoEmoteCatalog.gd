@@ -382,15 +382,40 @@ static func _get_singleton(node_name: String) -> Node:
 		return (ml as SceneTree).root.get_node_or_null("/root/" + node_name)
 	return null
 
+static func _apply_live_meta(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = raw.duplicate(true)
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc == null or not dlc.has_method("get_item_meta"):
+		return out
+	var eid: String = String(out.get("id", "")).strip_edges().to_lower()
+	var meta: Dictionary = dlc.call("get_item_meta", "emote_" + eid) as Dictionary
+	if meta.is_empty():
+		return out
+	var ov_title: String = String(meta.get("title", meta.get("name", ""))).strip_edges()
+	if ov_title != "":
+		out["title"] = ov_title
+	var ov_icon: String = String(meta.get("icon", "")).strip_edges()
+	if ov_icon != "":
+		out["icon"] = ov_icon
+	var ov_rar: String = String(meta.get("rarity", "")).strip_edges().to_upper()
+	if ov_rar != "":
+		out["rarity"] = ov_rar
+	if meta.has("scale"):
+		out["scale"] = clampf(float(meta["scale"]), 0.25, 3.0)
+	if meta.has("hidden"):
+		out["hidden"] = bool(meta["hidden"])
+	return out
+
 static func list_emotes() -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
 	for raw in BUILTIN_EMOTES:
-		var it: Dictionary = (raw as Dictionary).duplicate(true)
+		var it: Dictionary = _apply_live_meta(raw as Dictionary)
 		var eid: String = String(it["id"])
 		it["is_dlc"] = false
 		seen[eid] = true
-		out.append(it)
+		if not bool(it.get("hidden", false)):
+			out.append(it)
 
 	# Gabungkan emote/lempar baru yang ditambahkan dari Admin Panel (id: `emote_<slug>`)
 	var dlc: Node = _get_singleton("DlcManager")
@@ -418,7 +443,7 @@ static func list_emotes() -> Array:
 				icon_s = parts[0]
 				title_s = parts[1]
 			var is_throw: bool = desc.to_lower().find("[throw]") >= 0 or desc.to_lower().find("lempar") >= 0
-			out.append({
+			var dlc_item: Dictionary = _apply_live_meta({
 				"id": slug,
 				"icon": icon_s,
 				"title": title_s,
@@ -428,6 +453,8 @@ static func list_emotes() -> Array:
 				"color": "#ff6ec7" if is_throw else "#28dcff",
 				"is_dlc": true,
 			})
+			if not bool(dlc_item.get("hidden", false)):
+				out.append(dlc_item)
 	return out
 
 static func find_emote(emote_id: String) -> Dictionary:
