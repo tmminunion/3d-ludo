@@ -1,6 +1,6 @@
 class_name SkySpiralBoardBuilder
 extends RefCounted
-const SkySpiralTrackScript = preload("res://modes/sky_spiral/SkySpiralTrackScript.gd")
+const SkySpiralTrackScript = preload("res://modes/sky_spiral/SkySpiralTrack.gd")
 # SkySpiralBoardBuilder.gd — Builder 3D modular untuk papan bertingkat Sky Spiral.
 # Membaca geometri & data dari SkySpiralTrack + JSON map (terpisah dari LudoBoardBuilder.gd).
 # Semua material memakai PBR normal estetik tanpa emission glow berlebihan.
