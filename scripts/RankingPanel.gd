@@ -390,12 +390,12 @@ func _update_me_label() -> void:
 		var t_xp: int = int(rc.local_xp) if "local_xp" in rc else 0
 		var t_rp: int = int(rc.rank_points) if "rank_points" in rc else 0
 		var vals: Dictionary = {
-			"matches": PlayerWallet.fmt(t_m),
-			"wins": PlayerWallet.fmt(t_w),
-			"losses": PlayerWallet.fmt(t_l),
+			"matches": str(t_m),
+			"wins": str(t_w),
+			"losses": str(t_l),
 			"wr": "%d%%" % wr_pct,
-			"xp": PlayerWallet.fmt(t_xp),
-			"rp": PlayerWallet.fmt(t_rp),
+			"xp": str(t_xp),
+			"rp": str(t_rp),
 		}
 		for k in vals.keys():
 			var lb: Label = _stat_vals.get(k, null) as Label
