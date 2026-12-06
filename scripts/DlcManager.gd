@@ -272,6 +272,7 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 	_sync_done += 1
 	_sync_total = maxi(_sync_total, _sync_done + _dl_queue.size() + (0 if _dl_active.is_empty() else 1))
 	manifest_loaded.emit(packages)
+	dlc_updated.emit()
 	_pump_downloads()
 
 

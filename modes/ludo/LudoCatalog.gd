@@ -1700,11 +1700,23 @@ static func _fallback_def(bid: String) -> Dictionary:
 static func list_dice_ids() -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
-	for did in BUILTIN_DICE_ORDER:
-		var s: String = String(did)
-		seen[s] = true
-		out.append(s)
 
+	# 1. Prioritaskan Dadu DLC terbaru dari server (termasuk buatan Dadu Editor Studio) agar langsung tampil di halaman 1
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null and dlc.has_method("get_packages"):
+		var pkgs: Array = dlc.call("get_packages") as Array
+		for p_var in pkgs:
+			if p_var is Dictionary:
+				var pkg: Dictionary = p_var as Dictionary
+				if int(pkg.get("active", 1)) != 1:
+					continue
+				if String(pkg.get("kind", "")).strip_edges().to_lower() == "dice":
+					var pid: String = String(pkg.get("id", "")).strip_edges().to_lower()
+					if pid != "" and not BUILTIN_DICE.has(pid) and not seen.has(pid):
+						seen[pid] = true
+						out.append(pid)
+
+	# 2. Dadu DLC yang sudah terunduh lokal di user://dlc/dice/ (offline fallback)
 	var da := DirAccess.open(DLC_DICE_DIR)
 	if da != null:
 		var extra: Array = []
@@ -1712,24 +1724,20 @@ static func list_dice_ids() -> Array:
 			var f: String = String(fn)
 			var base: String = f.get_basename().strip_edges().to_lower()
 			var ext: String = f.get_extension().to_lower()
-			if base != "" and ext in ["img", "png", "jpg", "jpeg", "webp", "json"] and not seen.has(base):
+			if base != "" and ext in ["img", "png", "jpg", "jpeg", "webp", "json"] and not BUILTIN_DICE.has(base) and not seen.has(base):
 				seen[base] = true
 				extra.append(base)
 		extra.sort()
 		for eid in extra:
 			out.append(eid)
 
-	var dlc: Node = _get_singleton("DlcManager")
-	if dlc != null and dlc.has_method("get_packages"):
-		var pkgs: Array = dlc.call("get_packages") as Array
-		for p_var in pkgs:
-			if p_var is Dictionary:
-				var pkg: Dictionary = p_var as Dictionary
-				if String(pkg.get("kind", "")).strip_edges().to_lower() == "dice":
-					var pid: String = String(pkg.get("id", "")).strip_edges().to_lower()
-					if pid != "" and not seen.has(pid):
-						seen[pid] = true
-						out.append(pid)
+	# 3. Dadu Core bawaan
+	for did in BUILTIN_DICE_ORDER:
+		var s: String = String(did)
+		if not seen.has(s):
+			seen[s] = true
+			out.append(s)
+
 	return out
 
 static func is_dlc_dice(dice_id: String) -> bool:
@@ -1772,6 +1780,11 @@ static func get_dice_thumb_texture(dice_id: String) -> Texture2D:
 			var dtp: String = String(dlc.call("get_thumb_path", did))
 			if dtp != "" and FileAccess.file_exists(dtp):
 				return load_image_texture_from_file(dtp)
+	for ext in ["img", "png", "jpg", "jpeg", "webp"]:
+		var fp: String = "%s/%s.%s" % [DLC_DICE_DIR, did, ext]
+		var ftex: Texture2D = load_image_texture_from_file(fp)
+		if ftex != null:
+			return ftex
 	return null
 
 static func get_dice_lock_info(dice_id: String) -> Dictionary:
