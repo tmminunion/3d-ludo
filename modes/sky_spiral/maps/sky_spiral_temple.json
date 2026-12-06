@@ -1,0 +1,37 @@
+{
+  "id": "sky_spiral_temple",
+  "title": "Sky Spiral Temple",
+  "subtitle": "Papan 3 lantai menanjak menuju Puncak Mahkota dengan Trampolin & Perosotan Pelangi",
+  "version": 1,
+  "tiers": [
+    { "tier": 1, "y": 0.0, "half_span": 4.2, "tile_count": 24, "tile_size": 1.12 },
+    { "tier": 2, "y": 1.85, "half_span": 2.8, "tile_count": 16, "tile_size": 1.10 },
+    { "tier": 3, "y": 3.65, "half_span": 1.45, "tile_count": 8, "tile_size": 1.08 }
+  ],
+  "summit": {
+    "y": 5.15,
+    "radius": 1.15
+  },
+  "palette": {
+    "sky_top": "#2d89ef",
+    "sky_horizon": "#b8e4ff",
+    "ground_bottom": "#d9f0ff",
+    "grass": "#5ec250",
+    "stone": "#f4efe4",
+    "stone_alt": "#e6dcc8",
+    "gold": "#f0b83a",
+    "marble": "#faf7f0",
+    "trampoline": "#22d47b",
+    "slide_colors": ["#e84a7f", "#f6b23c", "#42c873", "#38a3f1", "#9b64e8"]
+  },
+  "safe_tiles": [0, 6, 12, 18, 24, 32, 40],
+  "trampolines": [
+    { "from_tile": 4, "to_tile": 26, "label": "Lift Barat" },
+    { "from_tile": 16, "to_tile": 34, "label": "Lift Timur" },
+    { "from_tile": 30, "to_tile": 43, "label": "Lift Puncak" }
+  ],
+  "slides": [
+    { "from_tile": 37, "to_tile": 10, "label": "Perosotan Selatan" },
+    { "from_tile": 45, "to_tile": 14, "label": "Perosotan Pelangi" }
+  ]
+}
