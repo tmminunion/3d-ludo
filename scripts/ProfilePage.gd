@@ -36,6 +36,14 @@ var _sel_frame: String = "cyan"
 var _active_tab: int = 0
 
 var _header_pill: HeaderStatusPill = null
+var _hdr_vp_lbl: Label = null
+var _hdr_pts_lbl: Label = null
+var _hero: HeroShowcase = null
+var _xp_tile: StatHudTile = null
+var _stat_main: StatHudTile = null
+var _stat_lose: StatHudTile = null
+var _uid_lbl: Label = null
+var _uid_copy: String = ""
 var _avatar_preview: AvatarPreviewRing = null
 var _avatar_title_lbl: Label = null
 var _title_btn: Button = null
@@ -663,6 +671,80 @@ class AvatarPreviewRing extends Control:
 		# Aksen titik emas atas & bawah
 		draw_circle(Vector2(c.x, c.y - r + 1.0), 3.0, GOLD)
 		draw_circle(Vector2(c.x, c.y + r - 1.0), 3.0, GOLD)
+
+
+class HeroShowcase extends Control:
+	var frame_col: Color = GOLD
+	var _clip: PanelContainer = null
+	var _tex: TextureRect = null
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(250, 230)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ar := AspectRatioContainer.new()
+		ar.anchor_left = 0.10
+		ar.anchor_right = 0.90
+		ar.anchor_top = 0.0
+		ar.anchor_bottom = 0.84
+		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(ar)
+		_clip = PanelContainer.new()
+		_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ar.add_child(_clip)
+		_tex = TextureRect.new()
+		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_clip.add_child(_tex)
+		_apply_frame()
+
+	func _apply_frame() -> void:
+		if _clip == null:
+			return
+		_clip.add_theme_stylebox_override("panel", ToonStyle.sbox(Color(0.05, 0.12, 0.34, 1.0), 38, frame_col, 5, 6, 8))
+
+	func set_avatar(tex: Texture2D, col: Color) -> void:
+		frame_col = col
+		if _tex != null:
+			_tex.texture = tex
+		_apply_frame()
+		queue_redraw()
+
+	func _ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in range(48):
+			var a: float = TAU * float(i) / 48.0
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_colored_polygon(pts, col)
+
+	func _sparkle(c: Vector2, r: float, col: Color) -> void:
+		var pts := PackedVector2Array([
+			c + Vector2(0, -r), c + Vector2(r * 0.28, -r * 0.28), c + Vector2(r, 0), c + Vector2(r * 0.28, r * 0.28),
+			c + Vector2(0, r), c + Vector2(-r * 0.28, r * 0.28), c + Vector2(-r, 0), c + Vector2(-r * 0.28, -r * 0.28)])
+		draw_colored_polygon(pts, col)
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var base_y: float = size.y * 0.90
+		var rx: float = size.x * 0.46
+		# Cahaya lantai & podium bertingkat (biru + rim emas)
+		_ellipse(Vector2(cx, base_y + 4.0), rx * 1.08, 22.0, Color(0.30, 0.62, 1.0, 0.25))
+		_ellipse(Vector2(cx, base_y + 8.0), rx, 18.0, Color(0.03, 0.09, 0.30, 0.55))
+		_ellipse(Vector2(cx, base_y), rx * 0.96, 17.0, Color(0.10, 0.28, 0.74, 1.0))
+		_ellipse(Vector2(cx, base_y - 4.0), rx * 0.88, 14.0, Color(0.20, 0.46, 0.96, 1.0))
+		var ring := PackedVector2Array()
+		for i in range(49):
+			var a: float = TAU * float(i) / 48.0
+			ring.append(Vector2(cx, base_y - 4.0) + Vector2(cos(a) * rx * 0.88, sin(a) * 14.0))
+		draw_polyline(ring, Color(1.0, 0.82, 0.22, 0.95), 3.0, true)
+		# Bintang kilau
+		_sparkle(Vector2(size.x * 0.04, size.y * 0.30), 11.0, Color(1.0, 0.86, 0.30, 0.95))
+		_sparkle(Vector2(size.x * 0.96, size.y * 0.18), 14.0, Color(1.0, 0.86, 0.30, 0.95))
+		_sparkle(Vector2(size.x * 0.95, size.y * 0.62), 8.0, Color(1.0, 1.0, 1.0, 0.85))
+		_sparkle(Vector2(size.x * 0.05, size.y * 0.70), 8.0, Color(1.0, 1.0, 1.0, 0.85))
 
 
 # =========================================================================
@@ -1323,10 +1405,20 @@ func _build_ui() -> void:
 	back.pressed.connect(func(): back_requested.emit())
 	head.add_child(back)
 
-	head.add_child(CyberHeaderBanner.new())
+	var logo_wrap := CenterContainer.new()
+	logo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_wrap.add_child(ToonKit.logo(32))
+	head.add_child(logo_wrap)
 
-	_header_pill = HeaderStatusPill.new()
-	head.add_child(_header_pill)
+	var vp_pill: Array = ToonKit.wallet_pill("coin", 17)
+	_hdr_vp_lbl = vp_pill[1] as Label
+	_hdr_vp_lbl.text = "0 VP"
+	head.add_child(vp_pill[0] as Control)
+	var pts_pill: Array = ToonKit.wallet_pill("gem", 17)
+	_hdr_pts_lbl = pts_pill[1] as Label
+	_hdr_pts_lbl.text = "0 PTS"
+	head.add_child(pts_pill[0] as Control)
 
 	var gear := GearBtn.new()
 	gear.pressed.connect(func(): settings_requested.emit())
@@ -1349,6 +1441,11 @@ func _build_ui() -> void:
 	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_theme_constant_override("separation", 9)
 	left.add_child(lv)
+
+	var plate_wrap := CenterContainer.new()
+	plate_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate_wrap.add_child(ToonKit.title_plate("PROFIL & AVATAR PEMAIN", 22))
+	lv.add_child(plate_wrap)
 
 	# Kartu Identitas Atas (Preview Avatar Cincin Neon + Nama + Rarity/Status)
 	var top_card := HBoxContainer.new()
@@ -1386,6 +1483,20 @@ func _build_ui() -> void:
 	_avatar_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sub_row.add_child(_avatar_title_lbl)
 
+	var uid_row := HBoxContainer.new()
+	uid_row.add_theme_constant_override("separation", 7)
+	info_col.add_child(uid_row)
+	_uid_lbl = UiTheme.label("UID: -", 12, Color(0.86, 0.94, 1.0), 3)
+	uid_row.add_child(_uid_lbl)
+	var uid_btn := ToonKit.btn("SALIN", "blue", 11, Vector2(64, 24))
+	uid_btn.pressed.connect(func():
+		if _uid_copy != "":
+			DisplayServer.clipboard_set(_uid_copy)
+			if _save_status != null:
+				_save_status.text = "✓ UID disalin"
+	)
+	uid_row.add_child(uid_btn)
+
 	var badge_row := HBoxContainer.new()
 	badge_row.add_theme_constant_override("separation", 7)
 	info_col.add_child(badge_row)
@@ -1397,6 +1508,49 @@ func _build_ui() -> void:
 	badge_row.add_child(_online_pill)
 	_pawn_badge_pill = StatusBadgePill.new("crown", "BUDDY KLASIK", GOLD)
 	badge_row.add_child(_pawn_badge_pill)
+
+	# Panggung karakter (podium) + tombol cepat + statistik samping
+	var hero_row := HBoxContainer.new()
+	hero_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hero_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_row.add_theme_constant_override("separation", 12)
+	lv.add_child(hero_row)
+
+	_hero = HeroShowcase.new()
+	hero_row.add_child(_hero)
+
+	var side_col := VBoxContainer.new()
+	side_col.custom_minimum_size = Vector2(230, 0)
+	side_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	side_col.add_theme_constant_override("separation", 8)
+	hero_row.add_child(side_col)
+
+	var rename_btn := Button.new()
+	rename_btn.text = "✎  GANTI NAMA"
+	rename_btn.focus_mode = Control.FOCUS_NONE
+	rename_btn.custom_minimum_size = Vector2(0, 44)
+	ToonStyle.style_button(rename_btn, Color(0.62, 0.30, 0.94), 15, 18, Color(1, 1, 1))
+	rename_btn.pressed.connect(func():
+		if _name_input != null:
+			_name_input.grab_focus()
+			_name_input.select_all()
+	)
+	side_col.add_child(rename_btn)
+	var photo_btn := Button.new()
+	photo_btn.text = "◉  GANTI FOTO"
+	photo_btn.focus_mode = Control.FOCUS_NONE
+	photo_btn.custom_minimum_size = Vector2(0, 44)
+	ToonStyle.style_button(photo_btn, ToonStyle.kind_color("green"), 15, 18, Color(1, 1, 1))
+	photo_btn.pressed.connect(func(): _set_right_section("avatar"))
+	side_col.add_child(photo_btn)
+
+	_trophy_tile = StatHudTile.new("star", "TOTAL MATCH", "0", COPPER)
+	side_col.add_child(_trophy_tile)
+	_wave_tile = StatHudTile.new("crown", "WIN RATE", "0%", EMERALD)
+	side_col.add_child(_wave_tile)
+	_xp_tile = StatHudTile.new("gem", "TOTAL XP", "0", GOLD)
+	side_col.add_child(_xp_tile)
 
 	# Bagian Ubah Nama Pemain
 	lv.add_child(_make_section_divider("UBAH NAMA PEMAIN (MAKS %d KARAKTER)" % PlayerProfile.MAX_NAME))
@@ -1431,19 +1585,20 @@ func _build_ui() -> void:
 	_save_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	lv.add_child(_save_status)
 
-	# Statistik & Dompet Ringkas (4 Kartu HUD Sejajar)
+	# STATISTIK PEMAIN (4 kartu: Total Main, Menang, Kalah, Total Rank)
+	lv.add_child(_make_section_divider("STATISTIK PEMAIN"))
 	var stat_row := HBoxContainer.new()
 	stat_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stat_row.add_theme_constant_override("separation", 7)
 	lv.add_child(stat_row)
-	_coins_tile = StatHudTile.new("trophy", "TOTAL MENANG", "0", GOLD)
+	_stat_main = StatHudTile.new("dice", "TOTAL MAIN", "0", NEON)
+	stat_row.add_child(_stat_main)
+	_coins_tile = StatHudTile.new("trophy", "MENANG", "0", GOLD)
 	stat_row.add_child(_coins_tile)
-	_gems_tile = StatHudTile.new("gem", "SEASON PTS", "0", NEON)
+	_stat_lose = StatHudTile.new("shield", "KALAH", "0", Color(1.0, 0.50, 0.50))
+	stat_row.add_child(_stat_lose)
+	_gems_tile = StatHudTile.new("gem", "TOTAL RANK", "0", MAGENTA.lightened(0.15))
 	stat_row.add_child(_gems_tile)
-	_wave_tile = StatHudTile.new("crown", "WIN RATE", "0%", EMERALD)
-	stat_row.add_child(_wave_tile)
-	_trophy_tile = StatHudTile.new("star", "TOTAL MATCH", "0", COPPER)
-	stat_row.add_child(_trophy_tile)
 
 	_title_btn = Button.new()
 	_title_btn.focus_mode = Control.FOCUS_NONE
@@ -1503,10 +1658,6 @@ func _build_ui() -> void:
 	_google_btn = GoogleSignInBtn.new()
 	_google_btn.pressed.connect(_on_google_btn_pressed)
 	g_col.add_child(_google_btn)
-
-	var l_grow := Control.new()
-	l_grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_child(l_grow)
 
 	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 58), 19, true, "chevron_r")
 	done_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1976,6 +2127,8 @@ func _refresh_avatar_preview() -> void:
 	var fcol: Color = AvatarCatalog.frame_color(_sel_frame)
 	if _avatar_preview != null:
 		_avatar_preview.set_avatar(AvatarCatalog.load_avatar(_sel_avatar), fcol)
+	if _hero != null:
+		_hero.set_avatar(AvatarCatalog.load_avatar(_sel_avatar), fcol)
 	var av_info: Dictionary = AvatarCatalog.get_info(_sel_avatar)
 	if _avatar_title_lbl != null:
 		_avatar_title_lbl.tooltip_text = String(av_info["name"])
@@ -2369,6 +2522,10 @@ func refresh(color_idx: int) -> void:
 	var season_id: String = String(rc_p.get("active_season")) if rc_p != null and "active_season" in rc_p else "S1"
 	if _header_pill != null:
 		_header_pill.set_data(season_id, vp_str)
+	if _hdr_vp_lbl != null:
+		_hdr_vp_lbl.text = vp_str
+	if _hdr_pts_lbl != null:
+		_hdr_pts_lbl.text = "%s PTS" % PlayerWallet.fmt(rp_val)
 	var t_matches: int = int(rc_p.get("local_matches")) if rc_p != null and "local_matches" in rc_p else 0
 	var t_wins: int = int(rc_p.get("local_wins")) if rc_p != null and "local_wins" in rc_p else 0
 	var active_ttl: String = PlayerProfile.active_title_name(t_matches, t_wins, rp_val, vp_val)
@@ -2385,6 +2542,16 @@ func refresh(color_idx: int) -> void:
 		_wave_tile.set_value("%d%%" % (int(round(100.0 * float(t_wins) / float(t_matches))) if t_matches > 0 else 0))
 	if _trophy_tile != null:
 		_trophy_tile.set_value(PlayerWallet.fmt(t_matches))
+	if _stat_main != null:
+		_stat_main.set_value(PlayerWallet.fmt(t_matches))
+	if _stat_lose != null:
+		_stat_lose.set_value(PlayerWallet.fmt(maxi(0, t_matches - t_wins)))
+	if _xp_tile != null:
+		_xp_tile.set_value(PlayerWallet.fmt(int(rc_p.get("local_xp")) if rc_p != null and "local_xp" in rc_p else 0))
+	if _uid_lbl != null:
+		var pid_s: String = String(rc_p.get("player_id")) if rc_p != null and "player_id" in rc_p else ""
+		_uid_copy = pid_s
+		_uid_lbl.text = "UID: %s" % (pid_s.right(12) if pid_s.length() > 12 else (pid_s if pid_s != "" else "-"))
 	_refresh_status_pills()
 	if _save_status != null:
 		_save_status.text = "Avatar & nama otomatis tersimpan lokal"
