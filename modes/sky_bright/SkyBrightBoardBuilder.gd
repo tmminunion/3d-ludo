@@ -2615,16 +2615,16 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			root.add_child(rs)
 
 	# Podium Puncak Mahkota di tengah Lantai 2 (7, 7)
-	var sum_pod := MeshInstance3D.new()
-	var spm := CylinderMesh.new()
-	spm.top_radius = TILE_STEP * 1.12
-	spm.bottom_radius = TILE_STEP * 1.32
-	spm.height = 0.62
-	spm.radial_segments = 16
-	sum_pod.mesh = spm
-	sum_pod.position = Vector3(0.0, RING2_ELEV + 0.31, 0.0)
-	sum_pod.material_override = _mat(crown_col, 0.26, 0.72, 0.0)
-	root.add_child(sum_pod)
+	var sb_sum_pod := MeshInstance3D.new()
+	var sb_sum_mesh := CylinderMesh.new()
+	sb_sum_mesh.top_radius = TILE_STEP * 1.12
+	sb_sum_mesh.bottom_radius = TILE_STEP * 1.32
+	sb_sum_mesh.height = 0.62
+	sb_sum_mesh.radial_segments = 16
+	sb_sum_pod.mesh = sb_sum_mesh
+	sb_sum_pod.position = Vector3(0.0, RING2_ELEV + 0.31, 0.0)
+	sb_sum_pod.material_override = _mat(crown_col, 0.26, 0.72, 0.0)
+	root.add_child(sb_sum_pod)
 
 	# 5. 4 Markas Yard Tim Bertingkat (+yard_elev) + Tangga Kecil + Bendera Kustom Tiap Markas
 	var yard_flags: Array = []
