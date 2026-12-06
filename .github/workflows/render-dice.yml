@@ -1,0 +1,155 @@
+name: Render & Publish 3D Ludo Dice (Blender 4.2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dice_id:
+        description: "ID unik dadu (huruf kecil, angka, underscore, contoh: batik_emas)"
+        required: true
+        default: "batik_emas"
+        type: string
+      dice_title:
+        description: "Nama tampilan dadu di game"
+        required: true
+        default: "Batik Emas"
+        type: string
+      base_color:
+        description: "Warna dasar badan dadu (hex, contoh: #D4AF37)"
+        required: false
+        default: "#D4AF37"
+        type: string
+      pip_color:
+        description: "Warna titik/pip dadu (hex, contoh: #1A1410)"
+        required: false
+        default: "#1A1410"
+        type: string
+      metallic:
+        description: "Metallic (0.0 - 1.0)"
+        required: false
+        default: "0.75"
+        type: string
+      roughness:
+        description: "Roughness (0.0 - 1.0)"
+        required: false
+        default: "0.22"
+        type: string
+      emission_energy:
+        description: "Glow badan dadu (0.0 - 5.0)"
+        required: false
+        default: "0.0"
+        type: string
+      pip_emission:
+        description: "Glow titik/pip (0.0 - 5.0)"
+        required: false
+        default: "0.35"
+        type: string
+      show_pips:
+        description: "Tampilkan titik/pip 3D"
+        required: false
+        default: true
+        type: boolean
+      image_path:
+        description: "Path gambar tekstur opsional di repo (contoh: assets/dice_textures/batik.png)"
+        required: false
+        default: ""
+        type: string
+      render_engine:
+        description: "Engine render thumbnail HD"
+        required: false
+        default: "CYCLES"
+        type: choice
+        options:
+          - CYCLES
+          - BLENDER_EEVEE_NEXT
+      publish_to_dlc:
+        description: "Langsung publish ke server DLC 3D Ludo setelah render"
+        required: false
+        default: false
+        type: boolean
+
+  push:
+    paths:
+      - "assets/dice_presets/*.json"
+      - "assets/dice_textures/**"
+
+env:
+  BLENDER_VERSION: "4.2.3"
+
+jobs:
+  render-dice:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Blender ${{ env.BLENDER_VERSION }}
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: /tmp/blender-${{ env.BLENDER_VERSION }}
+          key: blender-linux-${{ env.BLENDER_VERSION }}
+
+      - name: Install Blender ${{ env.BLENDER_VERSION }} (Headless)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libgl1 libglu1-mesa libsm6
+          curl -fsSL "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p "/tmp/blender-${BLENDER_VERSION}"
+          tar -xf /tmp/blender.tar.xz -C "/tmp/blender-${BLENDER_VERSION}" --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Render Dadu 3D & Export JSON (workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p dist/dice
+          /tmp/blender-${BLENDER_VERSION}/blender --background --factory-startup \
+            --python tools/render_dice_headless.py -- \
+            --id "${{ inputs.dice_id }}" \
+            --title "${{ inputs.dice_title }}" \
+            --base-color "${{ inputs.base_color }}" \
+            --pip-color "${{ inputs.pip_color }}" \
+            --metallic "${{ inputs.metallic }}" \
+            --roughness "${{ inputs.roughness }}" \
+            --emission-energy "${{ inputs.emission_energy }}" \
+            --pip-emission "${{ inputs.pip_emission }}" \
+            --show-pips "${{ inputs.show_pips }}" \
+            --image "${{ inputs.image_path }}" \
+            --engine "${{ inputs.render_engine }}" \
+            --out-dir "dist/dice" \
+            --save-blend "dist/dice/${{ inputs.dice_id }}_master.blend"
+
+      - name: Batch Render Preset Dadu (push)
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p dist/dice
+          for preset in assets/dice_presets/*.json; do
+            [ -f "$preset" ] || continue
+            echo "Rendering preset: $preset"
+            /tmp/blender-${BLENDER_VERSION}/blender --background --factory-startup \
+              --python tools/render_dice_headless.py -- \
+              --preset "$preset" \
+              --engine "CYCLES" \
+              --out-dir "dist/dice"
+          done
+
+      - name: Upload Hasil Render & JSON sebagai Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ludo3d-dice-render-${{ github.run_number }}
+          path: dist/dice/
+          retention-days: 30
+
+      - name: Publish ke Server DLC 3D Ludo (opsional)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_to_dlc == true
+        env:
+          LUDO3D_STUDIO_URL: ${{ secrets.LUDO3D_STUDIO_URL }}
+          LUDO3D_ADMIN_KEY: ${{ secrets.LUDO3D_ADMIN_KEY }}
+        run: |
+          python3 tools/publish_dice_dlc.py \
+            --kind dice \
+            --id "${{ inputs.dice_id }}" \
+            --title "${{ inputs.dice_title }}" \
+            --json "dist/dice/${{ inputs.dice_id }}.json" \
+            --thumb "dist/dice/${{ inputs.dice_id }}_thumb.png" \
+            --image "${{ inputs.image_path }}"
