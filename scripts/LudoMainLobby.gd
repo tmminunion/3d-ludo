@@ -849,9 +849,11 @@ func _exit_tree() -> void:
 		for sig_cb in [
 			["profile_bootstrapped", "_on_rc_profile_updated"],
 			["profile_synced", "_on_rc_profile_updated"],
+			["leaderboard_loaded", "_on_rc_data_synced"],
+			["sync_completed", "_on_rc_data_synced"],
 			["missions_loaded", "_on_rc_missions_synced"],
-			["mission_claimed", "_on_rc_data_synced"],
-			["item_purchased", "_on_rc_data_synced"],
+			["mission_claimed", "_on_rc_mission_claimed"],
+			["item_purchased", "_on_rc_item_purchased"],
 		]:
 			var sn: String = String(sig_cb[0])
 			var cb := Callable(self, String(sig_cb[1]))
@@ -867,9 +869,11 @@ func _connect_signals() -> void:
 		for sig_cb in [
 			["profile_bootstrapped", "_on_rc_profile_updated"],
 			["profile_synced", "_on_rc_profile_updated"],
+			["leaderboard_loaded", "_on_rc_data_synced"],
+			["sync_completed", "_on_rc_data_synced"],
 			["missions_loaded", "_on_rc_missions_synced"],
-			["mission_claimed", "_on_rc_data_synced"],
-			["item_purchased", "_on_rc_data_synced"],
+			["mission_claimed", "_on_rc_mission_claimed"],
+			["item_purchased", "_on_rc_item_purchased"],
 		]:
 			var sn: String = String(sig_cb[0])
 			var cb := Callable(self, String(sig_cb[1]))
@@ -895,13 +899,19 @@ func _on_rc_data_synced(_ok: bool, _data: Dictionary) -> void:
 	_rebuild_cards()
 	_refresh_carousel()
 
+func _on_rc_mission_claimed(_ok: bool, _mid: String, _rxp: int, _rrp: int) -> void:
+	_on_rc_data_synced(_ok, {})
+
+func _on_rc_item_purchased(_ok: bool, _item_id: String, _msg: String) -> void:
+	_on_rc_data_synced(_ok, {})
+
 func _on_rc_missions_synced(_ok: bool, _missions: Array, _day_key: String) -> void:
 	_refresh_lobby_badges()
 
 func _refresh_lobby_badges() -> void:
 	if _lobby_mission_btn != null and _lobby_mission_btn.has_method("set_badge"):
 		var rc: Node = get_node_or_null("/root/RankingClient")
-		var n: int = int(rc.call("claimable_mission_count")) if (rc != null and rc.has_method("claimable_mission_count")) else 0
+		var n: int = int(rc.call("claimable_missions_count")) if (rc != null and rc.has_method("claimable_missions_count")) else 0
 		_lobby_mission_btn.call("set_badge", n)
 
 func set_selected_board(bid: String) -> void:

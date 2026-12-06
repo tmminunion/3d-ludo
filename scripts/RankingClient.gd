@@ -240,7 +240,7 @@ func _ensure_ai_accounts() -> void:
 		var pd: Dictionary = preset as Dictionary
 		var pid: String = String(pd["player_id"])
 		var cur: Dictionary = by_id.get(pid, {}) as Dictionary
-		var rp_val: int = maxi(0, int(cur.get("rank_points", rescale_old_rp(int(pd["initial_rp"])))))
+		var rp_val: int = maxi(0, int(cur.get("rank_points", int(pd["initial_rp"]))))
 		normalized.append({
 			"player_id": pid,
 			"nickname": String(cur.get("nickname", String(pd["nickname"]))),
@@ -292,7 +292,7 @@ func _on_matchmaking_done(result: int, code: int, _headers: PackedStringArray, b
 			continue
 		var d: Dictionary = (item as Dictionary).duplicate(true)
 		var aid: String = String(d.get("player_id", "")).strip_edges()
-		if not is_ai_id(aid):
+		if aid == "" or aid == player_id:
 			continue
 		d["is_ai"] = true
 		clean_opps.append(d)
@@ -382,22 +382,29 @@ func _simulate_local_background_ai_matches(exclude_ids: Dictionary, match_count:
 			acc["total_xp"] = maxi(0, int(acc.get("total_xp", 0)) + int(delta["xp_delta"]))
 			ai_accounts[idx] = acc
 
-func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, kills_ai: int, bases_ai: int, diff_mult: float, is_short: bool) -> Dictionary:
+func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, kills_ai: int, bases_ai: int, diff_mult: float, is_short: bool, deaths_ai: int = 0, n_seats: int = 4) -> Dictionary:
 	if is_short:
 		return {"rp_delta": 0, "xp_delta": 0}
 	var pos: int = clampi(placement_ai, 1, 4)
 	var is_win: bool = won_ai or pos == 1
 	var k: int = clampi(kills_ai, 0, 50)
 	var b: int = clampi(bases_ai, 0, 4)
+	if mode_s == "ludo":
+		var n_s: int = clampi(n_seats, 2, 4)
+		var place_tbl: Dictionary = {2: [20, -10], 3: [25, 5, -15], 4: [25, 10, -5, -15]}
+		var sc: int = int((place_tbl[n_s] as Array)[clampi(pos, 1, n_s) - 1]) + k * 10 - clampi(deaths_ai, 0, 96) * 5
+		var rp_ludo: int = clampi(int(signf(float(sc)) * roundf(absf(float(sc)) / 10.0)), -10, 30)
+		var xp_ludo: int = int(round(float((65 + k * 12 + b * 25) if is_win else (20 + k * 8 + b * 15)) * diff_mult))
+		return {"rp_delta": rp_ludo, "xp_delta": xp_ludo}
 	if is_win:
 		var mode_base_rp: int = int(VP_MODE_BASE.get(mode_s, 20)) + 5
 		var rp_d: int = int(round(float(mode_base_rp + k * 3 + b * 10) * diff_mult))
 		var xp_d: int = int(round(float(65 + k * 12 + b * 25) * diff_mult))
-		return {"rp_delta": 0 * rp_d, "xp_delta": xp_d}
+		return {"rp_delta": rp_d, "xp_delta": xp_d}
 	var place_base: int = 6 if pos == 2 else (-4 if pos == 3 else -10)
 	var rp_l: int = maxi(-15, int(round(float(place_base + k * 2 + b * 5) * diff_mult)))
 	var xp_l: int = int(round(float(20 + k * 8 + b * 15) * diff_mult))
-	return {"rp_delta": 0 * rp_l, "xp_delta": xp_l}
+	return {"rp_delta": rp_l, "xp_delta": xp_l}
 
 # Gabungkan leaderboard server + 10 akun AI + akun pemain lokal (offline-first & live setelah setiap match)
 func get_merged_leaderboard() -> Array:
@@ -564,15 +571,26 @@ func _get_day_key_wib() -> String:
 	var dt: Dictionary = Time.get_datetime_dict_from_unix_time(wib_unix)
 	return "%04d-%02d-%02d" % [int(dt.get("year", 2026)), int(dt.get("month", 12)), int(dt.get("day", 1))]
 
+static func _sanitize_ludo_missions(raw_list: Array) -> Array:
+	var out: Array = []
+	for item in raw_list:
+		if item is Dictionary:
+			var md: Dictionary = (item as Dictionary).duplicate(true)
+			md["reward_rp"] = 0
+			out.append(md)
+	return out
+
 func _ensure_local_daily_missions() -> void:
 	var dk: String = _get_day_key_wib()
 	if day_key_wib != dk or daily_missions.is_empty():
 		day_key_wib = dk
 		daily_missions = [
-			{"mission_id": "win_any", "title": "Menangkan 1 Pertandingan", "target": 1, "progress": 0, "reward_xp": 60, "reward_rp": 20, "claimed": 0},
-			{"mission_id": "destroy_obj", "title": "Hancurkan 2 Markas atau 1 Boss Tengah", "target": 2, "progress": 0, "reward_xp": 75, "reward_rp": 25, "claimed": 0},
-			{"mission_id": "elim_rivals", "title": "Kalahkan 4 Unit Lawan", "target": 4, "progress": 0, "reward_xp": 55, "reward_rp": 18, "claimed": 0},
+			{"mission_id": "win_any", "title": "Menangkan 1 Pertandingan Ludo", "target": 1, "progress": 0, "reward_xp": 60, "reward_rp": 0, "claimed": 0},
+			{"mission_id": "destroy_obj", "title": "Masukkan 2 Pion ke Rumah Finish", "target": 2, "progress": 0, "reward_xp": 75, "reward_rp": 0, "claimed": 0},
+			{"mission_id": "elim_rivals", "title": "Makan 4 Pion Lawan", "target": 4, "progress": 0, "reward_xp": 55, "reward_rp": 0, "claimed": 0},
 		]
+	else:
+		daily_missions = _sanitize_ludo_missions(daily_missions)
 
 func record_match_result(report: Dictionary) -> Dictionary:
 	_ensure_player_id()
@@ -764,24 +782,26 @@ func record_match_result(report: Dictionary) -> Dictionary:
 				continue
 			var aid_d: Dictionary = ai_v as Dictionary
 			var ai_id: String = String(aid_d.get("player_id", "")).strip_edges()
-			if not is_ai_id(ai_id):
+			if ai_id == "" or ai_id == player_id:
 				continue
 			participated_ai_ids[ai_id] = true
 			var ai_team: int = clampi(int(aid_d.get("team", 1)), 1, 3)
 			var ai_color: int = clampi(int(aid_d.get("color_idx", ai_team)), 0, 3)
 			var ai_kills: int = clampi(int(aid_d.get("kills", 0)), 0, 50)
+			var ai_deaths: int = clampi(int(aid_d.get("deaths", 0)), 0, 96)
 			var ai_bases: int = clampi(int(aid_d.get("bases_destroyed", 0)), 0, 4)
 			var ai_place: int = clampi(int(aid_d.get("placement", 4)), 1, 4)
 			var ai_won: bool = bool(aid_d.get("won", ai_place == 1)) or ai_place == 1
-			var ai_delta: Dictionary = _compute_ai_match_delta(mode_s, ai_won, ai_place, ai_kills, ai_bases, diff_mult, is_short_match)
+			var n_seats_ai: int = clampi(int(report.get("seat_count", (report.get("ai_participants", []) as Array).size() + 1)), 2, 4)
+			var ai_delta: Dictionary = _compute_ai_match_delta(mode_s, ai_won, ai_place, ai_kills, ai_bases, diff_mult, is_short_match, ai_deaths, n_seats_ai)
 			var ai_rp_d: int = int(ai_delta["rp_delta"])
 			var ai_xp_d: int = int(ai_delta["xp_delta"])
 
 			var ai_nick: String = String(aid_d.get("nickname", ai_id))
-			var ai_rp_before: int = 100
-			var ai_rp_after: int = 100
-			var ai_tier_before: String = "Rookie C"
-			var ai_tier_after: String = "Rookie C"
+			var ai_rp_before: int = START_RP
+			var ai_rp_after: int = START_RP
+			var ai_tier_before: String = DEFAULT_TIER
+			var ai_tier_after: String = DEFAULT_TIER
 			for idx in range(ai_accounts.size()):
 				var acc: Dictionary = ai_accounts[idx] as Dictionary
 				if String(acc.get("player_id", "")) == ai_id:
@@ -806,6 +826,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 				"won": ai_won,
 				"placement": ai_place,
 				"kills": ai_kills,
+				"deaths": ai_deaths,
 				"bases_destroyed": ai_bases,
 			})
 			match_standings.append({
@@ -817,6 +838,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 				"color_idx": ai_color,
 				"placement": ai_place,
 				"kills": ai_kills,
+				"deaths": ai_deaths,
 				"bases_destroyed": ai_bases,
 				"rp_before": ai_rp_before,
 				"rp_after": ai_rp_after,
@@ -968,7 +990,7 @@ func _on_sync_done(result: int, code: int, _headers: PackedStringArray, body: Pa
 							ai_accounts[idx] = acc
 							break
 		if d.has("missions") and d["missions"] is Array:
-			daily_missions = d["missions"]
+			daily_missions = _sanitize_ludo_missions(d["missions"] as Array)
 		_save_local()
 		sync_completed.emit(true, d)
 		request_matchmaking_ai(3)
@@ -1113,7 +1135,7 @@ func _on_missions_done(result: int, code: int, _headers: PackedStringArray, body
 		_sync_missions_ok = true
 		last_server_sync_unix = int(Time.get_unix_time_from_system())
 		if d.has("missions") and d["missions"] is Array:
-			daily_missions = d["missions"]
+			daily_missions = _sanitize_ludo_missions(d["missions"] as Array)
 		if d.has("day_key"):
 			day_key_wib = String(d["day_key"])
 		if d.has("season") and d["season"] is Dictionary:
@@ -1145,7 +1167,7 @@ func _claim_mission_offline(mission_id: String) -> bool:
 		if int(m.get("progress", 0)) < int(m.get("target", 1)):
 			return false
 		var rxp: int = maxi(0, int(m.get("reward_xp", 50)))
-		var rrp: int = maxi(0, int(m.get("reward_rp", 15)))
+		var rrp: int = 0
 		m["claimed"] = 1
 		daily_missions[i] = m
 		local_xp += rxp
@@ -1218,7 +1240,7 @@ func _on_claim_done(result: int, code: int, _headers: PackedStringArray, body: P
 	if parsed is Dictionary:
 		var d: Dictionary = parsed as Dictionary
 		if d.has("missions") and d["missions"] is Array:
-			daily_missions = d["missions"]
+			daily_missions = _sanitize_ludo_missions(d["missions"] as Array)
 		if d.has("rank_points"):
 			rank_points = int(d["rank_points"])
 		tier = normalize_tier(String(d.get("tier", "")), rank_points)
@@ -1425,6 +1447,16 @@ func claimable_missions_count() -> int:
 
 func get_player_level() -> int:
 	return _compute_level(local_xp)
+
+func level_progress_ratio() -> float:
+	var lv: int = 1
+	var req: int = 100
+	var rem: int = maxi(0, local_xp)
+	while rem >= req and lv < 999:
+		rem -= req
+		lv += 1
+		req += 50
+	return clampf(float(rem) / float(maxi(1, req)), 0.0, 1.0)
 
 func add_vp(delta: int) -> void:
 	if delta <= 0:

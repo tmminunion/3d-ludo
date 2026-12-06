@@ -982,7 +982,7 @@ func _build_ui() -> void:
 	sp_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m_hdr.add_child(sp_hdr)
 
-	_status_lbl = UiTheme.label("Selesaikan misi untuk naikkan Level Pass & PTS!", 12, Color(0.68, 0.98, 0.86), 3)
+	_status_lbl = UiTheme.label("Selesaikan misi untuk naikkan Level Pass & XP!", 12, Color(0.68, 0.98, 0.86), 3)
 	m_hdr.add_child(_status_lbl)
 
 	_list_scroll = ScrollContainer.new()
@@ -1152,7 +1152,8 @@ func _on_mission_claimed(ok: bool, mission_id: String, rxp: int, rrp: int) -> vo
 		_last_missions = rc.daily_missions
 	var xp: int = int(rc.local_xp) if (rc != null and "local_xp" in rc) else 0
 	if _status_lbl != null:
-		_status_lbl.text = ("Hadiah diklaim (+%d XP, +%d PTS)!" % [rxp, rrp]) if ok else ("Gagal klaim misi %s" % mission_id)
+		var rp_part: String = (", +%d PTS" % rrp) if rrp > 0 else ""
+		_status_lbl.text = ("Hadiah diklaim (+%d XP%s)!" % [rxp, rp_part]) if ok else ("Gagal klaim misi %s" % mission_id)
 	_refresh_bp_track(xp)
 	_render_list()
 	if ok and _claiming_all:
@@ -1198,7 +1199,7 @@ func _render_list() -> void:
 		var prog: int = int(d.get("progress", 0))
 		var tgt: int = maxi(1, int(d.get("target", 1)))
 		var rxp: int = int(d.get("reward_xp", 50))
-		var rrp: int = int(d.get("reward_rp", 15))
+		var rrp: int = int(d.get("reward_rp", 0))
 		var claimed: bool = int(d.get("claimed", 0)) == 1
 		var done: bool = prog >= tgt
 		var pct: int = clampi(int(round(float(prog) * 100.0 / float(tgt))), 0, 100)

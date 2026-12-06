@@ -2682,7 +2682,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	var vp_d: int = int(_last_match_reward.get("vp_delta", 0))
 	var tier_s: String = String(_last_match_reward.get("tier", ""))
 	var rp_sign: String = "+" if rp_d >= 0 else ""
-	var rank_txt: String = "Rank: %s%d PTS" % [rp_sign, rp_d] if rp_d != 0 else "Rank: menyinkronkan PTS..."
+	var rank_txt: String = "Rank: menyinkronkan PTS..." if (_is_online_mabar() and rp_d == 0) else ("Rank: %s%d PTS" % [rp_sign, rp_d])
 	var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
 	_victory_rew_lbl = UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2)
 	vb.add_child(_victory_rew_lbl)
@@ -2723,6 +2723,18 @@ func _populate_victory_standings(server_data: Dictionary) -> void:
 	for ch in _victory_standings_box.get_children():
 		ch.queue_free()
 
+	var local_map: Dictionary = {}
+	var local_st: Variant = _last_match_reward.get("match_standings", [])
+	if local_st is Array:
+		for ls in (local_st as Array):
+			if ls is Dictionary:
+				var lsd: Dictionary = ls as Dictionary
+				if bool(lsd.get("is_human", false)):
+					local_map["__me__"] = lsd
+				var lpid: String = String(lsd.get("player_id", "")).strip_edges()
+				if lpid != "":
+					local_map[lpid] = lsd
+
 	var ai_map: Dictionary = {}
 	var ai_arr: Variant = server_data.get("ai_updates", [])
 	if ai_arr is Array:
@@ -2747,15 +2759,25 @@ func _populate_victory_standings(server_data: Dictionary) -> void:
 				rp_after = int(server_data.get("rank_points", 0))
 				rp_delta = int(server_data.get("rp_delta", 0))
 				has_delta = true
+			elif local_map.has("__me__"):
+				var me_loc: Dictionary = local_map["__me__"] as Dictionary
+				rp_after = int(me_loc.get("rp_after", PlayerProfile.rank_points()))
+				rp_delta = int(me_loc.get("rp_delta", 0))
+				has_delta = not _is_online_mabar()
 			else:
 				rp_after = PlayerProfile.rank_points()
 		elif ai_map.has(pid):
 			var au_d: Dictionary = ai_map[pid] as Dictionary
-			rp_after = int(au_d.get("rp_after", int(ad.get("rank_points", 500))))
+			rp_after = int(au_d.get("rp_after", int(ad.get("rank_points", 0))))
 			rp_delta = int(au_d.get("rp_delta", 0))
 			has_delta = true
+		elif local_map.has(pid):
+			var ai_loc: Dictionary = local_map[pid] as Dictionary
+			rp_after = int(ai_loc.get("rp_after", int(ad.get("rank_points", 0))))
+			rp_delta = int(ai_loc.get("rp_delta", 0))
+			has_delta = not _is_online_mabar()
 		elif ad.has("rank_points"):
-			rp_after = int(ad.get("rank_points", 500))
+			rp_after = int(ad.get("rank_points", 0))
 		rows.append({"place": pl, "name": nm, "is_me": is_me, "rp_after": rp_after, "rp_delta": rp_delta, "has_delta": has_delta})
 
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["place"]) < int(b["place"]))

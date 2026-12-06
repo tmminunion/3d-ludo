@@ -631,7 +631,8 @@ func _on_missions_loaded(ok: bool, missions: Array, day_key: String) -> void:
 
 func _on_mission_claimed(ok: bool, mission_id: String, rxp: int, rrp: int) -> void:
 	if _status_lbl != null:
-		_status_lbl.text = ("Hadiah misi %s diklaim (+%d XP, +%d PTS)!" % [mission_id, rxp, rrp]) if ok else "Gagal mengklaim hadiah misi"
+		var rp_part: String = (", +%d PTS" % rrp) if rrp > 0 else ""
+		_status_lbl.text = ("Hadiah misi %s diklaim (+%d XP%s)!" % [mission_id, rxp, rp_part]) if ok else "Gagal mengklaim hadiah misi"
 	_update_me_label()
 	_render_active_tab()
 
@@ -819,7 +820,7 @@ func _render_leaderboard() -> void:
 		var my_nm: String = String(rc_me.nickname).strip_edges() if ("nickname" in rc_me) else ""
 		if my_nm == "":
 			my_nm = PlayerProfile.player_name()
-		var my_tier: String = String(rc_me.tier) if ("tier" in rc_me) else "Unranked"
+		var my_tier: String = String(rc_me.tier) if ("tier" in rc_me) else "Belum Berperingkat"
 		var my_row: Dictionary = {
 			"player_id": my_pid,
 			"nickname": my_nm,
@@ -832,7 +833,8 @@ func _render_leaderboard() -> void:
 			"total_xp": int(rc_me.local_xp) if ("local_xp" in rc_me) else 0,
 			"rank_change": 0,
 		}
-		var is_unranked: bool = (my_tier.to_lower() == "unranked")
+		var my_tier_lo: String = my_tier.strip_edges().to_lower()
+		var is_unranked: bool = (my_tier_lo == "unranked" or my_tier_lo == "belum berperingkat")
 		var fallback_rank: int = _last_lb_rows.size() + 1
 		_add_leaderboard_row(my_row, 0 if is_unranked else fallback_rank, true, "--" if is_unranked else ("#%d" % fallback_rank))
 
@@ -850,7 +852,7 @@ func _render_missions() -> void:
 		var prog: int = int(d.get("progress", 0))
 		var tgt: int = maxi(1, int(d.get("target", 1)))
 		var rxp: int = int(d.get("reward_xp", 50))
-		var rrp: int = int(d.get("reward_rp", 15))
+		var rrp: int = int(d.get("reward_rp", 0))
 		var claimed: bool = int(d.get("claimed", 0)) == 1
 		var done: bool = prog >= tgt
 		var ready: bool = done and not claimed
@@ -890,7 +892,8 @@ func _render_missions() -> void:
 		rtv.add_theme_constant_override("separation", -1)
 		rhb.add_child(rtv)
 		rtv.add_child(UiTheme.label("+%d XP" % rxp, 12, Color(1.0, 1.0, 1.0), 2))
-		rtv.add_child(UiTheme.label("+%d PTS" % rrp, 10, Color(0.58, 0.94, 1.0), 2))
+		if rrp > 0:
+			rtv.add_child(UiTheme.label("+%d PTS" % rrp, 10, Color(0.58, 0.94, 1.0), 2))
 
 		if claimed:
 			var cl_b := CyberUiKit.CyberActionBtn.new("DIKLAIM", Color(0.24, 0.44, 0.70), "check", Vector2(114, 42), 13, true)

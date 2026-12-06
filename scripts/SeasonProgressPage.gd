@@ -913,8 +913,9 @@ func _render_state(reset_selection: bool) -> void:
 		_hero_emblem_tex.texture = CyberPageKit.rank_texture(cur_major_idx)
 	if _hero_stars_lbl != null:
 		_hero_stars_lbl.text = "%s (%d BINTANG)" % [CyberPageKit.stars_text(cur_major_idx), cur_major_idx + 1]
+	var is_unranked: bool = tier_s.strip_edges().to_lower() in ["unranked", "belum berperingkat"]
 	if _hero_tier_lbl != null:
-		_hero_tier_lbl.text = String(cur_td["title"])
+		_hero_tier_lbl.text = "BELUM BERPERINGKAT" if is_unranked else String(cur_td["title"])
 	if _hero_rp_lbl != null:
 		_hero_rp_lbl.text = "%d PTS  |  Lv. %d" % [rp, lv_n]
 
@@ -949,6 +950,7 @@ func _render_state(reset_selection: bool) -> void:
 func _render_ladder_and_subs() -> void:
 	var rp: int = _cached_rp
 	var tier_s: String = _cached_tier
+	var eff_tier_lo: String = "prajurit" if (tier_s.strip_edges() == "" or tier_s.strip_edges().to_lower() in ["unranked", "belum berperingkat"]) else tier_s.strip_edges().to_lower()
 	var cur_major_idx: int = _major_index_for_rp(rp)
 	var sel_idx: int = clampi(_selected_major_idx, 0, _major_tiers().size() - 1)
 
@@ -989,7 +991,7 @@ func _render_ladder_and_subs() -> void:
 		for s_i in range(sel_subs.size()):
 			var req_rp: int = int(sel_subs[s_i])
 			var sub_label: String = ("%s %s" % [String(sel_td["key"]), String(labels[s_i])]) if sel_subs.size() == 3 else String(sel_td["key"])
-			var is_exact: bool = (sub_label.to_lower() == tier_s.to_lower())
+			var is_exact: bool = (sub_label.to_lower() == eff_tier_lo)
 			var done_sub: bool = rp >= req_rp
 
 			var card := RankStageCard.new(sel_col, is_exact)

@@ -95,3 +95,10 @@
 - [x] **8.2 Generator 11 Model 3D Chibi (`tools/gen_poster11_pawns.py` → `assets/pawns/chibi_*.glb`):** Bangun 11 model `.glb` bergaya Chibi PBR dengan aksesoris khas tiap karakter, alas datar sumbu-Y bebas bug roda vertikal, dan normalisasi seragam `H = 1.35`, `Ymin = 0.000`.
 - [x] **8.3 Registrasi Katalog & Manifest Studio (`scripts/PawnCatalog.gd`, `web-studio/data/manifest.json`):** Daftarkan seluruh 11 karakter Chibi Poster lengkap dengan `thumb_path` baru dan perbarui manifest 3D Ludo Studio (total 47 pion).
 - [ ] **8.4 Verifikasi Visual di Profil, Galeri Pion & 3D Ludo Studio:** Cek tampilan kartu thumbnail estetik di halaman Profil/Lobby Android dan inspeksi 3D di Studio.
+
+---
+
+## Phase 9: Audit & Sinkronisasi Sistem Rank Server ↔ Game & UI (Done)
+- [x] **9.1 Katalog 144 Bot AI Ludo (`scripts/AiAccountsCatalog.gd`, `scripts/RankingClient.gd`):** Samakan 144 bot lokal (`ai-bot-l001`..`ai-bot-l144`) dengan `LUDO_AI` di `api/_ludo_ai.js`, terima guest bot dari matchmaking server, teruskan field `deaths` AI ke `/api/match`, dan samakan rumus `_compute_ai_match_delta` untuk Ludo.
+- [x] **9.2 Header Lobi Utama (`scripts/LudoMainLobby.gd`, `scripts/RankingClient.gd`):** Perbaiki signature handler signal (`mission_claimed`, `item_purchased`), hubungkan `leaderboard_loaded` & `sync_completed`, perbaiki typo `claimable_missions_count()`, dan tambah `level_progress_ratio()` untuk mini XP bar.
+- [x] **9.3 Konsistensi Hadiah Misi & Status Unranked (`api/_ludo_rank.js`, `MissionsPage.gd`, `RankingPanel.gd`, `PlayerProfile.gd`, `SeasonProgressPage.gd`, `LudoMode.gd`):** Kunci `reward_rp = 0` pada misi Ludo agar UI tidak menampilkan `+PTS` semu, kenali status `"Belum Berperingkat"` di Leaderboard & Season Progress, ubah default tier ke `"Prajurit"`, serta tampilkan delta PTS lokal langsung di modal akhir pertandingan.

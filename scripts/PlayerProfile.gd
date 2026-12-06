@@ -208,7 +208,7 @@ static func rank_title() -> String:
 		var t: String = String(rc.get("tier")).strip_edges()
 		if t != "":
 			return t
-	return "Bronze"
+	return "Prajurit"
 
 static func vp_total() -> int:
 	var rc: Node = _get_ranking()
