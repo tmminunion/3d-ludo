@@ -2950,10 +2950,19 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		_build_sawah_terraces(root)
 	elif yard_deco == "coral_reef":
 		_build_reef_terraces(root)
+		var amb_reef := BoardAmbientLifeController.new("coral_reef")
+		amb_reef.name = "BoardAmbientLife"
+		root.add_child(amb_reef)
 	elif yard_deco == "ice_crystal":
 		_build_glacier_terraces(root)
+		var amb_ice := BoardAmbientLifeController.new("ice_crystal")
+		amb_ice.name = "BoardAmbientLife"
+		root.add_child(amb_ice)
 	elif yard_deco == "dunes":
 		_build_desert_dunes(root)
+		var amb_dunes := BoardAmbientLifeController.new("dunes")
+		amb_dunes.name = "BoardAmbientLife"
+		root.add_child(amb_dunes)
 	elif yard_deco == "wizard_tower":
 		var k_life := KastilLifeController.new()
 		k_life.name = "KastilLife"
@@ -2962,6 +2971,13 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		var h_life := HutanNagaLifeController.new()
 		h_life.name = "HutanNagaLife"
 		root.add_child(h_life)
+	else:
+		var amb_theme: String = yard_deco if yard_deco != "" else center_style
+		if amb_theme == "":
+			amb_theme = "default"
+		var amb_life := BoardAmbientLifeController.new(amb_theme)
+		amb_life.name = "BoardAmbientLife"
+		root.add_child(amb_life)
 
 	# 8. Props 3D Modular dari JSON (hanya dasar island & ring agar bersih saat orbit 360°)
 	var props_arr: Array = board_def.get("props", []) as Array
@@ -4100,3 +4116,351 @@ class HutanNagaLifeController extends Node3D:
 			var rn: Node3D = rl["node"] as Node3D
 			rn.position.y = float(rl["y0"]) + sin(_t * 2.2 + float(rl["phase"])) * 0.16
 			rn.rotation.y = _t * 0.85 + float(rl["phase"])
+
+
+# ---------------------------------------------------------------- AKSESORIS & PARTIKEL HIDUP UNIVERSAL SEMUA TEMA PAPAN 3D LUDO
+class BoardAmbientLifeController extends Node3D:
+	var _theme: String = "default"
+	var _t: float = 0.0
+	var _flyers: Array = []    # {node, lw, rw, r, spd, ang, y0, phase, flap_spd, flap_amp}
+	var _swimmers: Array = []  # {node, tail, r, spd, ang, y0, phase}
+	var _spinners: Array = []  # {node, axis, spd, y0, bob_amp, phase}
+	var _particles: Array = [] # {node, mode, base_pos, r, spd, ang, y0, phase, range_y}
+	var _flames: Array = []    # {node, phase}
+
+	func _init(theme_key: String = "default") -> void:
+		_theme = theme_key.strip_edges().to_lower()
+
+	func _ready() -> void:
+		match _theme:
+			"coral_reef":
+				_build_fish_flock(6)
+				_build_rising_particles(14, Color(0.72, 0.96, 1.0), 0.065, 2.8)
+				_build_corner_totems(Color(0.95, 0.62, 0.72), Color(0.86, 1.0, 1.0), "pearl")
+			"ice_crystal":
+				_build_falling_particles(18, Color(0.90, 0.97, 1.0), 0.055)
+				_build_corner_totems(Color(0.45, 0.82, 1.0), Color(0.72, 0.96, 1.0), "crystal")
+				_build_orbit_orbs(6, Color(0.50, 0.96, 1.0), 0.11, 2.8)
+			"dunes":
+				_build_winged_flock(4, Color(0.32, 0.24, 0.18), Color(0.48, 0.36, 0.24), Color(1.0, 0.82, 0.30), 11.0, 0.60)
+				_build_corner_totems(Color(0.82, 0.62, 0.24), Color(1.0, 0.78, 0.28), "lantern")
+				_build_orbit_orbs(12, Color(1.0, 0.86, 0.44), 0.055, 1.5)
+			"stupa":
+				_build_winged_flock(6, Color(0.96, 0.96, 0.98), Color(0.86, 0.90, 0.96), Color(0.96, 0.72, 0.22), 13.5, 0.65)
+				_build_corner_totems(Color(0.42, 0.40, 0.38), Color(1.0, 0.78, 0.30), "incense")
+				_build_rising_particles(12, Color(0.92, 0.90, 0.86), 0.08, 2.4)
+			"rumah_adat":
+				_build_winged_flock(6, Color(0.38, 0.24, 0.16), Color(0.28, 0.18, 0.12), Color(0.96, 0.72, 0.22), 14.0, 0.62)
+				_build_corner_totems(Color(0.56, 0.38, 0.18), Color(1.0, 0.66, 0.16), "torch")
+				_build_orbit_orbs(10, Color(1.0, 0.88, 0.42), 0.05, 1.3)
+			"monas":
+				_build_winged_flock(6, Color(0.94, 0.95, 0.98), Color(0.82, 0.86, 0.92), Color(0.96, 0.74, 0.22), 13.0, 0.62)
+				_build_corner_totems(Color(0.84, 0.86, 0.90), Color(0.36, 0.82, 1.0), "fountain")
+				_build_rising_particles(12, Color(0.68, 0.92, 1.0), 0.06, 2.2)
+			"lollipop":
+				_build_butterflies(6)
+				_build_corner_totems(Color(1.0, 0.48, 0.74), Color(1.0, 0.90, 0.36), "candy")
+				_build_rising_particles(12, Color(1.0, 0.74, 0.92), 0.07, 2.6)
+			"tesla_coil":
+				_build_steampunk_gears(4)
+				_build_drones(5, Color(0.76, 0.46, 0.22), Color(0.32, 0.92, 1.0))
+				_build_orbit_orbs(12, Color(0.45, 0.94, 1.0), 0.06, 1.8)
+			"neon_pylon":
+				_build_drones(6, Color(0.14, 0.18, 0.32), Color(0.18, 0.92, 1.0))
+				_build_data_cubes(14)
+			"royal_pillar":
+				_build_winged_flock(4, Color(1.0, 0.86, 0.34), Color(1.0, 0.94, 0.62), Color(1.0, 0.76, 0.18), 12.0, 0.60)
+				_build_corner_totems(Color(0.96, 0.78, 0.20), Color(1.0, 0.92, 0.48), "crystal")
+				_build_rising_particles(14, Color(1.0, 0.88, 0.38), 0.06, 2.8)
+			"sky_tower":
+				_build_winged_flock(6, Color(0.94, 0.98, 1.0), Color(0.72, 0.90, 1.0), Color(1.0, 0.80, 0.24), 12.0, 0.58)
+				_build_clouds(4)
+				_build_orbit_orbs(12, Color(0.76, 0.94, 1.0), 0.06, 2.0)
+			_:
+				_build_orbit_orbs(10, Color(0.78, 0.92, 1.0), 0.06, 1.8)
+
+	static func _m(col: Color, rough: float = 0.65, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		if emit > 0.0:
+			m.emission_enabled = true
+			m.emission = col
+			m.emission_energy_multiplier = emit
+		return m
+
+	func _build_winged_flock(cnt: int, body_c: Color, wing_c: Color, beak_c: Color, flap_spd: float, flap_amp: float) -> void:
+		var body_m := _m(body_c, 0.68)
+		var wing_m := _m(wing_c, 0.70)
+		var beak_m := _m(beak_c, 0.45)
+		for i in range(cnt):
+			var b := Node3D.new()
+			add_child(b)
+			var body := MeshInstance3D.new()
+			var bm := SphereMesh.new(); bm.radius = 0.11; bm.height = 0.18; bm.radial_segments = 8; bm.rings = 5
+			body.mesh = bm; body.scale = Vector3(0.85, 0.85, 1.45); body.material_override = body_m; b.add_child(body)
+			var beak := MeshInstance3D.new()
+			var bkm := CylinderMesh.new(); bkm.top_radius = 0.0; bkm.bottom_radius = 0.035; bkm.height = 0.10; bkm.radial_segments = 6
+			beak.mesh = bkm; beak.rotation_degrees.x = 90.0; beak.position = Vector3(0.0, 0.0, 0.19); beak.material_override = beak_m; b.add_child(beak)
+			var lw := Node3D.new(); lw.position = Vector3(-0.07, 0.02, 0.0); b.add_child(lw)
+			var rw := Node3D.new(); rw.position = Vector3(0.07, 0.02, 0.0); b.add_child(rw)
+			var wm := BoxMesh.new(); wm.size = Vector3(0.28, 0.024, 0.13)
+			var lmi := MeshInstance3D.new(); lmi.mesh = wm; lmi.position = Vector3(-0.14, 0.0, 0.0); lmi.material_override = wing_m; lw.add_child(lmi)
+			var rmi := MeshInstance3D.new(); rmi.mesh = wm; rmi.position = Vector3(0.14, 0.0, 0.0); rmi.material_override = wing_m; rw.add_child(rmi)
+			_flyers.append({
+				"node": b, "lw": lw, "rw": rw,
+				"r": 7.8 + float(i % 3) * 1.7,
+				"spd": 0.44 + float(i % 4) * 0.08,
+				"ang": float(i) * TAU / float(maxi(1, cnt)),
+				"y0": 2.35 + float(i % 3) * 0.65,
+				"phase": float(i) * 1.37,
+				"flap_spd": flap_spd, "flap_amp": flap_amp,
+			})
+
+	func _build_butterflies(cnt: int) -> void:
+		var cols: Array = [Color(1.0, 0.42, 0.78), Color(0.30, 0.90, 1.0), Color(1.0, 0.86, 0.26), Color(0.68, 0.46, 1.0)]
+		var body_m := _m(Color(0.28, 0.14, 0.32), 0.65)
+		for i in range(cnt):
+			var wm := _m(cols[i % cols.size()] as Color, 0.45, 0.0, 0.35)
+			var b := Node3D.new()
+			add_child(b)
+			var body := MeshInstance3D.new()
+			var bm := CylinderMesh.new(); bm.top_radius = 0.025; bm.bottom_radius = 0.025; bm.height = 0.20; bm.radial_segments = 6
+			body.mesh = bm; body.rotation_degrees.x = 90.0; body.material_override = body_m; b.add_child(body)
+			var lw := Node3D.new(); lw.position = Vector3(-0.02, 0.0, 0.0); b.add_child(lw)
+			var rw := Node3D.new(); rw.position = Vector3(0.02, 0.0, 0.0); b.add_child(rw)
+			var wmesh := BoxMesh.new(); wmesh.size = Vector3(0.22, 0.016, 0.24)
+			var lmi := MeshInstance3D.new(); lmi.mesh = wmesh; lmi.position = Vector3(-0.12, 0.0, 0.0); lmi.material_override = wm; lw.add_child(lmi)
+			var rmi := MeshInstance3D.new(); rmi.mesh = wmesh; rmi.position = Vector3(0.12, 0.0, 0.0); rmi.material_override = wm; rw.add_child(rmi)
+			_flyers.append({
+				"node": b, "lw": lw, "rw": rw,
+				"r": 7.2 + float(i % 3) * 1.45,
+				"spd": (0.48 + float(i % 3) * 0.09) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / float(maxi(1, cnt)),
+				"y0": 1.65 + float(i % 3) * 0.55,
+				"phase": float(i) * 1.61,
+				"flap_spd": 16.0, "flap_amp": 0.82,
+			})
+
+	func _build_fish_flock(cnt: int) -> void:
+		var cols: Array = [Color(1.0, 0.54, 0.14), Color(0.18, 0.80, 1.0), Color(1.0, 0.86, 0.22), Color(1.0, 0.36, 0.56)]
+		for i in range(cnt):
+			var fm := _m(cols[i % cols.size()] as Color, 0.38, 0.05, 0.22)
+			var f := Node3D.new()
+			add_child(f)
+			var body := MeshInstance3D.new()
+			var bm := SphereMesh.new(); bm.radius = 0.15; bm.height = 0.26; bm.radial_segments = 8; bm.rings = 5
+			body.mesh = bm; body.scale = Vector3(0.55, 0.95, 1.75); body.material_override = fm; f.add_child(body)
+			var tail := Node3D.new(); tail.position = Vector3(0.0, 0.0, -0.24); f.add_child(tail)
+			var tmi := MeshInstance3D.new()
+			var tm := BoxMesh.new(); tm.size = Vector3(0.03, 0.22, 0.16)
+			tmi.mesh = tm; tmi.position = Vector3(0.0, 0.0, -0.08); tmi.material_override = fm; tail.add_child(tmi)
+			_swimmers.append({
+				"node": f, "tail": tail,
+				"r": 7.6 + float(i % 3) * 1.5,
+				"spd": (0.40 + float(i % 3) * 0.08) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / float(maxi(1, cnt)),
+				"y0": -0.35 + float(i % 3) * 0.38,
+				"phase": float(i) * 1.45,
+			})
+
+	func _build_drones(cnt: int, hull_c: Color, glow_c: Color) -> void:
+		var hm := _m(hull_c, 0.35, 0.65)
+		var gm := _m(glow_c, 0.25, 0.0, 1.35)
+		for i in range(cnt):
+			var d := Node3D.new()
+			add_child(d)
+			var core := MeshInstance3D.new()
+			var sm := SphereMesh.new(); sm.radius = 0.16; sm.height = 0.32; sm.radial_segments = 10; sm.rings = 6
+			core.mesh = sm; core.material_override = hm; d.add_child(core)
+			var ring := MeshInstance3D.new()
+			var rm := TorusMesh.new(); rm.inner_radius = 0.19; rm.outer_radius = 0.24; rm.rings = 12; rm.ring_segments = 6
+			ring.mesh = rm; ring.material_override = gm; d.add_child(ring)
+			_swimmers.append({
+				"node": d, "tail": ring,
+				"r": 8.0 + float(i % 3) * 1.4,
+				"spd": (0.48 + float(i % 3) * 0.08) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / float(maxi(1, cnt)),
+				"y0": 2.1 + float(i % 3) * 0.55,
+				"phase": float(i) * 1.33,
+			})
+
+	func _build_steampunk_gears(cnt: int) -> void:
+		var brass_m := _m(Color(0.84, 0.54, 0.22), 0.34, 0.78)
+		var dark_m := _m(Color(0.32, 0.20, 0.12), 0.55, 0.50)
+		var positions: Array = [Vector3(-5.8, 0.25, -10.2), Vector3(5.8, 0.25, -10.2), Vector3(-5.8, 0.25, 10.2), Vector3(5.8, 0.25, 10.2)]
+		for i in range(mini(cnt, positions.size())):
+			var g := Node3D.new()
+			g.position = positions[i] as Vector3
+			add_child(g)
+			var rim := MeshInstance3D.new()
+			var rm := TorusMesh.new(); rm.inner_radius = 0.44; rm.outer_radius = 0.62; rm.rings = 14; rm.ring_segments = 6
+			rim.mesh = rm; rim.rotation_degrees.x = 90.0; rim.material_override = brass_m; g.add_child(rim)
+			var hub := MeshInstance3D.new()
+			var hm := CylinderMesh.new(); hm.top_radius = 0.16; hm.bottom_radius = 0.16; hm.height = 0.18; hm.radial_segments = 8
+			hub.mesh = hm; hub.rotation_degrees.x = 90.0; hub.material_override = dark_m; g.add_child(hub)
+			for t in range(6):
+				var ang: float = float(t) * TAU / 6.0
+				var tooth := MeshInstance3D.new()
+				var tm := BoxMesh.new(); tm.size = Vector3(0.16, 0.18, 0.14)
+				tooth.mesh = tm; tooth.position = Vector3(cos(ang) * 0.66, sin(ang) * 0.66, 0.0); tooth.rotation.z = ang; tooth.material_override = brass_m; g.add_child(tooth)
+			_spinners.append({"node": g, "axis": "z", "spd": 1.1 if i % 2 == 0 else -1.1, "y0": (positions[i] as Vector3).y, "bob_amp": 0.0, "phase": float(i)})
+
+	func _build_clouds(cnt: int) -> void:
+		var cm := _m(Color(0.96, 0.98, 1.0), 0.92, 0.0, 0.08)
+		for i in range(cnt):
+			var cl := Node3D.new()
+			add_child(cl)
+			for k in range(3):
+				var p := MeshInstance3D.new()
+				var sm := SphereMesh.new(); sm.radius = 0.58 if k == 1 else 0.42; sm.height = (0.58 if k == 1 else 0.42) * 1.4; sm.radial_segments = 10; sm.rings = 6
+				p.mesh = sm; p.position = Vector3((float(k) - 1.0) * 0.52, 0.08 if k == 1 else 0.0, 0.0); p.material_override = cm; cl.add_child(p)
+			_particles.append({
+				"node": cl, "mode": "orbit", "base_pos": Vector3.ZERO,
+				"r": 9.8 + float(i % 2) * 1.6, "spd": 0.14 + float(i % 3) * 0.04,
+				"ang": float(i) * TAU / float(maxi(1, cnt)), "y0": -0.75 + float(i % 2) * 0.85,
+				"phase": float(i) * 1.7, "range_y": 0.25,
+			})
+
+	func _build_data_cubes(cnt: int) -> void:
+		var cols: Array = [Color(0.18, 0.92, 1.0), Color(0.88, 0.32, 1.0), Color(0.24, 1.0, 0.68)]
+		var bm := BoxMesh.new(); bm.size = Vector3(0.18, 0.18, 0.18)
+		for i in range(cnt):
+			var c := MeshInstance3D.new()
+			c.mesh = bm; c.material_override = _m(cols[i % cols.size()] as Color, 0.28, 0.2, 1.2)
+			add_child(c)
+			var ang: float = float(i) * TAU / float(maxi(1, cnt))
+			var r: float = 7.2 + float(i % 4) * 1.15
+			var bp := Vector3(cos(ang) * r, -0.3, sin(ang) * r)
+			_particles.append({
+				"node": c, "mode": "rise", "base_pos": bp,
+				"r": r, "spd": 0.28 + float(i % 4) * 0.08, "ang": ang, "y0": bp.y,
+				"phase": float(i) * 0.47, "range_y": 3.0,
+			})
+
+	func _build_corner_totems(base_c: Color, accent_c: Color, kind: String) -> void:
+		var bm := _m(base_c, 0.65, 0.15)
+		var am := _m(accent_c, 0.25, 0.15, 1.15)
+		var positions: Array = [Vector3(-5.8, -0.45, -10.0), Vector3(5.8, -0.45, -10.0), Vector3(-5.8, -0.45, 10.0), Vector3(5.8, -0.45, 10.0)]
+		for i in range(positions.size()):
+			var bp: Vector3 = positions[i] as Vector3
+			var ped := MeshInstance3D.new()
+			var pm := CylinderMesh.new(); pm.top_radius = 0.28; pm.bottom_radius = 0.38; pm.height = 0.72; pm.radial_segments = 8
+			ped.mesh = pm; ped.position = bp + Vector3(0.0, 0.36, 0.0); ped.material_override = bm; add_child(ped)
+			var top := MeshInstance3D.new()
+			if kind == "crystal":
+				var gm := PrismMesh.new(); gm.size = Vector3(0.32, 0.52, 0.32); top.mesh = gm
+			elif kind == "candy":
+				var tm := TorusMesh.new(); tm.inner_radius = 0.14; tm.outer_radius = 0.28; tm.rings = 12; tm.ring_segments = 8; top.mesh = tm
+			else:
+				var sm := SphereMesh.new(); sm.radius = 0.22; sm.height = 0.44; sm.radial_segments = 10; sm.rings = 6; top.mesh = sm
+			top.position = bp + Vector3(0.0, 1.15, 0.0)
+			top.material_override = am
+			add_child(top)
+			if kind == "torch" or kind == "lantern" or kind == "incense":
+				_flames.append({"node": top, "phase": float(i) * 1.4})
+			else:
+				_spinners.append({"node": top, "axis": "y", "spd": 0.95, "y0": bp.y + 1.15, "bob_amp": 0.15, "phase": float(i) * 1.5})
+
+	func _build_orbit_orbs(cnt: int, col: Color, rad: float, y_base: float) -> void:
+		var om := _m(col, 0.25, 0.0, 1.35)
+		var sm := SphereMesh.new(); sm.radius = rad; sm.height = rad * 2.0; sm.radial_segments = 6; sm.rings = 4
+		for i in range(cnt):
+			var o := MeshInstance3D.new()
+			o.mesh = sm; o.material_override = om
+			add_child(o)
+			_particles.append({
+				"node": o, "mode": "orbit", "base_pos": Vector3.ZERO,
+				"r": 6.8 + float(i % 5) * 1.1,
+				"spd": (0.22 + float(i % 4) * 0.06) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / float(maxi(1, cnt)),
+				"y0": y_base + float(i % 4) * 0.42, "phase": float(i) * 1.17, "range_y": 0.34,
+			})
+
+	func _build_rising_particles(cnt: int, col: Color, rad: float, range_y: float) -> void:
+		var pm := _m(col, 0.25, 0.0, 1.20)
+		var sm := SphereMesh.new(); sm.radius = rad; sm.height = rad * 2.0; sm.radial_segments = 6; sm.rings = 4
+		for i in range(cnt):
+			var o := MeshInstance3D.new()
+			o.mesh = sm; o.material_override = pm
+			add_child(o)
+			var ang: float = float(i) * TAU / float(maxi(1, cnt))
+			var r: float = 6.9 + float(i % 4) * 1.25
+			var bp := Vector3(cos(ang) * r, -0.35, sin(ang) * r)
+			_particles.append({
+				"node": o, "mode": "rise", "base_pos": bp,
+				"r": r, "spd": 0.24 + float(i % 4) * 0.07, "ang": ang, "y0": bp.y,
+				"phase": float(i) * 0.39, "range_y": range_y,
+			})
+
+	func _build_falling_particles(cnt: int, col: Color, rad: float) -> void:
+		var pm := _m(col, 0.30, 0.0, 0.95)
+		var sm := SphereMesh.new(); sm.radius = rad; sm.height = rad * 2.0; sm.radial_segments = 6; sm.rings = 4
+		for i in range(cnt):
+			var o := MeshInstance3D.new()
+			o.mesh = sm; o.material_override = pm
+			add_child(o)
+			var ang: float = float(i) * TAU / float(maxi(1, cnt))
+			var r: float = 5.5 + float(i % 5) * 1.35
+			var bp := Vector3(cos(ang) * r, 3.8, sin(ang) * r)
+			_particles.append({
+				"node": o, "mode": "fall", "base_pos": bp,
+				"r": r, "spd": 0.22 + float(i % 4) * 0.06, "ang": ang, "y0": bp.y,
+				"phase": float(i) * 0.31, "range_y": 4.2,
+			})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for f_v in _flyers:
+			var f: Dictionary = f_v as Dictionary
+			var ang: float = float(f["ang"]) + _t * float(f["spd"])
+			var r: float = float(f["r"])
+			var n: Node3D = f["node"] as Node3D
+			n.position = Vector3(cos(ang) * r, float(f["y0"]) + sin(_t * 2.5 + float(f["phase"])) * 0.36, sin(ang) * (r * 0.92))
+			var dir_s: float = 1.0 if float(f["spd"]) >= 0.0 else -1.0
+			n.rotation.y = atan2(-sin(ang) * r * dir_s, cos(ang) * (r * 0.92) * dir_s)
+			var flap: float = sin(_t * float(f["flap_spd"]) + float(f["phase"])) * float(f["flap_amp"])
+			(f["lw"] as Node3D).rotation.z = flap
+			(f["rw"] as Node3D).rotation.z = -flap
+		for sw_v in _swimmers:
+			var sw: Dictionary = sw_v as Dictionary
+			var ang: float = float(sw["ang"]) + _t * float(sw["spd"])
+			var r: float = float(sw["r"])
+			var n: Node3D = sw["node"] as Node3D
+			n.position = Vector3(cos(ang) * r, float(sw["y0"]) + sin(_t * 2.1 + float(sw["phase"])) * 0.22, sin(ang) * (r * 0.92))
+			var dir_s: float = 1.0 if float(sw["spd"]) >= 0.0 else -1.0
+			n.rotation.y = atan2(-sin(ang) * r * dir_s, cos(ang) * (r * 0.92) * dir_s)
+			(sw["tail"] as Node3D).rotation.y = sin(_t * 9.5 + float(sw["phase"])) * 0.45
+		for sp_v in _spinners:
+			var sp: Dictionary = sp_v as Dictionary
+			var sn: Node3D = sp["node"] as Node3D
+			if String(sp["axis"]) == "z":
+				sn.rotation.z += delta * float(sp["spd"])
+			else:
+				sn.rotation.y += delta * float(sp["spd"])
+			if float(sp["bob_amp"]) > 0.0:
+				sn.position.y = float(sp["y0"]) + sin(_t * 2.2 + float(sp["phase"])) * float(sp["bob_amp"])
+		for fl_v in _flames:
+			var fl: Dictionary = fl_v as Dictionary
+			var sc: float = 0.88 + sin(_t * 9.0 + float(fl["phase"])) * 0.16
+			(fl["node"] as Node3D).scale = Vector3(sc, 1.0 + (sc - 0.88) * 1.4, sc)
+		for p_v in _particles:
+			var p: Dictionary = p_v as Dictionary
+			var pn: Node3D = p["node"] as Node3D
+			var mode: String = String(p["mode"])
+			if mode == "orbit":
+				var ang: float = float(p["ang"]) + _t * float(p["spd"])
+				var r: float = float(p["r"])
+				pn.position = Vector3(cos(ang) * r, float(p["y0"]) + sin(_t * 2.4 + float(p["phase"])) * float(p["range_y"]), sin(ang) * r)
+			elif mode == "rise":
+				var prog: float = fmod(_t * float(p["spd"]) + float(p["phase"]), 1.0)
+				var bp: Vector3 = p["base_pos"] as Vector3
+				pn.position = bp + Vector3(sin(_t * 2.6 + float(p["phase"])) * 0.25, prog * float(p["range_y"]), cos(_t * 2.2 + float(p["phase"])) * 0.25)
+				var sc: float = 0.55 + sin(prog * PI) * 0.65
+				pn.scale = Vector3(sc, sc, sc)
+				pn.rotation.y = _t * 1.4
+			elif mode == "fall":
+				var prog: float = fmod(_t * float(p["spd"]) + float(p["phase"]), 1.0)
+				var bp: Vector3 = p["base_pos"] as Vector3
+				pn.position = bp + Vector3(sin(_t * 1.8 + float(p["phase"])) * 0.45, -prog * float(p["range_y"]), cos(_t * 1.5 + float(p["phase"])) * 0.45)
