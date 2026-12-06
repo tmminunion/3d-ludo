@@ -598,7 +598,10 @@ func start_mode(cfg: Dictionary) -> void:
 	_player_count = clampi(int(opts.get("player_count", 4)), 2, 4)
 	_pawns_per_player = clampi(int(opts.get("pawns_per_player", 4)), 2, 4)
 	_board_id = String(opts.get("board_id", String(opts.get("board_theme", LudoCatalog.DEFAULT_BOARD_ID))))
-	_dice_id = String(opts.get("dice_id", PlayerProfile.dice_id()))
+	var prof_dice: String = PlayerProfile.dice_id()
+	_dice_id = String(opts.get("dice_id", prof_dice)).strip_edges().to_lower()
+	if _dice_id == "" or (_dice_id == "classic" and prof_dice != "" and prof_dice != "classic"):
+		_dice_id = prof_dice
 	_flag_id = String(opts.get("flag_id", LudoCatalog.DEFAULT_FLAG_ID))
 	if _board_id == "sky":
 		_board_id = "sky_island"
@@ -877,6 +880,9 @@ func _setup_dice() -> void:
 	_team_dice_nodes.clear()
 	_team_dice_ids.clear()
 
+	var prof_did: String = PlayerProfile.dice_id()
+	if prof_did != "" and prof_did != "classic" and (_dice_id == "" or _dice_id == "classic"):
+		_dice_id = prof_did
 	var all_dice: Array = LudoCatalog.list_dice_ids()
 	var used_dice: Dictionary = {_dice_id: true}
 	for ti in range(4):
@@ -884,6 +890,10 @@ func _setup_dice() -> void:
 		used_dice[did] = true
 		_team_dice_ids[ti] = did
 		var d_def: Dictionary = LudoCatalog.load_dice_def(did)
+		if ti == _human_team and not d_def.has("texture"):
+			var fallback_d: Dictionary = LudoCatalog.load_dice_def("classic")
+			if fallback_d.has("texture"):
+				d_def["texture"] = fallback_d["texture"]
 		var dn: Node3D = LudoBoardBuilder.create_dice_mesh(d_def)
 		dn.scale = Vector3(0.86, 0.86, 0.86)
 		dn.position = _dice_hover_pos
