@@ -34,6 +34,7 @@ signal battle_pass_requested
 signal shop_requested
 signal season_requested
 signal sky_spiral_requested
+signal sky_bright_requested
 
 var _boards: Array = []
 var _selected_idx: int = 0
@@ -906,6 +907,15 @@ func _load_all_boards() -> Array:
 		"subtitle": "Prototype papan 3 lantai (Development) dengan Trampolin & Perosotan",
 		"category": "DEVELOPMENT · 3 LANTAI",
 		"accent": Color(0.95, 0.68, 0.18),
+		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
+		"rules": {},
+	})
+	out.append({
+		"id": "sky_bright",
+		"title": "Sky Bright",
+		"subtitle": "Mode Development berbasis Ludo Classic 3D (sandbox inovasi)",
+		"category": "DEVELOPMENT · SKY BRIGHT",
+		"accent": Color(0.24, 0.78, 1.0),
 		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
 		"rules": {},
 	})
@@ -1867,6 +1877,9 @@ func _activate_board(bd: Dictionary) -> void:
 	_selected_board = bid
 	if bid == "sky_spiral_temple":
 		sky_spiral_requested.emit()
+		return
+	if bid == "sky_bright":
+		sky_bright_requested.emit()
 		return
 	map_selected.emit(bid)
 

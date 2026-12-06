@@ -9,6 +9,7 @@ const LudoMainLobbyScript = preload("res://scripts/LudoMainLobby.gd")
 const LudoLobbyScript = preload("res://modes/ludo/LudoLobby.gd")
 const LudoModeScript = preload("res://modes/ludo/LudoMode.gd")
 const SkySpiralModeScript = preload("res://modes/sky_spiral/SkySpiralMode.gd")
+const SkyBrightModeScript = preload("res://modes/sky_bright/SkyBrightMode.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const ProfilePageScript = preload("res://scripts/ProfilePage.gd")
@@ -145,6 +146,8 @@ func _show_main_lobby(keep_splash: Node = null) -> void:
 		_main_lobby.connect("season_requested", Callable(self, "_show_season_page"))
 	if _main_lobby.has_signal("sky_spiral_requested"):
 		_main_lobby.connect("sky_spiral_requested", Callable(self, "_on_start_sky_spiral"))
+	if _main_lobby.has_signal("sky_bright_requested"):
+		_main_lobby.connect("sky_bright_requested", Callable(self, "_on_start_sky_bright"))
 
 func _mount_themed_page(pg: Control, bg_path: String, tint_top: Color, tint_bot: Color) -> void:
 	var wrap := Control.new()
@@ -361,6 +364,15 @@ func _on_sub_state_changed(st: Dictionary) -> void:
 	for k in st.keys():
 		_lobby_state[k] = st[k]
 
+func _on_start_sky_bright() -> void:
+	_last_match_opts = {
+		"game_mode": "sky_bright",
+		"board_id": "sky_bright",
+		"player_count": 4,
+		"ai_count": 3,
+	}
+	_launch_match(_last_match_opts)
+
 func _on_start_sky_spiral() -> void:
 	_last_match_opts = {
 		"game_mode": "sky_spiral",
@@ -375,8 +387,8 @@ func _on_start_ludo(_mode_id: String, options: Dictionary) -> void:
 func _launch_match(opts: Dictionary) -> void:
 	_clear_ui()
 	_stop_mode()
-	var is_spiral: bool = String(opts.get("game_mode", "classic")) == "sky_spiral"
-	var mode_node: Node = SkySpiralModeScript.new() if is_spiral else LudoModeScript.new()
+	var gmode: String = String(opts.get("game_mode", "classic"))
+	var mode_node: Node = SkySpiralModeScript.new() if gmode == "sky_spiral" else (SkyBrightModeScript.new() if gmode == "sky_bright" else LudoModeScript.new())
 	add_child(mode_node)
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
