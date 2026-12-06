@@ -89,6 +89,25 @@ const AVATARS: Array = [
 	{"id": "av_48", "name": "Malaikat Langit",  "rarity": "LEGEND", "locked": true, "gift_tag": "GIFT EVENT"},
 	{"id": "av_49", "name": "Assassin Void",    "rarity": "LEGEND", "locked": true, "gift_tag": "GIFT EVENT"},
 	{"id": "av_50", "name": "Juara Agung",   "rarity": "LEGEND", "locked": true, "gift_tag": "GIFT EVENT"},
+	# TAB 6: KOLEKSI SPESIAL 3D CHIBI (av_51..av_68) — 18 avatar terbuka gratis
+	{"id": "av_51", "name": "Black Peach",       "rarity": "EPIC"},
+	{"id": "av_52", "name": "Red Dice Warrior",  "rarity": "RARE"},
+	{"id": "av_53", "name": "DarkGloss Cyber",   "rarity": "RARE"},
+	{"id": "av_54", "name": "Rahwana Alengka",   "rarity": "LEGEND"},
+	{"id": "av_55", "name": "Dewi Shinta",       "rarity": "LEGEND"},
+	{"id": "av_56", "name": "Ksatria Cahaya",    "rarity": "EPIC"},
+	{"id": "av_57", "name": "Cleopatra",         "rarity": "LEGEND"},
+	{"id": "av_58", "name": "Medusa",            "rarity": "LEGEND"},
+	{"id": "av_59", "name": "Athena",            "rarity": "EPIC"},
+	{"id": "av_60", "name": "Putri Aurora",      "rarity": "EPIC"},
+	{"id": "av_61", "name": "Freya",             "rarity": "LEGEND"},
+	{"id": "av_62", "name": "Artemis",           "rarity": "EPIC"},
+	{"id": "av_63", "name": "Srikandi Panah",    "rarity": "LEGEND"},
+	{"id": "av_64", "name": "Dewi Sri",          "rarity": "EPIC"},
+	{"id": "av_65", "name": "Putri Kencana",     "rarity": "RARE"},
+	{"id": "av_66", "name": "Ratu Samudra",      "rarity": "LEGEND"},
+	{"id": "av_67", "name": "Putri Mawar",       "rarity": "RARE"},
+	{"id": "av_68", "name": "Penari Merak",      "rarity": "EPIC"},
 ]
 
 static var _tex_cache: Dictionary = {}

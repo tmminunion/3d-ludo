@@ -17,12 +17,12 @@
 - [x] `chibi_artemis` — **Artemis** (`EPIC`): Pemanah rembulan bertiara bulan sabit perak & busur cahaya cyan. (`.glb` + thumbnail `256×256`)
 
 ## Batch 2 — Srikandi & Putri Nusantara (6 Karakter)
-- [ ] `chibi_srikandi` — **Srikandi Panah** (`LEGEND`): Pemanah anggun berkonde emas, selempang merah-emas, busur panah cahaya. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_dewi_sri` — **Dewi Sri** (`EPIC`): Dewi kesuburan sawah bermahkota bulir padi emas & gaun hijau zamrud (cocok Event Panen Raya). (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_putri_kencana` — **Putri Kencana** (`RARE`): Putri keraton bergaun kuning keemasan, kipas lipat emas, hiasan melati. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_nyai_samudra` — **Ratu Samudra** (`LEGEND`): Penguasa laut bergaun hijau toska berkilau, mahkota karang mutiara, selendang ombak. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_pendekar_mawar` — **Pendekar Mawar** (`RARE`): Pendekar silat berpita mawar merah, rompi merah-hitam, kipas baja. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_penari_merak` — **Penari Merak** (`EPIC`): Penari anggun bermahkota bulu merak biru-hijau berkilau & sayap selendang warna-warni. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_srikandi` — **Srikandi Panah** (`LEGEND`): Pemanah anggun berkonde emas, selempang merah-emas, busur panah cahaya. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_dewi_sri` — **Dewi Sri** (`EPIC`): Dewi kesuburan sawah bermahkota bulir padi emas & gaun hijau zamrud (cocok Event Panen Raya). (`.glb` + thumbnail `256×256`)
+- [x] `chibi_putri_kencana` — **Putri Kencana** (`RARE`): Putri keraton bergaun kuning keemasan, kipas lipat emas, hiasan melati. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_nyai_samudra` — **Ratu Samudra** (`LEGEND`): Penguasa laut bergaun hijau toska berkilau, mahkota karang mutiara, selendang ombak. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_pendekar_mawar` — **Pendekar Mawar** (`RARE`): Pendekar silat berpita mawar merah, rompi merah-hitam, kipas baja. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_penari_merak` — **Penari Merak** (`EPIC`): Penari anggun bermahkota bulu merak biru-hijau berkilau & sayap selendang warna-warni. (`.glb` + thumbnail `256×256`)
 
 ## Batch 3 — Cyber, Pop Star & Esports Girl (6 Karakter)
 - [ ] `chibi_idola_bintang` — **Idola Bintang** (`EPIC`): Bintang pop chibi berambut twin-tail pink-biru, mikrofon neon, rok bintang. (`.glb` + thumbnail `256×256`)
