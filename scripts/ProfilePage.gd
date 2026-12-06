@@ -1564,6 +1564,8 @@ func _process(delta: float) -> void:
 func _on_dlc_updated() -> void:
 	_rebuild_pawn_grid()
 	_refresh_pawn_preview(true)
+	_rebuild_dice_cards()
+	_rebuild_flag_cards()
 
 
 func _sync_profile_online() -> void:

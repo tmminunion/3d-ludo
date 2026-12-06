@@ -297,7 +297,8 @@ func _enqueue_pkg_if_needed(pkg: Dictionary, force: bool) -> bool:
 		queued = true
 
 	var thumb_url: String = String(pkg.get("thumb_url", "")).strip_edges()
-	if (kind == "map" or kind == "track" or kind == "stadium" or kind == "ludo" or kind == "dice" or kind == "flag" or kind == "pawn") and thumb_url.begins_with("http"):
+	var skip_dup_thumb: bool = (kind == "flag" or kind == "dice") and thumb_url == url
+	if not skip_dup_thumb and (kind == "map" or kind == "track" or kind == "stadium" or kind == "ludo" or kind == "dice" or kind == "flag" or kind == "pawn") and thumb_url.begins_with("http"):
 		var tdest: String = _thumb_path_for(pid)
 		var local_turl: String = String(rec.get("thumb_url", ""))
 		var needs_thumb: bool = force or local_ver < ver or local_turl != thumb_url or not FileAccess.file_exists(tdest)
