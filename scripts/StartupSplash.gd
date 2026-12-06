@@ -28,6 +28,7 @@ var _pct_lbl: Label = null
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	z_index = 100
 	_build_ui()
 	_hook_startup_signals()
 
@@ -219,12 +220,16 @@ func _finish_splash() -> void:
 	if _exiting:
 		return
 	_exiting = true
-	var tw := create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(Callable(self, "_emit_done"))
-
-func _emit_done() -> void:
+	if _status_lbl != null:
+		_status_lbl.text = "Membuka lobi 3D Ludo..."
+	# Tetap solid (opacity 1.0) saat emit finished agar Main.gd sempat membangun Lobi di belakangnya tanpa layar gelap
 	finished.emit()
+
+func fade_out_and_free() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(queue_free)
 
 func _draw() -> void:
 	var cx: float = size.x * 0.5

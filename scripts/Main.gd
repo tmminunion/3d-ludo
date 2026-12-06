@@ -18,6 +18,7 @@ const WorkshopPageScript = preload("res://scripts/WorkshopPage.gd")
 const PawnGalleryPageScript = preload("res://scripts/PawnGalleryPage.gd")
 
 var _ui_layer: CanvasLayer = null
+var _startup_splash: Control = null
 var _main_lobby: Control = null
 var _sub_lobby: Control = null
 var _active_mode: Node = null
@@ -47,6 +48,7 @@ func _show_startup_splash() -> void:
 	_stop_mode()
 	_clear_ui()
 	var splash: Control = StartupSplashScript.new()
+	_startup_splash = splash
 	_ui_layer.add_child(splash)
 	splash.connect("finished", Callable(self, "_on_startup_finished"), CONNECT_ONE_SHOT)
 
@@ -57,12 +59,26 @@ func _on_startup_finished() -> void:
 		require_login_gate = bool(rc.call("should_show_login_gate"))
 	var ga: Node = get_node_or_null("/root/GoogleAuth")
 	var has_sess: bool = (ga != null and ga.has_method("has_session") and bool(ga.call("has_session")))
+	# Tahan splash di atas (z_index=100) sambil membangun Lobi / LoginGate di belakangnya agar tidak ada jeda layar gelap
+	var splash_ref: Control = _startup_splash
+	_startup_splash = null
 	if require_login_gate and not has_sess:
-		_show_login_gate()
+		_show_login_gate(splash_ref)
 	else:
 		if not has_sess and ga != null and ga.has_method("continue_as_guest"):
 			ga.call("continue_as_guest")
-		_show_main_lobby()
+		_show_main_lobby(splash_ref)
+	if splash_ref != null and is_instance_valid(splash_ref):
+		call_deferred("_release_splash_after_paint", splash_ref)
+
+func _release_splash_after_paint(splash_ref: Control) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if splash_ref != null and is_instance_valid(splash_ref):
+		if splash_ref.has_method("fade_out_and_free"):
+			splash_ref.call("fade_out_and_free")
+		else:
+			splash_ref.queue_free()
 
 func _set_bgm(in_match: bool) -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
@@ -78,8 +94,10 @@ func _translate_ui() -> void:
 	if _ui_layer != null:
 		Loc.translate_tree(_ui_layer)
 
-func _clear_ui() -> void:
+func _clear_ui(keep_node: Node = null) -> void:
 	for ch in _ui_layer.get_children():
+		if keep_node != null and ch == keep_node:
+			continue
 		ch.queue_free()
 	_main_lobby = null
 	_sub_lobby = null
@@ -89,9 +107,9 @@ func _stop_mode() -> void:
 		_active_mode.queue_free()
 	_active_mode = null
 
-func _show_login_gate() -> void:
+func _show_login_gate(keep_splash: Node = null) -> void:
 	_stop_mode()
-	_clear_ui()
+	_clear_ui(keep_splash)
 	var gate: Control = LoginGateScript.new()
 	gate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(gate)
@@ -99,12 +117,20 @@ func _show_login_gate() -> void:
 	call_deferred("_translate_ui")
 
 func _on_signed_out() -> void:
-	_show_login_gate()
+	var rc: Node = get_node_or_null("/root/RankingClient")
+	var require_login_gate: bool = (rc != null and rc.has_method("should_show_login_gate") and bool(rc.call("should_show_login_gate")))
+	if require_login_gate:
+		_show_login_gate()
+	else:
+		var ga: Node = get_node_or_null("/root/GoogleAuth")
+		if ga != null and ga.has_method("continue_as_guest"):
+			ga.call("continue_as_guest")
+		_show_main_lobby()
 
-func _show_main_lobby() -> void:
+func _show_main_lobby(keep_splash: Node = null) -> void:
 	_stop_mode()
 	_set_bgm(false)
-	_clear_ui()
+	_clear_ui(keep_splash)
 	_main_lobby = LudoMainLobbyScript.new()
 	_ui_layer.add_child(_main_lobby)
 	_main_lobby.call("set_selected_board", String(_lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID)))
