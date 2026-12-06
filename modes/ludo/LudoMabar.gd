@@ -48,6 +48,8 @@ var _mm_countdown: int = -1
 var _mm_timer: Timer = null
 
 func _ready() -> void:
+	z_index = 100
+	z_as_relative = false
 	top_level = true
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP

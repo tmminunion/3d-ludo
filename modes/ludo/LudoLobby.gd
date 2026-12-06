@@ -252,7 +252,7 @@ func _build_toon_header() -> Control:
 	var cc := CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cc.add_child(ToonSkin.logo(124.0))
+	cc.add_child(ToonSkin.logo(104.0))
 	head.add_child(cc)
 	return head
 
@@ -952,6 +952,10 @@ func _start_quick_match() -> void:
 	_play_mode = "online"
 	if _mabar_modal == null:
 		_mabar_modal = LudoMabarScript.new()
+		_mabar_modal.z_index = 100
+		_mabar_modal.z_as_relative = false
+		_mabar_modal.top_level = true
+		_mabar_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_mabar_modal.start_match_requested.connect(_on_start_pressed)
 		add_child(_mabar_modal)
 	_mabar_modal.open(int(_state.get("pc", 0)), _board_id, _player_count, true)
@@ -989,6 +993,10 @@ func _net_active() -> bool:
 func _toggle_mabar() -> void:
 	if _mabar_modal == null:
 		_mabar_modal = LudoMabarScript.new()
+		_mabar_modal.z_index = 100
+		_mabar_modal.z_as_relative = false
+		_mabar_modal.top_level = true
+		_mabar_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_mabar_modal.start_match_requested.connect(_on_start_pressed)
 		add_child(_mabar_modal)
 	if _mabar_modal.visible:

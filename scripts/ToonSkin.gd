@@ -70,9 +70,13 @@ static func panel(p: Control) -> void:
 
 static func logo(h: float) -> Control:
 	var tr := TextureRect.new()
-	tr.texture = tex("logo")
+	var t: Texture2D = tex("logo")
+	tr.texture = t
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.custom_minimum_size = Vector2(h * 2.11, h)
+	var ratio: float = 3.05
+	if t != null and t.get_height() > 0:
+		ratio = float(t.get_width()) / float(t.get_height())
+	tr.custom_minimum_size = Vector2(h * ratio, h)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tr

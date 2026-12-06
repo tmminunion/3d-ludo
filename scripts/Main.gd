@@ -248,9 +248,12 @@ func _show_sub_lobby(board_id: String) -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.modulate = Color(1.18, 1.18, 1.22, 0.86)
+	bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	var toon_bg_path: String = "res://assets/ui/toon/bg.jpg"
 	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % board_id
-	if ResourceLoader.exists(bg_path):
+	if ResourceLoader.exists(toon_bg_path):
+		bg.texture = load(toon_bg_path) as Texture2D
+	elif ResourceLoader.exists(bg_path):
 		bg.texture = load(bg_path) as Texture2D
 	else:
 		var dlc_thumb: Texture2D = LudoCatalog.get_thumb_texture(board_id)
