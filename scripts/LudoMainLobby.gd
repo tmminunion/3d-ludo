@@ -17,6 +17,11 @@ const Loc = preload("res://scripts/Loc.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
 
+const ICON_RULE_DICE: String = "res://assets/ui/toon/icon_rule_dice.png"
+const ICON_RULE_CAPTURE: String = "res://assets/ui/toon/icon_rule_capture.png"
+const ICON_RULE_SHIELD: String = "res://assets/ui/toon/icon_rule_shield.png"
+const ICON_RULE_STAR: String = "res://assets/ui/toon/icon_rule_star.png"
+
 const NEON: Color = Color(0.18, 0.88, 1.0)
 const CARD_W: float = 310.0
 const CARD_H: float = 408.0
@@ -1785,24 +1790,15 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 			six_txt = "6xINF"
 			six_bg = Color(0.05, 0.24, 0.16, 0.92)
 			six_fg = Color(0.45, 1.0, 0.72)
-	var six_pill := UiTheme.pill(six_txt, six_bg, six_fg)
-	six_pill.add_theme_font_size_override("font_size", 11)
-	six_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule_row.add_child(six_pill)
+	rule_row.add_child(_make_rule_pill(ICON_RULE_DICE, six_txt, six_bg, six_fg, 16, 11))
 
-	var cap_txt: String = "KO +1" if bonus_cap else "KO +0"
-	var cap_bg: Color = Color(0.06, 0.18, 0.32, 0.92) if bonus_cap else Color(0.28, 0.10, 0.12, 0.92)
-	var cap_fg: Color = Color(0.60, 0.92, 1.0) if bonus_cap else Color(1.0, 0.68, 0.68)
-	var cap_pill := UiTheme.pill(cap_txt, cap_bg, cap_fg)
-	cap_pill.add_theme_font_size_override("font_size", 11)
-	cap_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule_row.add_child(cap_pill)
+	var cap_txt: String = "+1" if bonus_cap else "+0"
+	var cap_bg: Color = Color(0.06, 0.22, 0.42, 0.94) if bonus_cap else Color(0.32, 0.10, 0.14, 0.94)
+	var cap_fg: Color = Color(0.70, 0.95, 1.0) if bonus_cap else Color(1.0, 0.72, 0.72)
+	rule_row.add_child(_make_rule_pill(ICON_RULE_CAPTURE, cap_txt, cap_bg, cap_fg, 16, 11))
 
 	if has_blockade:
-		var blk_pill := UiTheme.pill("BLOK x2", Color(0.22, 0.10, 0.34, 0.92), Color(0.86, 0.70, 1.0))
-		blk_pill.add_theme_font_size_override("font_size", 11)
-		blk_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rule_row.add_child(blk_pill)
+		rule_row.add_child(_make_rule_pill(ICON_RULE_SHIELD, "x2", Color(0.24, 0.12, 0.44, 0.94), Color(0.92, 0.80, 1.0), 16, 11))
 
 	var info_btn: Button = ToonKit.btn("i", "blue", 12, Vector2(28, 26))
 	var bd_cap: Dictionary = bd
@@ -2211,21 +2207,24 @@ func _open_rules_modal(bd: Dictionary) -> void:
 			six_bg = ToonStyle.kind_color("green")
 
 	var rows: Array = [
-		[six_badge, six_bg, six_fg, six_desc],
+		[ICON_RULE_DICE, six_badge, six_bg, six_fg, six_desc],
 		[
-			"KO +1" if bonus_cap else "KO +0",
+			ICON_RULE_CAPTURE,
+			"+1" if bonus_cap else "+0",
 			ToonStyle.kind_color("blue") if bonus_cap else ToonStyle.kind_color("red"),
 			Color(1.0, 1.0, 1.0),
 			("Makan pion lawan memberi bonus lempar dadu (+1)." if bonus_cap else "Pion lawan tetap bisa dimakan, tanpa bonus lempar.") if is_id else ("Capturing an opponent pawn grants +1 bonus roll." if bonus_cap else "Opponents can still be captured, with no bonus roll."),
 		],
 		[
-			"BLOK x2",
+			ICON_RULE_SHIELD,
+			"x2",
 			ToonStyle.kind_color("orange") if has_blockade else ToonStyle.kind_color("slate"),
 			Color(1.0, 1.0, 1.0),
 			("Aktif: 2 pion senada memblok petak dari lawan." if has_blockade else "Nonaktif di arena ini.") if is_id else ("Active: 2 friendly pawns block opponents from landing." if has_blockade else "Inactive on this arena."),
 		],
 		[
-			"AMAN",
+			ICON_RULE_STAR,
+			"AMAN" if is_id else "SAFE",
 			ToonStyle.GOLD,
 			ToonStyle.INK_BLUE,
 			"Petak bintang aman dari makan pion lawan." if is_id else "Star tiles are safe from opponent captures.",
@@ -2243,11 +2242,11 @@ func _open_rules_modal(bd: Dictionary) -> void:
 		h.add_theme_constant_override("separation", 10)
 		row_card.add_child(h)
 
-		var bp := ToonKit.ToonPill.new(String(r[0]), r[1] as Color, r[2] as Color, 12)
-		bp.custom_minimum_size = Vector2(78, 30)
+		var bp := _make_rule_pill(String(r[0]), String(r[1]), r[2] as Color, r[3] as Color, 20, 12)
+		bp.custom_minimum_size = Vector2(88, 32)
 		h.add_child(bp)
 
-		var dl := UiTheme.label(String(r[3]), 13, Color(0.95, 0.98, 1.0), 2)
+		var dl := UiTheme.label(String(r[4]), 13, Color(0.95, 0.98, 1.0), 2)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2257,3 +2256,28 @@ func _open_rules_modal(bd: Dictionary) -> void:
 	ok_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ok_b.pressed.connect(close_fn)
 	vb.add_child(ok_b)
+
+func _make_rule_pill(icon_path: String, txt: String, bg: Color, fg: Color, icon_sz: int = 16, fs: int = 11) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(bg, 12, bg.lightened(0.35), 2, 3, 2), 7.0, 2.0, 8.0, 3.0))
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 4)
+	pc.add_child(hb)
+	if ResourceLoader.exists(icon_path):
+		var ico := TextureRect.new()
+		ico.texture = load(icon_path) as Texture2D
+		ico.custom_minimum_size = Vector2(icon_sz, icon_sz)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(ico)
+	var lb := UiTheme.label(txt, fs, fg, 3)
+	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(lb)
+	return pc
