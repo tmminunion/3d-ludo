@@ -722,7 +722,7 @@ func _build_ui() -> void:
 	LobbyKit.slant(_hero_tier_lbl)
 	hero_vb.add_child(_hero_tier_lbl)
 
-	_hero_rp_lbl = UiTheme.label("100 PTS  |  Lv. 1", 12, Color(0.84, 0.92, 1.0), 2)
+	_hero_rp_lbl = UiTheme.label("0 PTS  |  Lv. 1", 12, Color(0.84, 0.92, 1.0), 2)
 	hero_vb.add_child(_hero_rp_lbl)
 
 	_hero_bar = CyberPageKit.cyber_bar(13.0, AMBER)
@@ -926,7 +926,7 @@ func _render_state(reset_selection: bool) -> void:
 		if not bool(nti.get("is_max", false)):
 			var rem: int = int(nti.get("remaining_rp", 0))
 			var next_t: String = String(nti.get("next_tier", "Ksatria"))
-			next_txt = "Menuju %s → +%d PTS" % [next_t, rem]
+			next_txt = "Menuju %s  ·  %d / %d PTS  (+%d lagi)" % [next_t, rp, rp + rem, rem]
 
 	if _hero_bar != null:
 		_hero_bar.value = clampf(ratio_val * 100.0, 0.0, 100.0)
@@ -983,7 +983,7 @@ func _render_ladder_and_subs() -> void:
 		for ch in _sub_row.get_children():
 			ch.queue_free()
 		var labels: Array = ["C", "B", "A"] if sel_subs.size() == 3 else ["PEAK"]
-		var stages: Array = ["STAGE I", "STAGE II", "STAGE III"] if sel_subs.size() == 3 else ["TIER %d" % (sel_idx + 1)]
+		var stages: Array = ["STAGE I", "STAGE II", "STAGE III"] if sel_subs.size() == 3 else ["TIER %d / %d" % [sel_idx + 1, _major_tiers().size()]]
 		var stage_stars: Array = ["★", "★★", "★★★"] if sel_subs.size() == 3 else [CyberPageKit.stars_text(sel_idx)]
 
 		for s_i in range(sel_subs.size()):
@@ -1029,7 +1029,9 @@ func _render_ladder_and_subs() -> void:
 			cvb.add_child(d_name)
 
 			# Syarat PTS
-			cvb.add_child(UiTheme.label("Syarat : %d PTS" % req_rp, 12, Color(0.76, 0.88, 1.0), 2))
+			var cap_rp: int = int(sel_td.get("cap", req_rp))
+			var range_txt: String = ("Rentang : %d – %d PTS" % [req_rp, maxi(req_rp, cap_rp - 1)]) if cap_rp > req_rp else ("Syarat : %d+ PTS" % req_rp)
+			cvb.add_child(UiTheme.label(range_txt, 12, Color(0.76, 0.88, 1.0), 2))
 
 			# Spacer fleksibel supaya pita hex rapi di bawah
 			var sp := Control.new()

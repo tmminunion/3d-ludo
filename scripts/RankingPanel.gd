@@ -658,7 +658,7 @@ func _update_me_label() -> void:
 				_tier_prog_bar.set_progress(float(nti.get("ratio", 0.0)), 1.0)
 			if _next_tier_lbl != null:
 				if bool(nti.get("is_max", false)):
-					_next_tier_lbl.text = "Puncak Rank Tercapai: RAJA LUDO (%d PTS)" % int(rc.rank_points)
+					_next_tier_lbl.text = "Puncak Rank Tercapai: RAJA (%d PTS)" % int(rc.rank_points)
 				else:
 					var next_t: String = String(nti.get("next_tier", ""))
 					var rem_rp: int = int(nti.get("remaining_rp", 0))
