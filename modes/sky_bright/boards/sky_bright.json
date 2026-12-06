@@ -47,7 +47,7 @@
  "rules": {
   "bonus_on_six": false,
   "bonus_on_capture": true,
-  "max_six_chain": 3,
+  "max_six_chain": 0,
   "blockade": false,
   "safe_stars": [
    0,
