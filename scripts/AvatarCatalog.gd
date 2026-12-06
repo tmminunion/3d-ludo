@@ -109,6 +109,12 @@ const AVATARS: Array = [
 	{"id": "av_67", "name": "Putri Mawar",       "rarity": "RARE"},
 	{"id": "av_68", "name": "Penari Merak",      "rarity": "EPIC"},
 	{"id": "av_69", "name": "Naga Mungil",     "rarity": "LEGEND", "locked": false},
+	{"id": "av_70", "name": "Idola Bintang",  "rarity": "LEGEND", "locked": false},
+	{"id": "av_71", "name": "Penyihir Cyber", "rarity": "LEGEND", "locked": false},
+	{"id": "av_72", "name": "Pro Gamer Girl", "rarity": "ELITE", "locked": false},
+	{"id": "av_73", "name": "Luna Astronot",  "rarity": "LEGEND", "locked": false},
+	{"id": "av_74", "name": "DJ Aurora",      "rarity": "ELITE", "locked": false},
+	{"id": "av_75", "name": "Mecha Nova",     "rarity": "LEGEND", "locked": false},
 ]
 
 static var _tex_cache: Dictionary = {}

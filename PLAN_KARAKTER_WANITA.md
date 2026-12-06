@@ -25,12 +25,12 @@
 - [x] `chibi_penari_merak` — **Penari Merak** (`EPIC`): Penari anggun bermahkota bulu merak biru-hijau berkilau & sayap selendang warna-warni. (`.glb` + thumbnail `256×256`)
 
 ## Batch 3 — Cyber, Pop Star & Esports Girl (6 Karakter)
-- [ ] `chibi_idola_bintang` — **Idola Bintang** (`EPIC`): Bintang pop chibi berambut twin-tail pink-biru, mikrofon neon, rok bintang. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_cyber_witch` — **Penyihir Cyber** (`EPIC`): Penyihir neon bertopi runcing hologram ungu-cyan & tongkat kristal digital. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_gamer_girl` — **Pro Gamer Girl** (`RARE`): Pemain esports ber-headphone telinga kucing neon pink & hoodie cyan-hitam. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_astronot_luna` — **Luna Astronot** (`RARE`): Penjelajah bulan berhelm kaca pink-putih, rambut lavender, jetpack bintang. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_dj_aurora` — **DJ Aurora** (`EPIC`): DJ futuristik berkacamata visor pelangi, headphone emas-cyan, jaket neon. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_mecha_nova` — **Mecha Nova** (`LEGEND`): Ksatria mecha wanita berarmor putih-magenta dengan sayap energi neon cyan. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_idola_bintang` — **Idola Bintang** (`EPIC`): Bintang pop chibi berambut twin-tail pink-biru, mikrofon neon, rok bintang. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_cyber_witch` — **Penyihir Cyber** (`EPIC`): Penyihir neon bertopi runcing hologram ungu-cyan & tongkat kristal digital. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_gamer_girl` — **Pro Gamer Girl** (`RARE`): Pemain esports ber-headphone telinga kucing neon pink & hoodie cyan-hitam. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_astronot_luna` — **Luna Astronot** (`RARE`): Penjelajah bulan berhelm kaca pink-putih, rambut lavender, jetpack bintang. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_dj_aurora` — **DJ Aurora** (`EPIC`): DJ futuristik berkacamata visor pelangi, headphone emas-cyan, jaket neon. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_mecha_nova` — **Mecha Nova** (`LEGEND`): Ksatria mecha wanita berarmor putih-magenta dengan sayap energi neon cyan. (`.glb` + thumbnail `256×256`)
 
 ## Batch 4 — Fantasi, Elemen & Kasual Imut (6 Karakter)
 - [ ] `chibi_putri_sakura` — **Putri Sakura** (`EPIC`): Chibi berkimono merah muda bermotif bunga sakura & hiasan rambut bunga mekar. (`.glb` + thumbnail `256×256`)
