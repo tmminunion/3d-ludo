@@ -561,3 +561,58 @@ static func done_btn(txt: String, fs: int = 15, min_size: Vector2 = Vector2(0, 4
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1))
 	b.disabled = true
 	return b
+
+# Animasi spring pop-in mulus untuk semua pop-up/modal
+static func animate_pop_in(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	ctrl.modulate.a = 0.0
+	ctrl.scale = Vector2(0.86, 0.86)
+	ctrl.pivot_offset = ctrl.size * 0.5
+	var tw := ctrl.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ctrl, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ctrl.resized.connect(func():
+		if is_instance_valid(ctrl):
+			ctrl.pivot_offset = ctrl.size * 0.5
+	, CONNECT_ONE_SHOT)
+
+# Efek partikel koin/bintang 3D PNG melayang menuju pojok kanan atas saat klaim hadiah
+static func spawn_reward_burst(host: Control, origin: Vector2, icon_path: String = "res://assets/ui/toon/icon_bp_coins.png", count: int = 8) -> void:
+	if host == null or not is_instance_valid(host) or not ResourceLoader.exists(icon_path):
+		return
+	var tex: Texture2D = load(icon_path) as Texture2D
+	if tex == null:
+		return
+	var vp_sz: Vector2 = host.size if host.size.x > 64.0 else host.get_viewport_rect().size
+	var target: Vector2 = Vector2(vp_sz.x - 180.0, 34.0)
+	var start_pt: Vector2 = origin if origin.length() > 10.0 else (vp_sz * 0.5)
+	for i in range(count):
+		var sp := TextureRect.new()
+		sp.texture = tex
+		sp.custom_minimum_size = Vector2(32, 32)
+		sp.size = Vector2(32, 32)
+		sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sp.z_index = 90
+		sp.position = start_pt - Vector2(16, 16)
+		sp.scale = Vector2(0.4, 0.4)
+		sp.pivot_offset = Vector2(16, 16)
+		host.add_child(sp)
+		var ang: float = TAU * float(i) / float(maxi(1, count)) + float(i % 3) * 0.25
+		var spread: Vector2 = start_pt + Vector2(cos(ang), sin(ang)) * (56.0 + float(i % 3) * 18.0) - Vector2(16, 16)
+		var delay: float = float(i) * 0.035
+		var tw := sp.create_tween()
+		tw.tween_interval(delay)
+		tw.set_parallel(true)
+		tw.tween_property(sp, "position", spread, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sp, "scale", Vector2(1.05, 1.05), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.set_parallel(false)
+		tw.set_parallel(true)
+		tw.tween_property(sp, "position", target, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(sp, "scale", Vector2(0.45, 0.45), 0.42)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.42).set_delay(0.18)
+		tw.set_parallel(false)
+		tw.tween_callback(sp.queue_free)

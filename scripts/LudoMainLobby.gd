@@ -70,6 +70,7 @@ var _daily_modal: Control = null
 var _rules_modal: Control = null
 var _exit_modal: Control = null
 var _settings_layer: Control = null
+var _settings_panel: PanelContainer = null
 var _lang_btns: Dictionary = {}
 var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
@@ -122,13 +123,24 @@ class CyberNavBtn extends Control:
 	var badge_count: int = 0
 	var _down: bool = false
 	var _hover: bool = false
+	var _tex: Texture2D = null
 
 	func _init(kind: String, lbl: String, col: Color) -> void:
 		icon_kind = kind
 		label_text = lbl
 		accent = col
-		custom_minimum_size = Vector2(72, 62)
+		custom_minimum_size = Vector2(74, 62)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var ipath: String = "res://assets/ui/toon/icon_rule_star.png"
+		if kind == "rank":
+			ipath = "res://assets/ui/toon/icon_bp_crown.png"
+		elif kind == "shop":
+			ipath = "res://assets/ui/toon/icon_bp_gems.png"
+		elif kind == "hadiah":
+			ipath = "res://assets/ui/toon/icon_bp_chest.png"
+		if ResourceLoader.exists(ipath):
+			_tex = load(ipath) as Texture2D
 		mouse_entered.connect(func(): _hover = true; queue_redraw())
 		mouse_exited.connect(func(): _hover = false; _down = false; queue_redraw())
 
@@ -149,96 +161,33 @@ class CyberNavBtn extends Control:
 		var h: float = size.y
 		if w < 10.0 or h < 10.0:
 			return
-		var cut: float = 10.0
-		var pad: float = 2.0
-		# Poligon futuristik chamfer (potong sudut kiri-atas & kanan-bawah)
-		var poly := PackedVector2Array([
-			Vector2(pad + cut, pad),
-			Vector2(w - pad, pad),
-			Vector2(w - pad, h - pad - cut),
-			Vector2(w - pad - cut, h - pad),
-			Vector2(pad, h - pad),
-			Vector2(pad, pad + cut),
-		])
-		var bg_col: Color = Color(0.03, 0.08, 0.20, 0.92)
+		var y_off: float = 2.0 if _down else 0.0
+		var base_c: Color = ToonStyle.PANEL_BLUE.lightened(0.10) if _hover else ToonStyle.PANEL_BLUE
 		if _down:
-			bg_col = Color(0.09, 0.20, 0.40, 0.98)
-		elif _hover:
-			bg_col = Color(0.06, 0.14, 0.30, 0.96)
-		draw_colored_polygon(poly, bg_col)
+			base_c = ToonStyle.PANEL_DEEP
+		var rim_c: Color = ToonStyle.GOLD if (_hover or badge_count > 0) else ToonStyle.PANEL_LIGHT
+		var sb := ToonStyle.sbox(base_c, 16, rim_c, 2, 3 if _down else 6, 4 if not _down else 1)
+		sb.draw(get_canvas_item(), Rect2(Vector2(1.0, 1.0 + y_off), Vector2(w - 2.0, h - 2.0 - y_off)))
 
-		# Kilau kaca cyber miring di sisi atas
-		var sheen := PackedVector2Array([
-			Vector2(pad + cut, pad),
-			Vector2(w - pad, pad),
-			Vector2(w - pad, h * 0.44),
-			Vector2(pad, h * 0.30),
-			Vector2(pad, pad + cut),
-		])
-		draw_colored_polygon(sheen, Color(accent.r, accent.g, accent.b, 0.12 if not _hover else 0.20))
+		if _tex != null:
+			var isz: float = 30.0
+			draw_texture_rect(_tex, Rect2(Vector2((w - isz) * 0.5, 5.0 + y_off), Vector2(isz, isz)), false)
 
-		# Strip neon menyala di tepi atas
-		draw_line(Vector2(pad + cut + 4.0, pad + 2.5), Vector2(w - pad - 6.0, pad + 2.5), accent, 3.0, true)
+		var fnt: Font = ThemeDB.fallback_font
+		var fs: int = 10
+		var tw: float = fnt.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tp := Vector2((w - tw) * 0.5, h - 9.0 + y_off)
+		draw_string_outline(fnt, tp, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, ToonStyle.INK_BLUE)
+		draw_string(fnt, tp, label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.96, 0.80) if _hover else Color(1, 1, 1))
 
-		# Outline neon + glow luar
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.32), 5.0, true)
-		draw_polyline(loop, accent.lightened(0.18) if (_hover or _down) else accent, 2.2, true)
-
-		# Ikon vektor futuristik di bagian atas
-		var ic := Vector2(w * 0.5, h * 0.38)
-		var ic_col: Color = accent.lightened(0.32)
-		if icon_kind == "misi":
-			# Target misi + centang energi
-			draw_arc(ic, 9.5, 0.0, TAU, 24, ic_col, 2.2, true)
-			draw_line(ic + Vector2(-12.5, 0), ic + Vector2(-6.5, 0), ic_col, 2.0, true)
-			draw_line(ic + Vector2(6.5, 0), ic + Vector2(12.5, 0), ic_col, 2.0, true)
-			draw_line(ic + Vector2(0, -12.5), ic + Vector2(0, -6.5), ic_col, 2.0, true)
-			draw_line(ic + Vector2(0, 6.5), ic + Vector2(0, 12.5), ic_col, 2.0, true)
-			draw_circle(ic, 3.0, Color(1, 1, 1))
-		elif icon_kind == "rank":
-			# Mahkota / chevron pangkat futuristik
-			var crown := PackedVector2Array([
-				ic + Vector2(-10.5, 6.5),
-				ic + Vector2(-11.5, -5.5),
-				ic + Vector2(-4.5, 0.5),
-				ic + Vector2(0.0, -8.5),
-				ic + Vector2(4.5, 0.5),
-				ic + Vector2(11.5, -5.5),
-				ic + Vector2(10.5, 6.5),
-			])
-			draw_colored_polygon(crown, ic_col)
-			draw_line(ic + Vector2(-10.5, 9.5), ic + Vector2(10.5, 9.5), Color(1, 1, 1, 0.9), 2.2, true)
-		else:
-			# Berlian / tas toko futuristik (SHOP)
-			var gem := PackedVector2Array([
-				ic + Vector2(-8.0, -7.5),
-				ic + Vector2(8.0, -7.5),
-				ic + Vector2(12.0, -1.5),
-				ic + Vector2(0.0, 10.5),
-				ic + Vector2(-12.0, -1.5),
-			])
-			draw_colored_polygon(gem, Color(accent.r, accent.g, accent.b, 0.35))
-			var gloop := gem.duplicate(); gloop.append(gem[0])
-			draw_polyline(gloop, ic_col, 2.2, true)
-			draw_line(ic + Vector2(-11.5, -1.5), ic + Vector2(11.5, -1.5), Color(1, 1, 1, 0.85), 1.6, true)
-
-		# Label tajam di bawah ikon
-		var font := ThemeDB.fallback_font
-		var txt_y: float = h - 9.0
-		draw_string(font, Vector2(0, txt_y + 1.2), label_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.02, 0.04, 0.10, 0.95))
-		draw_string(font, Vector2(0, txt_y), label_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.96, 0.99, 1.0))
-
-		# Lencana notifikasi jumlah misi siap klaim
 		if badge_count > 0:
 			var bc := Vector2(w - 11.0, 11.0)
-			draw_circle(bc, 9.5, Color(0.96, 0.22, 0.26))
-			draw_arc(bc, 9.5, 0.0, TAU, 18, Color(1.0, 0.90, 0.30), 1.8, true)
-			draw_string(font, Vector2(bc.x - 9.0, bc.y + 4.0), str(badge_count), HORIZONTAL_ALIGNMENT_CENTER, 18.0, 11, Color(1, 1, 1))
+			draw_circle(bc, 9.5, Color(0.96, 0.18, 0.28))
+			draw_arc(bc, 9.5, 0.0, TAU, 20, Color(1, 1, 1), 1.8, true)
+			var btxt: String = str(mini(badge_count, 9))
+			var bw: float = fnt.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			draw_string(fnt, bc + Vector2(-bw * 0.5, 3.5), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 1, 1))
 
-
-# Tombol panah carousel futuristik bergaya sayap holografik + double-chevron bercahaya
 class CyberArrowBtn extends Control:
 	signal pressed
 	var dir: int = -1   # -1 = kiri, +1 = kanan
@@ -1226,7 +1175,7 @@ func _build_ui() -> void:
 	shop_btn.pressed.connect(func(): shop_requested.emit())
 	left_nav.add_child(shop_btn)
 
-	var daily_btn := CyberNavBtn.new("misi", "HADIAH", Color(1.0, 0.42, 0.78))
+	var daily_btn := CyberNavBtn.new("hadiah", "HADIAH", Color(1.0, 0.42, 0.78))
 	daily_btn.badge_count = 1 if bool(PlayerProfile.daily_status().get("can_claim", false)) else 0
 	daily_btn.pressed.connect(_open_daily_reward_modal)
 	left_nav.add_child(daily_btn)
@@ -1386,6 +1335,7 @@ func _build_settings_popover() -> void:
 	pop.add_theme_stylebox_override("panel", ToonStyle.with_margins(
 		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 22.0, 18.0, 22.0, 20.0))
 	center.add_child(pop)
+	_settings_panel = pop
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 11)
@@ -1587,6 +1537,8 @@ func _toggle_settings() -> void:
 		_refresh_lang_btns()
 		_refresh_audio_btns()
 		_settings_layer.visible = not _settings_layer.visible
+		if _settings_layer.visible and _settings_panel != null:
+			ToonKit.animate_pop_in(_settings_panel)
 
 func _open_exit_modal() -> void:
 	if _exit_modal != null and is_instance_valid(_exit_modal):
@@ -1623,6 +1575,7 @@ func _open_exit_modal() -> void:
 	panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(
 		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 24.0, 20.0, 24.0, 22.0))
 	center.add_child(panel)
+	ToonKit.animate_pop_in(panel)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2166,6 +2119,7 @@ func _open_rules_modal(bd: Dictionary) -> void:
 	panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(
 		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 20.0, 18.0, 20.0, 20.0))
 	center.add_child(panel)
+	ToonKit.animate_pop_in(panel)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)

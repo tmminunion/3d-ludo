@@ -35,6 +35,8 @@ var _bp_nodes_row: HBoxContainer = null
 var _missions_hdr_btn: Button = null
 var _missions_reset_lbl: Label = null
 var _status_lbl: Label = null
+var _event_pill: PanelContainer = null
+var _event_pill_lbl: Label = null
 var _list_scroll: ScrollContainer = null
 var _list_box: VBoxContainer = null
 var _countdown_timer: Timer = null
@@ -309,6 +311,12 @@ func _build_ui() -> void:
 	ToonKit.style_tab(_missions_hdr_btn, ToonStyle.kind_color("gold"), true, 14)
 	m_hdr.add_child(_missions_hdr_btn)
 
+	var ev_pair: Array = _make_icon_pill(ICO_STAR, "EVENT AKTIF", ToonStyle.kind_color("orange"), GOLD, Color(1, 1, 1), 16, 12)
+	_event_pill = ev_pair[0]
+	_event_pill_lbl = ev_pair[1]
+	_event_pill.visible = false
+	m_hdr.add_child(_event_pill)
+
 	_status_lbl = UiTheme.label("Selesaikan misi untuk naikkan Level Pass & XP!", 12, Color(0.76, 1.0, 0.84), 2)
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -401,6 +409,11 @@ func _update_timers() -> void:
 		_missions_reset_lbl.text = "Refresh dalam: %d Jam %02d Menit" % [hrs, mins]
 
 	var rc: Node = get_node_or_null("/root/RankingClient")
+	if _event_pill != null and _event_pill_lbl != null:
+		var ev_s: String = String(rc.call("active_event_summary")) if (rc != null and rc.has_method("active_event_summary")) else ""
+		_event_pill.visible = ev_s != ""
+		if ev_s != "":
+			_event_pill_lbl.text = ev_s
 	if _rank_pill_lbl != null:
 		var s_id: String = String(rc.active_season) if (rc != null and "active_season" in rc and String(rc.active_season) != "") else "S1-2026"
 		_rank_pill_lbl.text = "Rank: %s" % s_id
@@ -540,6 +553,8 @@ func _on_mission_claimed(ok: bool, mission_id: String, rxp: int, rrp: int) -> vo
 	if _status_lbl != null:
 		var rp_part: String = (", +%d PTS" % rrp) if rrp > 0 else ""
 		_status_lbl.text = ("Hadiah diklaim (+%d XP%s)!" % [rxp, rp_part]) if ok else ("Gagal klaim misi %s" % mission_id)
+	if ok:
+		ToonKit.spawn_reward_burst(self, size * 0.5, ICO_COINS if rrp <= 0 else ICO_GEMS, 9)
 	_refresh_bp_track(xp)
 	_render_list()
 	if ok and _claiming_all:

@@ -154,7 +154,32 @@ func _build_ui() -> void:
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_wrap.add_child(ToonKit.title_plate("SEASON & PANGKAT", 24))
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 26, GOLD, 4, 8, 10), 22.0, 5.0, 22.0, 9.0))
+	var phb := HBoxContainer.new()
+	phb.alignment = BoxContainer.ALIGNMENT_CENTER
+	phb.add_theme_constant_override("separation", 10)
+	plate.add_child(phb)
+	for ip in ["res://assets/ui/toon/icon_bp_crown.png"]:
+		if ResourceLoader.exists(ip):
+			var tr := TextureRect.new()
+			tr.texture = load(ip) as Texture2D
+			tr.custom_minimum_size = Vector2(28, 28)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			phb.add_child(tr)
+	var ttl_l := UiTheme.label("SEASON & PANGKAT", 22, Color(1.0, 0.90, 0.34), 7)
+	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	phb.add_child(ttl_l)
+	if ResourceLoader.exists("res://assets/ui/toon/icon_rule_star.png"):
+		var tr2 := TextureRect.new()
+		tr2.texture = load("res://assets/ui/toon/icon_rule_star.png") as Texture2D
+		tr2.custom_minimum_size = Vector2(24, 24)
+		tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		phb.add_child(tr2)
+	title_wrap.add_child(plate)
 	head.add_child(title_wrap)
 
 	var right_hb := HBoxContainer.new()

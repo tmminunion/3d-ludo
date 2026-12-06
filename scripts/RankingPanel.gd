@@ -18,6 +18,12 @@ const BRONZE: Color = Color(0.98, 0.58, 0.22)
 const EMERALD: Color = Color(0.18, 0.88, 0.44)
 const CRIMSON: Color = Color(0.95, 0.28, 0.36)
 
+const ICO_CROWN: String = "res://assets/ui/toon/icon_bp_crown.png"
+const ICO_COINS: String = "res://assets/ui/toon/icon_bp_coins.png"
+const ICO_GEMS: String = "res://assets/ui/toon/icon_bp_gems.png"
+const ICO_CAPTURE: String = "res://assets/ui/toon/icon_rule_capture.png"
+const ICO_STAR: String = "res://assets/ui/toon/icon_rule_star.png"
+
 signal back_requested
 
 var _season_lbl: Label = null
@@ -120,7 +126,19 @@ func _build_ui() -> void:
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_wrap.add_child(ToonKit.title_plate("LEADERBOARD & RIVAL", 24))
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 26, GOLD, 4, 8, 10), 22.0, 5.0, 22.0, 9.0))
+	var phb := HBoxContainer.new()
+	phb.alignment = BoxContainer.ALIGNMENT_CENTER
+	phb.add_theme_constant_override("separation", 10)
+	plate.add_child(phb)
+	phb.add_child(_icon_tex(ICO_CROWN, 28))
+	var ttl_l := UiTheme.label("LEADERBOARD & RIVAL", 22, Color(1.0, 0.90, 0.34), 7)
+	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	phb.add_child(ttl_l)
+	phb.add_child(_icon_tex(ICO_STAR, 24))
+	title_wrap.add_child(plate)
 	head.add_child(title_wrap)
 
 	var sync_b: Button = ToonKit.btn("SYNC", "gold", 15, Vector2(124, 48))
@@ -273,6 +291,17 @@ func _make_row_card(bg: Color, border: Color, min_h: float = 68.0, highlight: bo
 		ToonStyle.sbox(bg, 18, border, bw, bbw, 4), 14.0, 8.0, 14.0, 10.0))
 	return card
 
+func _icon_tex(path: String, sz: int) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.custom_minimum_size = Vector2(sz, sz)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(path):
+		tr.texture = load(path) as Texture2D
+	return tr
+
 func _make_stat_box(border: Color) -> PanelContainer:
 	var cap := PanelContainer.new()
 	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -349,6 +378,8 @@ func _on_mission_claimed(ok: bool, mission_id: String, rxp: int, rrp: int) -> vo
 	if _status_lbl != null:
 		var rp_part: String = (", +%d PTS" % rrp) if rrp > 0 else ""
 		_status_lbl.text = ("Hadiah misi %s diklaim (+%d XP%s)!" % [mission_id, rxp, rp_part]) if ok else "Gagal mengklaim hadiah misi"
+	if ok:
+		ToonKit.spawn_reward_burst(self, size * 0.5, ICO_COINS if rrp <= 0 else ICO_GEMS, 9)
 	_update_me_label()
 	_render_active_tab()
 
@@ -455,6 +486,8 @@ func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_overr
 	var rank_pill := ToonKit.ToonPill.new(rank_txt, badge_bg, badge_fg, 15)
 	rank_pill.custom_minimum_size = Vector2(58, 36)
 	hb.add_child(rank_pill)
+	if rank_num == 1:
+		hb.add_child(_icon_tex(ICO_CROWN, 28))
 
 	# 2. Avatar Bulat
 	var av_id: String = String(d.get("avatar_id", "av_01"))
@@ -636,10 +669,15 @@ func _render_missions() -> void:
 
 		var rew_cap := _make_stat_box(GOLD)
 		hb.add_child(rew_cap)
+		var rhb := HBoxContainer.new()
+		rhb.alignment = BoxContainer.ALIGNMENT_CENTER
+		rhb.add_theme_constant_override("separation", 6)
+		rew_cap.add_child(rhb)
+		rhb.add_child(_icon_tex(ICO_GEMS if rrp > 0 else ICO_COINS, 24))
 		var rtv := VBoxContainer.new()
 		rtv.alignment = BoxContainer.ALIGNMENT_CENTER
 		rtv.add_theme_constant_override("separation", 0)
-		rew_cap.add_child(rtv)
+		rhb.add_child(rtv)
 		rtv.add_child(UiTheme.label("+%d XP" % rxp, 13, Color(1.0, 0.90, 0.36), 3))
 		if rrp > 0:
 			rtv.add_child(UiTheme.label("+%d PTS" % rrp, 11, ToonStyle.TEXT_SOFT, 2))
@@ -682,8 +720,9 @@ func _render_rivals() -> void:
 		hb.add_theme_constant_override("separation", 12)
 		card.add_child(hb)
 
+		hb.add_child(_icon_tex(ICO_CAPTURE, 32))
 		var vs_pill := ToonKit.ToonPill.new("H2H", ToonStyle.kind_color("orange"), Color(1.0, 1.0, 1.0), 13)
-		vs_pill.custom_minimum_size = Vector2(58, 34)
+		vs_pill.custom_minimum_size = Vector2(54, 32)
 		hb.add_child(vs_pill)
 
 		var nm_l := UiTheme.label("vs %s" % opp_nm, 16, Color(1.0, 1.0, 1.0), 4)
@@ -746,6 +785,7 @@ func _render_history() -> void:
 		title_row.add_child(tl)
 
 		if is_mvp:
+			title_row.add_child(_icon_tex(ICO_STAR, 20))
 			title_row.add_child(ToonKit.ToonPill.new("MVP", GOLD, ToonStyle.INK_BLUE, 11))
 
 		var sub_s: String = "Tendang %d · Finish %d" % [k_n, b_n]

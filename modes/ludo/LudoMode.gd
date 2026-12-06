@@ -5,6 +5,8 @@ extends Node3D
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
@@ -2358,19 +2360,10 @@ func _confirm_exit() -> void:
 
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(420, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.08, 0.20, 0.96)
-	sb.border_color = NEON
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(20)
-	sb.content_margin_left = 28
-	sb.content_margin_right = 28
-	sb.content_margin_top = 24
-	sb.content_margin_bottom = 24
-	sb.shadow_color = Color(0.0, 0.72, 1.0, 0.28)
-	sb.shadow_size = 18
-	card.add_theme_stylebox_override("panel", sb)
+	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, ToonStyle.GOLD, 5, 7, 12), 26.0, 22.0, 26.0, 24.0))
 	center.add_child(card)
+	ToonKit.animate_pop_in(card)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
@@ -2388,14 +2381,14 @@ func _confirm_exit() -> void:
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(btn_row)
 
-	var no_btn := LobbyKit.hex_btn("TIDAK", Color(0.10, 0.56, 0.88), 16, Vector2(160, 48))
+	var no_btn: Button = ToonKit.btn("TIDAK", "blue", 16, Vector2(160, 48))
 	no_btn.pressed.connect(func():
 		if _exit_modal != null and is_instance_valid(_exit_modal):
 			_exit_modal.visible = false
 	)
 	btn_row.add_child(no_btn)
 
-	var yes_btn := LobbyKit.hex_btn("YA, KELUAR", Color(0.86, 0.22, 0.26), 16, Vector2(160, 48))
+	var yes_btn: Button = ToonKit.btn("YA, KELUAR", "red", 16, Vector2(160, 48))
 	yes_btn.pressed.connect(func():
 		if _exit_modal != null and is_instance_valid(_exit_modal):
 			_exit_modal.visible = false
@@ -2659,9 +2652,11 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	dim.add_child(cc)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(520, 290)
-	card.add_theme_stylebox_override("panel", _panel_sb(Color(0.04, 0.10, 0.24, 0.97), GOLD if human_won else NEON, 18, 18))
+	card.custom_minimum_size = Vector2(560, 420)
+	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD if human_won else ToonStyle.PANEL_LIGHT, 5, 7, 14), 22.0, 18.0, 22.0, 20.0))
 	cc.add_child(card)
+	ToonKit.animate_pop_in(card)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2670,12 +2665,25 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 
 	_play_endgame_celebration(human_won)
 	card.custom_minimum_size = Vector2(560, 420)
-	var title_s: String = "👑 JUARA LUDO 3D!" if human_won else "KALAH · COBA LAGI!"
-	var title_col: Color = GOLD if human_won else Color(0.98, 0.44, 0.54)
-	vb.add_child(UiTheme.label(title_s, 26, title_col, 6))
+	var title_row := HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", 10)
+	vb.add_child(title_row)
+	if human_won and ResourceLoader.exists("res://assets/ui/toon/icon_bp_crown.png"):
+		var cr := TextureRect.new()
+		cr.texture = load("res://assets/ui/toon/icon_bp_crown.png") as Texture2D
+		cr.custom_minimum_size = Vector2(34, 34)
+		cr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		title_row.add_child(cr)
+	var title_s: String = "JUARA LUDO 3D!" if human_won else "KALAH · COBA LAGI!"
+	var title_col: Color = ToonStyle.GOLD if human_won else Color(1.0, 0.62, 0.66)
+	title_row.add_child(UiTheme.label(title_s, 26, title_col, 6))
+	if human_won:
+		ToonKit.spawn_reward_burst(dim, Vector2(640, 320), "res://assets/ui/toon/icon_bp_coins.png", 12)
 	var stage_3d: Control = _make_endgame_3d_stage(human_won)
 	vb.add_child(stage_3d)
-	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  ★ %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
+	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  Bintang %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
 
 	var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
 	var xp_d: int = int(_last_match_reward.get("xp_delta", 0))
@@ -2689,7 +2697,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 
 	# Tabel ringkas klasemen peserta (Pemain + AI Ludo) & perubahan PTS
 	var st_panel := PanelContainer.new()
-	st_panel.add_theme_stylebox_override("panel", _panel_sb(Color(0.02, 0.06, 0.16, 0.88), Color(NEON.r, NEON.g, NEON.b, 0.45), 12, 10))
+	st_panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, ToonStyle.PANEL_LIGHT, 2, 4, 4), 12.0, 8.0, 12.0, 10.0))
 	vb.add_child(st_panel)
 	_victory_standings_box = VBoxContainer.new()
 	_victory_standings_box.add_theme_constant_override("separation", 4)
@@ -2708,12 +2716,11 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	btn_row.add_theme_constant_override("separation", 12)
 	vb.add_child(btn_row)
 
-	var replay_b := LobbyKit.cta("MAIN LAGI", Color(0.14, 0.86, 0.48), 52.0, 17)
-	replay_b.custom_minimum_size = Vector2(174, 50)
+	var replay_b: Button = ToonKit.btn("MAIN LAGI", "green", 17, Vector2(178, 50))
 	replay_b.pressed.connect(func(): _request_restart())
 	btn_row.add_child(replay_b)
 
-	var home_b := LobbyKit.hex_btn("LOBI UTAMA", NEON, 16, Vector2(174, 50))
+	var home_b: Button = ToonKit.btn("LOBI UTAMA", "blue", 16, Vector2(178, 50))
 	home_b.pressed.connect(func(): _request_exit())
 	btn_row.add_child(home_b)
 

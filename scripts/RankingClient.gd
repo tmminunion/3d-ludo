@@ -62,6 +62,8 @@ var equipped_cosmetics: Dictionary = {
 var shop_catalog: Array = []
 
 var active_season_title: String = ""
+var active_event_title: String = ""
+var active_event_mult: float = 1.0
 var login_gate_mode: String = "open"  # "open" (bypass langsung ke lobi) | "login" (tampilkan LoginGate Google/Tamu)
 var last_server_sync_unix: int = 0
 var _startup_sync_active: bool = false
@@ -1058,6 +1060,15 @@ func _on_leaderboard_done(result: int, code: int, _headers: PackedStringArray, b
 				login_gate_mode = lgm
 			_apply_rank_config((d["app_config"] as Dictionary).get("ludo_rank", null))
 		if d.has("season") and d["season"] is Dictionary:
+			if d.has("active_event") and d["active_event"] is Dictionary:
+				var evd: Dictionary = d["active_event"] as Dictionary
+				active_event_title = String(evd.get("title", "")).strip_edges()
+				active_event_mult = maxf(1.0, float(evd.get("xp_multiplier", evd.get("multiplier", 1.0))))
+			elif d.has("events") and d["events"] is Array and not (d["events"] as Array).is_empty():
+				var ev0: Variant = (d["events"] as Array)[0]
+				if ev0 is Dictionary:
+					active_event_title = String((ev0 as Dictionary).get("title", "")).strip_edges()
+					active_event_mult = maxf(1.0, float((ev0 as Dictionary).get("xp_multiplier", 1.0)))
 			var s_dict: Dictionary = d["season"] as Dictionary
 			active_season = String(s_dict.get("season_id", active_season))
 			var st: String = String(s_dict.get("title", "")).strip_edges()
@@ -1819,3 +1830,10 @@ func _load_local() -> void:
 				it["game_id"] = GAME_ID
 	_ensure_default_owned()
 	_ensure_ai_accounts()
+
+func active_event_summary() -> String:
+	if active_event_title == "":
+		return ""
+	if active_event_mult > 1.05:
+		return "EVENT: %s (%.1fx XP)" % [active_event_title, active_event_mult]
+	return "EVENT: %s" % active_event_title
