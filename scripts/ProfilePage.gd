@@ -675,42 +675,87 @@ class AvatarPreviewRing extends Control:
 
 class HeroShowcase extends Control:
 	var frame_col: Color = GOLD
-	var _clip: PanelContainer = null
-	var _tex: TextureRect = null
+	var cam: Camera3D = null
+	var pivot: Node3D = null
+	var pedestal_mat: StandardMaterial3D = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(250, 230)
+		custom_minimum_size = Vector2(240, 248)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ar := AspectRatioContainer.new()
-		ar.anchor_left = 0.10
-		ar.anchor_right = 0.90
-		ar.anchor_top = 0.0
-		ar.anchor_bottom = 0.84
-		ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(ar)
-		_clip = PanelContainer.new()
-		_clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-		_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ar.add_child(_clip)
-		_tex = TextureRect.new()
-		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_clip.add_child(_tex)
-		_apply_frame()
 
-	func _apply_frame() -> void:
-		if _clip == null:
-			return
-		_clip.add_theme_stylebox_override("panel", ToonStyle.sbox(Color(0.05, 0.12, 0.34, 1.0), 38, frame_col, 5, 6, 8))
+		var svc := SubViewportContainer.new()
+		svc.anchor_left = 0.02
+		svc.anchor_right = 0.98
+		svc.anchor_top = 0.0
+		svc.anchor_bottom = 0.92
+		svc.stretch = true
+		svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(svc)
 
-	func set_avatar(tex: Texture2D, col: Color) -> void:
+		var svp := SubViewport.new()
+		svp.transparent_bg = true
+		svp.own_world_3d = true
+		svp.msaa_3d = Viewport.MSAA_2X
+		svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		svc.add_child(svp)
+
+		var stage := Node3D.new()
+		svp.add_child(stage)
+
+		cam = Camera3D.new()
+		cam.position = Vector3(0.0, 1.08, 2.55)
+		cam.fov = 36.0
+		stage.add_child(cam)
+
+		var key_l := DirectionalLight3D.new()
+		key_l.rotation_degrees = Vector3(-36.0, 34.0, 0.0)
+		key_l.light_energy = 1.75
+		stage.add_child(key_l)
+
+		var rim_l := DirectionalLight3D.new()
+		rim_l.rotation_degrees = Vector3(-16.0, -145.0, 0.0)
+		rim_l.light_color = Color(0.42, 0.88, 1.0)
+		rim_l.light_energy = 1.15
+		stage.add_child(rim_l)
+
+		var fill_l := DirectionalLight3D.new()
+		fill_l.rotation_degrees = Vector3(12.0, -45.0, 0.0)
+		fill_l.light_color = Color(1.0, 0.90, 0.72)
+		fill_l.light_energy = 0.55
+		stage.add_child(fill_l)
+
+		var env := Environment.new()
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.62, 0.74, 0.94)
+		env.ambient_light_energy = 1.05
+		var we := WorldEnvironment.new()
+		we.environment = env
+		stage.add_child(we)
+
+		var ped := MeshInstance3D.new()
+		var pcm := CylinderMesh.new()
+		pcm.top_radius = 0.66
+		pcm.bottom_radius = 0.76
+		pcm.height = 0.11
+		ped.mesh = pcm
+		ped.position = Vector3(0.0, -0.055, 0.0)
+		pedestal_mat = StandardMaterial3D.new()
+		pedestal_mat.albedo_color = Color(0.10, 0.24, 0.54)
+		pedestal_mat.metallic = 0.62
+		pedestal_mat.roughness = 0.22
+		pedestal_mat.emission_enabled = true
+		pedestal_mat.emission = NEON
+		pedestal_mat.emission_energy_multiplier = 0.65
+		ped.material_override = pedestal_mat
+		stage.add_child(ped)
+
+		pivot = Node3D.new()
+		stage.add_child(pivot)
+
+	func set_avatar(_tex: Texture2D, col: Color) -> void:
 		frame_col = col
-		if _tex != null:
-			_tex.texture = tex
-		_apply_frame()
 		queue_redraw()
 
 	func _ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
@@ -728,10 +773,17 @@ class HeroShowcase extends Control:
 
 	func _draw() -> void:
 		var cx: float = size.x * 0.5
-		var base_y: float = size.y * 0.90
+		var base_y: float = size.y * 0.88
 		var rx: float = size.x * 0.46
+		# Sorotan cahaya belakang pion 3D (radiant spotlight modern)
+		var spot_c := Vector2(cx, size.y * 0.46)
+		for i in range(4):
+			var r_s: float = size.x * (0.48 - float(i) * 0.08)
+			var a_s: float = 0.06 + float(i) * 0.035
+			draw_circle(spot_c, r_s, Color(0.32, 0.74, 1.0, a_s))
+		draw_circle(spot_c, size.x * 0.22, Color(frame_col.r, frame_col.g, frame_col.b, 0.14))
 		# Cahaya lantai & podium bertingkat (biru + rim emas)
-		_ellipse(Vector2(cx, base_y + 4.0), rx * 1.08, 22.0, Color(0.30, 0.62, 1.0, 0.25))
+		_ellipse(Vector2(cx, base_y + 4.0), rx * 1.12, 24.0, Color(0.30, 0.72, 1.0, 0.30))
 		_ellipse(Vector2(cx, base_y + 8.0), rx, 18.0, Color(0.03, 0.09, 0.30, 0.55))
 		_ellipse(Vector2(cx, base_y), rx * 0.96, 17.0, Color(0.10, 0.28, 0.74, 1.0))
 		_ellipse(Vector2(cx, base_y - 4.0), rx * 0.88, 14.0, Color(0.20, 0.46, 0.96, 1.0))
@@ -772,7 +824,7 @@ class StatusBadgePill extends PanelContainer:
 
 	func _apply_sb() -> void:
 		add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, accent, 2, 3, 2), 9.0, 3.0, 9.0, 4.0))
+			ToonStyle.sbox(Color(0.09, 0.34, 0.80), 14, ToonStyle.GOLD, 2, 4, 2), 9.0, 3.0, 9.0, 4.0))
 
 	func set_badge(txt: String, col: Color) -> void:
 		accent = col
@@ -791,7 +843,7 @@ class StatHudTile extends PanelContainer:
 		accent = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, col, 2, 4, 3), 10.0, 7.0, 10.0, 8.0))
+			ToonStyle.card_box(16), 10.0, 7.0, 10.0, 8.0))
 
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -984,15 +1036,23 @@ class AvatarCardOverlay extends Control:
 		var loop := poly.duplicate()
 		loop.append(poly[0])
 
-		var bd_col: Color = GOLD if is_selected else (rarity_col if is_unlocked else Color(0.32, 0.42, 0.60, 0.72))
+		# Kartu biru emboss: bayangan bawah tebal + list emas + sorot dalam (rarity hanya penanda sudut kiri atas)
+		var dn := PackedVector2Array()
+		for pt in loop:
+			dn.append(pt + Vector2(0.0, 3.0))
+		draw_polyline(dn, Color(0.01, 0.07, 0.30, 0.60), 5.0, true)
+		var gold_a: Color = Color(1.0, 0.82, 0.24, 0.96) if is_unlocked else Color(0.66, 0.54, 0.26, 0.62)
 		if is_selected:
-			draw_polyline(loop, Color(GOLD.r, GOLD.g, GOLD.b, 0.44), 8.5, true)
-			draw_polyline(loop, Color(1.0, 0.92, 0.46), 3.0, true)
-		elif is_unlocked:
-			draw_polyline(loop, Color(bd_col.r, bd_col.g, bd_col.b, 0.24), 5.0, true)
-			draw_polyline(loop, bd_col.lightened(0.14), 2.0, true)
+			draw_polyline(loop, Color(GOLD.r, GOLD.g, GOLD.b, 0.42), 9.0, true)
+			draw_polyline(loop, Color(1.0, 0.92, 0.46), 3.4, true)
 		else:
-			draw_polyline(loop, bd_col, 1.5, true)
+			draw_polyline(loop, gold_a, 2.4, true)
+		var inner := Gfx.chamfer_poly(w, h, cut, 6.0, 0.0)
+		var inner_loop := inner.duplicate()
+		inner_loop.append(inner[0])
+		draw_polyline(inner_loop, Color(0.62, 0.84, 1.0, 0.34 if is_unlocked else 0.12), 1.2, true)
+		if is_unlocked:
+			draw_colored_polygon(PackedVector2Array([Vector2(cut + 3.0, 4.0), Vector2(cut + 22.0, 4.0), Vector2(cut + 8.0, 12.0)]), Color(rarity_col.r, rarity_col.g, rarity_col.b, 0.95))
 
 		# Bintang rarity di bagian bawah kartu
 		var star_y: float = h - 11.0
@@ -1046,7 +1106,7 @@ class AvatarCardTile extends Button:
 		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var clip_sb := StyleBoxFlat.new()
-		clip_sb.bg_color = Color(0.05, 0.10, 0.22, 0.96) if unlocked else Color(0.03, 0.06, 0.13, 0.94)
+		clip_sb.bg_color = Color(0.09, 0.32, 0.76, 1.0) if unlocked else Color(0.05, 0.17, 0.44, 0.96)
 		clip_sb.set_corner_radius_all(8)
 		clip.add_theme_stylebox_override("panel", clip_sb)
 		add_child(clip)
@@ -1190,7 +1250,7 @@ class PawnCardTile extends Button:
 		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var clip_sb := StyleBoxFlat.new()
-		clip_sb.bg_color = Color(0.05, 0.10, 0.22, 0.96) if installed else Color(0.03, 0.06, 0.13, 0.94)
+		clip_sb.bg_color = Color(0.09, 0.32, 0.76, 1.0) if installed else Color(0.05, 0.17, 0.44, 0.96)
 		clip_sb.set_corner_radius_all(8)
 		clip.add_theme_stylebox_override("panel", clip_sb)
 		add_child(clip)
@@ -1315,8 +1375,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _right_section == "pawn" and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
-		_pawn_preview_pivot.rotation.y += delta * 0.80
+	if visible and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
+		_pawn_preview_pivot.rotation.y += delta * 0.72
 
 
 func _on_dlc_updated() -> void:
@@ -1352,12 +1412,18 @@ func _on_server_profile_synced(ok: bool, _pl: Dictionary) -> void:
 
 func _input_box_style(border_col: Color, bw: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.07, 0.16, 0.96)
-	sb.set_corner_radius_all(10)
-	sb.border_color = border_col
-	sb.set_border_width_all(bw)
-	sb.shadow_color = Color(border_col.r, border_col.g, border_col.b, 0.24)
-	sb.shadow_size = 6
+	sb.bg_color = Color(0.05, 0.18, 0.52, 0.98)
+	sb.set_corner_radius_all(12)
+	var focus_like: bool = border_col.is_equal_approx(GOLD)
+	sb.border_color = Color(1.0, 0.90, 0.46) if focus_like else Color(1.0, 0.80, 0.22, 0.92)
+	sb.border_width_left = bw
+	sb.border_width_top = bw
+	sb.border_width_right = bw
+	sb.border_width_bottom = bw + 2
+	sb.anti_aliasing = true
+	sb.shadow_color = Color(0.01, 0.06, 0.28, 0.40)
+	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(0, 3)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 6
@@ -1408,7 +1474,20 @@ func _build_ui() -> void:
 	var logo_wrap := CenterContainer.new()
 	logo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	logo_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo_wrap.add_child(ToonKit.logo(32))
+	if ResourceLoader.exists("res://assets/logo_header.png"):
+		var logo_box := Control.new()
+		logo_box.custom_minimum_size = Vector2(236, 68)
+		logo_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var logo_tex := TextureRect.new()
+		logo_tex.texture = load("res://assets/logo_header.png") as Texture2D
+		logo_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo_box.add_child(logo_tex)
+		logo_wrap.add_child(logo_box)
+	else:
+		logo_wrap.add_child(ToonKit.logo(32))
 	head.add_child(logo_wrap)
 
 	var vp_pill: Array = ToonKit.wallet_pill("coin", 17)
@@ -1436,16 +1515,30 @@ func _build_ui() -> void:
 	left.size_flags_stretch_ratio = 0.86
 	body.add_child(left)
 
-	var lv := VBoxContainer.new()
-	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_theme_constant_override("separation", 9)
-	left.add_child(lv)
+	var left_outer := VBoxContainer.new()
+	left_outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_outer.add_theme_constant_override("separation", 8)
+	left.add_child(left_outer)
 
 	var plate_wrap := CenterContainer.new()
 	plate_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate_wrap.add_child(ToonKit.title_plate("PROFIL & AVATAR PEMAIN", 22))
-	lv.add_child(plate_wrap)
+	plate_wrap.add_child(ToonKit.title_plate("PROFIL & AVATAR PEMAIN", 20))
+	left_outer.add_child(plate_wrap)
+
+	var left_scroll := ScrollContainer.new()
+	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	left_scroll.follow_focus = true
+	left_outer.add_child(left_scroll)
+
+	var lv := VBoxContainer.new()
+	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_theme_constant_override("separation", 8)
+	left_scroll.add_child(lv)
 
 	# Kartu Identitas Atas (Preview Avatar Cincin Neon + Nama + Rarity/Status)
 	var top_card := HBoxContainer.new()
@@ -1517,6 +1610,9 @@ func _build_ui() -> void:
 	lv.add_child(hero_row)
 
 	_hero = HeroShowcase.new()
+	_pawn_preview_cam = _hero.cam
+	_pawn_preview_pivot = _hero.pivot
+	_pawn_pedestal_mat = _hero.pedestal_mat
 	hero_row.add_child(_hero)
 
 	var side_col := VBoxContainer.new()
@@ -1526,12 +1622,18 @@ func _build_ui() -> void:
 	side_col.add_theme_constant_override("separation", 8)
 	hero_row.add_child(side_col)
 
+	var name_edit_wrap := VBoxContainer.new()
+	name_edit_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_edit_wrap.add_theme_constant_override("separation", 6)
+	name_edit_wrap.visible = false
+
 	var rename_btn := Button.new()
 	rename_btn.text = "✎  GANTI NAMA"
 	rename_btn.focus_mode = Control.FOCUS_NONE
-	rename_btn.custom_minimum_size = Vector2(0, 44)
+	rename_btn.custom_minimum_size = Vector2(0, 42)
 	ToonStyle.style_button(rename_btn, Color(0.62, 0.30, 0.94), 15, 18, Color(1, 1, 1))
 	rename_btn.pressed.connect(func():
+		name_edit_wrap.visible = true
 		if _name_input != null:
 			_name_input.grab_focus()
 			_name_input.select_all()
@@ -1540,7 +1642,7 @@ func _build_ui() -> void:
 	var photo_btn := Button.new()
 	photo_btn.text = "◉  GANTI FOTO"
 	photo_btn.focus_mode = Control.FOCUS_NONE
-	photo_btn.custom_minimum_size = Vector2(0, 44)
+	photo_btn.custom_minimum_size = Vector2(0, 42)
 	ToonStyle.style_button(photo_btn, ToonStyle.kind_color("green"), 15, 18, Color(1, 1, 1))
 	photo_btn.pressed.connect(func(): _set_right_section("avatar"))
 	side_col.add_child(photo_btn)
@@ -1552,12 +1654,13 @@ func _build_ui() -> void:
 	_xp_tile = StatHudTile.new("gem", "TOTAL XP", "0", GOLD)
 	side_col.add_child(_xp_tile)
 
-	# Bagian Ubah Nama Pemain
-	lv.add_child(_make_section_divider("UBAH NAMA PEMAIN (MAKS %d KARAKTER)" % PlayerProfile.MAX_NAME))
+	# Bagian Ubah Nama Pemain (muncul saat klik GANTI NAMA agar layout utama bersih seperti contoh)
+	lv.add_child(name_edit_wrap)
+	name_edit_wrap.add_child(_make_section_divider("UBAH NAMA PEMAIN (MAKS %d KARAKTER)" % PlayerProfile.MAX_NAME))
 
 	var input_row := HBoxContainer.new()
 	input_row.add_theme_constant_override("separation", 7)
-	lv.add_child(input_row)
+	name_edit_wrap.add_child(input_row)
 
 	_name_input = LineEdit.new()
 	_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1608,13 +1711,14 @@ func _build_ui() -> void:
 	_title_btn.add_theme_color_override("font_color", GOLD)
 	_title_btn.text = "🏅 GELAR PROFIL: PEMULA DADU (1/8) ▸"
 	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(0.06, 0.13, 0.28, 0.85)
-	tsb.border_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.45)
-	tsb.set_border_width_all(1)
-	tsb.set_corner_radius_all(8)
+	tsb.bg_color = Color(0.09, 0.34, 0.80, 1.0)
+	tsb.border_color = Color(1.0, 0.82, 0.24, 0.95)
+	tsb.set_border_width_all(2)
+	tsb.border_width_bottom = 4
+	tsb.set_corner_radius_all(12)
 	_title_btn.add_theme_stylebox_override("normal", tsb)
 	var tsb_h := tsb.duplicate() as StyleBoxFlat
-	tsb_h.bg_color = Color(0.10, 0.20, 0.40, 0.92)
+	tsb_h.bg_color = Color(0.16, 0.46, 0.94, 1.0)
 	_title_btn.add_theme_stylebox_override("hover", tsb_h)
 	_title_btn.add_theme_stylebox_override("pressed", tsb_h)
 	_title_btn.pressed.connect(_on_cycle_profile_title)
@@ -1659,13 +1763,13 @@ func _build_ui() -> void:
 	_google_btn.pressed.connect(_on_google_btn_pressed)
 	g_col.add_child(_google_btn)
 
-	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 58), 19, true, "chevron_r")
+	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 52), 18, true, "chevron_r")
 	done_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done_btn.pressed.connect(func():
 		_on_save_name()
 		back_requested.emit()
 	)
-	lv.add_child(done_btn)
+	left_outer.add_child(done_btn)
 
 	# ---------------- KOLOM KANAN: 5 Tab Heksagonal + Galeri Info + Bingkai Neon + Grid 5×2 ----------------
 	var right := HudFrame.new(14, 10)
@@ -1848,96 +1952,18 @@ func _build_ui() -> void:
 	_pawn_section_box.visible = false
 	rv.add_child(_pawn_section_box)
 
+	# Strip info pion aktif ringkas (preview 3D GLB sudah dipindah ke panggung hero kiri)
 	var p_top := PanelContainer.new()
 	p_top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_top.custom_minimum_size = Vector2(0, 148)
+	p_top.custom_minimum_size = Vector2(0, 68)
 	p_top.add_theme_stylebox_override("panel", _input_box_style(GOLD, 2))
 	_pawn_section_box.add_child(p_top)
 
-	var p_top_h := HBoxContainer.new()
-	p_top_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p_top_h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	p_top_h.add_theme_constant_override("separation", 14)
-	p_top.add_child(p_top_h)
-
-	# Panggung 3D Live
-	var vp_box := PanelContainer.new()
-	vp_box.custom_minimum_size = Vector2(186, 162)
-	vp_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var vpsb := StyleBoxFlat.new()
-	vpsb.bg_color = Color(0.03, 0.07, 0.18, 0.96)
-	vpsb.border_color = Color(NEON.r, NEON.g, NEON.b, 0.65)
-	vpsb.set_border_width_all(2)
-	vpsb.set_corner_radius_all(12)
-	vp_box.add_theme_stylebox_override("panel", vpsb)
-	p_top_h.add_child(vp_box)
-
-	var svc := SubViewportContainer.new()
-	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	svc.stretch = true
-	vp_box.add_child(svc)
-
-	var svp := SubViewport.new()
-	svp.transparent_bg = true
-	svp.own_world_3d = true
-	svp.msaa_3d = Viewport.MSAA_2X
-	svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	svc.add_child(svp)
-
-	var stage := Node3D.new()
-	svp.add_child(stage)
-
-	_pawn_preview_cam = Camera3D.new()
-	_pawn_preview_cam.position = Vector3(0.0, 1.12, 2.65)
-	_pawn_preview_cam.fov = 38.0
-	stage.add_child(_pawn_preview_cam)
-
-	var key_l := DirectionalLight3D.new()
-	key_l.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
-	key_l.light_energy = 1.65
-	stage.add_child(key_l)
-
-	var rim_l := DirectionalLight3D.new()
-	rim_l.rotation_degrees = Vector3(-18.0, -145.0, 0.0)
-	rim_l.light_color = Color(0.45, 0.88, 1.0)
-	rim_l.light_energy = 0.95
-	stage.add_child(rim_l)
-
-	var env := Environment.new()
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.58, 0.68, 0.88)
-	env.ambient_light_energy = 0.95
-	var we := WorldEnvironment.new()
-	we.environment = env
-	stage.add_child(we)
-
-	var ped := MeshInstance3D.new()
-	var pcm := CylinderMesh.new()
-	pcm.top_radius = 0.62
-	pcm.bottom_radius = 0.70
-	pcm.height = 0.10
-	ped.mesh = pcm
-	ped.position = Vector3(0.0, -0.05, 0.0)
-	_pawn_pedestal_mat = StandardMaterial3D.new()
-	_pawn_pedestal_mat.albedo_color = Color(0.08, 0.18, 0.36)
-	_pawn_pedestal_mat.metallic = 0.55
-	_pawn_pedestal_mat.roughness = 0.25
-	_pawn_pedestal_mat.emission_enabled = true
-	_pawn_pedestal_mat.emission = NEON
-	_pawn_pedestal_mat.emission_energy_multiplier = 0.55
-	ped.material_override = _pawn_pedestal_mat
-	stage.add_child(ped)
-
-	_pawn_preview_pivot = Node3D.new()
-	stage.add_child(_pawn_preview_pivot)
-
-	# Detail Karakter Pion Aktif
 	var p_info_v := VBoxContainer.new()
 	p_info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_info_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	p_info_v.add_theme_constant_override("separation", 6)
-	p_top_h.add_child(p_info_v)
+	p_info_v.add_theme_constant_override("separation", 3)
+	p_top.add_child(p_info_v)
 
 	var p_hdr_row := HBoxContainer.new()
 	p_hdr_row.add_theme_constant_override("separation", 8)
@@ -2242,12 +2268,9 @@ func _set_right_section(sec: String) -> void:
 	elif _right_section == "flag":
 		_rebuild_flag_cards()
 
-func _style_cosmetic_card(card: PanelContainer, active: bool, accent: Color, unlocked: bool) -> void:
-	var bg: Color = Color(0.14, 0.36, 0.84) if active else (ToonStyle.PANEL_DEEP if unlocked else Color(0.04, 0.12, 0.34, 0.88))
-	var rim: Color = ToonStyle.GOLD if active else (ToonStyle.PANEL_LIGHT if unlocked else Color(0.24, 0.42, 0.72, 0.55))
-	var sb: StyleBoxFlat = ToonStyle.with_margins(
-		ToonStyle.sbox(bg, 18, rim, 3 if active else 2, 5 if active else 4, 4), 8.0, 8.0, 8.0, 10.0)
-	card.add_theme_stylebox_override("panel", sb)
+func _style_cosmetic_card(card: PanelContainer, active: bool, _accent: Color, unlocked: bool) -> void:
+	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.card_box(18, active, not unlocked), 8.0, 8.0, 8.0, 10.0))
 
 func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, active: bool, unlocked: bool, is_dlc: bool, badge_txt: String, accent: Color, on_tap: Callable) -> PanelContainer:
 	var card := PanelContainer.new()
