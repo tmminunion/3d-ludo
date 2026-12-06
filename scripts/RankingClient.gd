@@ -922,6 +922,7 @@ func _on_sync_done(result: int, code: int, _headers: PackedStringArray, body: Pa
 		pending_queue.pop_front()
 	if parsed is Dictionary:
 		var d: Dictionary = parsed as Dictionary
+		_apply_rank_config(d.get("rank_config", null))
 		if d.has("rank_points"):
 			rank_points = int(d["rank_points"])
 		tier = normalize_tier(String(d.get("tier", "")), rank_points)
@@ -1033,9 +1034,7 @@ func _on_leaderboard_done(result: int, code: int, _headers: PackedStringArray, b
 			var lgm: String = String((d["app_config"] as Dictionary).get("login_gate_mode", "")).strip_edges().to_lower()
 			if lgm == "open" or lgm == "login":
 				login_gate_mode = lgm
-			var lr_v: Variant = (d["app_config"] as Dictionary).get("ludo_rank", null)
-			if lr_v is Dictionary and (lr_v as Dictionary).has("top"):
-				RankTiers.apply_top(int((lr_v as Dictionary).get("top", RankTiers.DEFAULT_TOP)))
+			_apply_rank_config((d["app_config"] as Dictionary).get("ludo_rank", null))
 		if d.has("season") and d["season"] is Dictionary:
 			var s_dict: Dictionary = d["season"] as Dictionary
 			active_season = String(s_dict.get("season_id", active_season))
@@ -1300,6 +1299,18 @@ static func rescale_old_rp(old_rp: int) -> int:
 			var hi_new: int = int((tiers_now[i + 1] as Array)[0])
 			return lo_new + int(float(old_rp - lo_old) / float(hi_old - lo_old) * float(hi_new - lo_new))
 	return 0
+
+# Konfigurasi rank dari server (Admin Panel: RP minimum Raja). Dipanggil dari respons leaderboard & hasil match.
+func _apply_rank_config(cfg: Variant) -> void:
+	if not (cfg is Dictionary):
+		return
+	var top_v: int = int((cfg as Dictionary).get("top", 0))
+	if top_v <= 0 or top_v == RankTiers.top:
+		return
+	RankTiers.apply_top(top_v)
+	if tier != UNRANKED_TIER:
+		tier = _compute_tier(rank_points)
+	_save_local()
 
 static func normalize_tier(raw_tier: String, rp: int) -> String:
 	var clean: String = raw_tier.strip_edges()
