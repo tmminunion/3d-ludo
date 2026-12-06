@@ -1,7 +1,7 @@
 {
  "id": "sky_bright",
  "title": "Sky Bright",
- "subtitle": "Out of the Box: jalur luar Lantai 1 -> Tangga Naik -> Lantai 2 Battle Ring -> Puncak",
+ "subtitle": "Jalur Luar + Jalur Klasik Aktif + Tangga di Sebelahnya -> Battle Ring Lantai 2",
  "version": 1,
  "environment": {
   "sky_top": "#050914",

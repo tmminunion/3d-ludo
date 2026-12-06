@@ -123,21 +123,41 @@ const TRACK_GRID: Array = [
 ]
 
 const OUTER_RING_LEN: int = 64
-const OUTER_MAX_STEP: int = 62
-const STAIR_START_STEP: int = 63
-const STAIR_END_STEP: int = 67
-const RING2_START_STEP: int = 68
-const RING2_END_STEP: int = 83
+const OUTER_MAX_STEP: int = 30
+const CLASSIC_RING_LEN: int = 52
+const CLASSIC_START_STEP: int = 31
+const CLASSIC_END_STEP: int = 58
+const STAIR_START_STEP: int = 59
+const STAIR_END_STEP: int = 63
+const RING2_START_STEP: int = 64
+const RING2_END_STEP: int = 79
 const RING2_LEN: int = 16
-const FINISH_STEP: int = 84
+const FINISH_STEP: int = 80
 const RING2_ELEV: float = 1.75
 
 const START_TRACK_INDEX: Array = [0, 16, 32, 48]
+const CLASSIC_ENTRY_INDEX: Array = [23, 36, 49, 10]
+const CLASSIC_SAFE_INDICES: Array = [0, 8, 13, 21, 26, 34, 39, 47]
 const RING2_START_INDEX: Array = [0, 4, 8, 12]
 const RING2_SAFE_INDICES: Array = [0, 4, 8, 12]
 const SPEED_BOOST_TILES: Array = [6, 22, 38, 54]
 const SPEED_BOOST_DELTA: int = 4
-const TIER2_FALL_STEP: int = 48
+const TIER2_FALL_STEP: int = 50
+
+const CLASSIC_TRACK_GRID: Array = [
+	Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6),
+	Vector2i(6, 5), Vector2i(6, 4), Vector2i(6, 3), Vector2i(6, 2), Vector2i(6, 1), Vector2i(6, 0),
+	Vector2i(7, 0), Vector2i(8, 0),
+	Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(8, 5),
+	Vector2i(9, 6), Vector2i(10, 6), Vector2i(11, 6), Vector2i(12, 6), Vector2i(13, 6), Vector2i(14, 6),
+	Vector2i(14, 7), Vector2i(14, 8),
+	Vector2i(13, 8), Vector2i(12, 8), Vector2i(11, 8), Vector2i(10, 8), Vector2i(9, 8),
+	Vector2i(8, 9), Vector2i(8, 10), Vector2i(8, 11), Vector2i(8, 12), Vector2i(8, 13), Vector2i(8, 14),
+	Vector2i(7, 14), Vector2i(6, 14),
+	Vector2i(6, 13), Vector2i(6, 12), Vector2i(6, 11), Vector2i(6, 10), Vector2i(6, 9),
+	Vector2i(5, 8), Vector2i(4, 8), Vector2i(3, 8), Vector2i(2, 8), Vector2i(1, 8), Vector2i(0, 8),
+	Vector2i(0, 7), Vector2i(0, 6),
+]
 
 const RING2_GRID: Array = [
 	Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5), Vector2i(6, 5),
@@ -146,12 +166,12 @@ const RING2_GRID: Array = [
 	Vector2i(7, 9), Vector2i(6, 9), Vector2i(5, 9), Vector2i(5, 8),
 ]
 
-# 5 anak tangga menanjak dari 4 gerbang jalur luar menuju Lantai 2 Battle Ring
+# 5 anak tangga di sebelah jalur Klasik menuju Lantai 2 Battle Ring
 const HOME_LANES: Array = [
-	[Vector2i(0, 7), Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7)],     # 0: Merah (Barat)
-	[Vector2i(7, 0), Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4)],     # 1: Biru (Utara)
-	[Vector2i(14, 7), Vector2i(13, 7), Vector2i(12, 7), Vector2i(11, 7), Vector2i(10, 7)], # 2: Hijau (Timur)
-	[Vector2i(7, 14), Vector2i(7, 13), Vector2i(7, 12), Vector2i(7, 11), Vector2i(7, 10)], # 3: Kuning (Selatan)
+	[Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)],     # 0: Merah
+	[Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4), Vector2i(7, 5)],     # 1: Biru
+	[Vector2i(13, 7), Vector2i(12, 7), Vector2i(11, 7), Vector2i(10, 7), Vector2i(9, 7)], # 2: Hijau
+	[Vector2i(7, 13), Vector2i(7, 12), Vector2i(7, 11), Vector2i(7, 10), Vector2i(7, 9)], # 3: Kuning
 ]
 
 # 4 slot markas yard per tim (2x2)
@@ -265,6 +285,9 @@ static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: flo
 	if steps <= OUTER_MAX_STEP:
 		var g_idx: int = (int(START_TRACK_INDEX[ti]) + steps) % OUTER_RING_LEN
 		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02 + track_elev(g_idx))
+	if steps <= CLASSIC_END_STEP:
+		var c_idx: int = (int(CLASSIC_ENTRY_INDEX[ti]) + (steps - CLASSIC_START_STEP)) % CLASSIC_RING_LEN
+		return grid_to_world(CLASSIC_TRACK_GRID[c_idx], tile_h + 0.02)
 	if steps <= STAIR_END_STEP:
 		var lane: Array = HOME_LANES[ti] as Array
 		var step_i: int = steps - STAIR_START_STEP
@@ -2538,6 +2561,32 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			barr.rotation = Vector3(PI * 0.5, atan2(bdir.x, bdir.y), 0.0)
 			barr.material_override = _mat(Color(0.98, 0.84, 0.28), 0.24, 0.72, 0.0)
 			root.add_child(barr)
+
+	# 3b. Jalur Klasik Dalam (52 petak aktif + bintang aman + panah masuk dari Jalur Luar)
+	for cidx in range(CLASSIC_TRACK_GRID.size()):
+		var ccell: Vector2i = CLASSIC_TRACK_GRID[cidx]
+		var cmi := MeshInstance3D.new()
+		var cbm := BoxMesh.new()
+		cbm.size = Vector3(TILE_STEP * 0.88, tile_h, TILE_STEP * 0.88)
+		cmi.mesh = cbm
+		cmi.position = grid_to_world(ccell, tile_h * 0.5)
+		var c_entry_t: int = CLASSIC_ENTRY_INDEX.find(cidx)
+		if c_entry_t >= 0:
+			cmi.material_override = _create_tile_mat(tile_style, (team_cols[c_entry_t] as Color).lightened(0.18), trim_col, 0.34, 0.14, 0.0)
+		else:
+			cmi.material_override = tile_m_a if (cidx % 2 == 0) else tile_m_b
+		root.add_child(cmi)
+		if CLASSIC_SAFE_INDICES.has(cidx):
+			var cst := MeshInstance3D.new()
+			var cstm := CylinderMesh.new()
+			cstm.top_radius = 0.25
+			cstm.bottom_radius = 0.29
+			cstm.height = 0.06
+			cstm.radial_segments = 5
+			cst.mesh = cstm
+			cst.position = grid_to_world(ccell, tile_h + 0.03)
+			cst.material_override = star_m
+			root.add_child(cst)
 
 	# 4. 4x5 Anak Tangga Menanjak dari Jalur Luar Lantai 1 menuju Lantai 2 Battle Ring
 	var home_tiles: Dictionary = {}
