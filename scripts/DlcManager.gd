@@ -254,6 +254,8 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 						var k_s: String = String(p.get("kind", "")).strip_edges().to_lower()
 						if is_act and (is_req or k_s == "ludo"):
 							_enqueue_pkg_if_needed(p, false)
+						elif is_act and (k_s == "pawn" or k_s == "dice" or k_s == "flag"):
+							_enqueue_thumb_only(p)
 		else:
 			last_debug_status = "DLC ERR manifest parse (b=%d)" % body.size()
 			dlc_updated.emit()
@@ -269,6 +271,28 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 	_sync_total = maxi(_sync_total, _sync_done + _dl_queue.size() + (0 if _dl_active.is_empty() else 1))
 	manifest_loaded.emit(packages)
 	_pump_downloads()
+
+
+func _enqueue_thumb_only(pkg: Dictionary) -> bool:
+	var pid: String = _safe_id(String(pkg.get("id", "")))
+	var thumb_url: String = String(pkg.get("thumb_url", "")).strip_edges()
+	if pid == "" or not thumb_url.begins_with("http"):
+		return false
+	var tdest: String = _thumb_path_for(pid)
+	var rec: Dictionary = _installed.get(pid, {}) as Dictionary
+	var local_turl: String = String(rec.get("thumb_url", ""))
+	if local_turl == thumb_url and FileAccess.file_exists(tdest):
+		return false
+	if _is_queued_dest(tdest):
+		return false
+	_dl_queue.append({
+		"pkg": pkg,
+		"pkg_id": pid,
+		"is_thumb": true,
+		"url": thumb_url,
+		"dest": tdest,
+	})
+	return true
 
 
 func _enqueue_pkg_if_needed(pkg: Dictionary, force: bool) -> bool:
