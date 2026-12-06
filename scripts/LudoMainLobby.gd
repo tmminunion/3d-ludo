@@ -900,6 +900,15 @@ func _load_all_boards() -> Array:
 			"lock": li,
 			"rules": rules,
 		})
+	out.insert(mini(1, out.size()), {
+		"id": "sky_spiral_temple",
+		"title": "Sky Spiral 3 Lantai",
+		"subtitle": "Papan 3 lantai menanjak dengan Trampolin & Perosotan Pelangi",
+		"category": "MODE BARU · 3 LANTAI",
+		"accent": Color(0.18, 0.88, 0.56),
+		"lock": {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
+		"rules": {},
+	})
 	return out
 
 func _board_category(bid: String, li: Dictionary) -> String:
@@ -1184,9 +1193,6 @@ func _build_ui() -> void:
 	shop_btn.pressed.connect(func(): shop_requested.emit())
 	left_nav.add_child(shop_btn)
 
-	var spiral_btn := CyberNavBtn.new("star", "SKY SPIRAL", Color(0.18, 0.88, 0.56))
-	spiral_btn.pressed.connect(func(): sky_spiral_requested.emit())
-	left_nav.add_child(spiral_btn)
 
 	var daily_btn := CyberNavBtn.new("hadiah", "HADIAH", Color(1.0, 0.42, 0.78))
 	daily_btn.badge_count = 1 if bool(PlayerProfile.daily_status().get("can_claim", false)) else 0
@@ -1859,6 +1865,9 @@ func _activate_board(bd: Dictionary) -> void:
 				_hint_lbl.text = String(li.get("hint", Loc.t("ludo.locked_default", "Papan ini masih terkunci.")))
 		return
 	_selected_board = bid
+	if bid == "sky_spiral_temple":
+		sky_spiral_requested.emit()
+		return
 	map_selected.emit(bid)
 
 func _select_board_by_index(idx: int, animate: bool) -> void:
