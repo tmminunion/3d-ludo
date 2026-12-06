@@ -1753,6 +1753,13 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	if has_blockade:
 		rule_row.add_child(_make_rule_pill(ICON_RULE_SHIELD, "x2", Color(0.24, 0.12, 0.44, 0.94), Color(0.92, 0.80, 1.0), 16, 11))
 
+	var rank_bonus: int = LudoCatalog.get_board_rank_bonus(bid)
+	if rank_bonus > 0:
+		var rp_pill: Control = UiTheme.pill("+%d PTS" % rank_bonus, Color(0.28, 0.18, 0.02, 0.95), Color(1.0, 0.88, 0.28))
+		rp_pill.add_theme_font_size_override("font_size", 11)
+		rp_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rule_row.add_child(rp_pill)
+
 	var info_btn: Button = ToonKit.btn("i", "blue", 12, Vector2(28, 26))
 	var bd_cap: Dictionary = bd
 	info_btn.pressed.connect(func(): _open_rules_modal(bd_cap))

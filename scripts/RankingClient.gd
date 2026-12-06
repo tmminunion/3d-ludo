@@ -14,6 +14,7 @@ signal matchmaking_ready(ok: bool, opponents: Array)
 const Loc = preload("res://scripts/Loc.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const AiAccountsCatalog = preload("res://scripts/AiAccountsCatalog.gd")
 const SAVE_PATH: String = "user://ranking_state.json"
 const GAME_ID: String = "ludo3d"
@@ -633,7 +634,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 			+ kills * 10 - maxi(0, int(report.get("deaths", 0))) * 5
 		rp_delta = clampi(int(signf(float(score)) * roundf(absf(float(score)) / 10.0)), -10, 30)
 		if rp_delta > 0:
-			rp_delta = int(round(float(rp_delta) * diff_mult))
+			rp_delta = int(round(float(rp_delta) * diff_mult)) + LudoCatalog.get_board_rank_bonus(map_s)
 		rp_delta = maxi(rp_delta, -rank_points)
 	elif not is_short_match:
 		if won:

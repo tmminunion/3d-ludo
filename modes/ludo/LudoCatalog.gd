@@ -1439,6 +1439,28 @@ static func is_dlc_board(board_id: String) -> bool:
 	var bid: String = board_id.strip_edges().to_lower()
 	return not BUILTIN_ORDER.has(bid) and not FileAccess.file_exists("%s/%s.json" % [BUILTIN_DIR, bid])
 
+const DEFAULT_MAP_RANK_BONUS: Dictionary = {
+	"sky_island": 6,
+	"kutub_kristal": 4,
+	"copper_lab": 3,
+	"neon_nexus": 2,
+	"rumah_adat": 2,
+	"sawah_padi": 2,
+}
+
+static func get_board_rank_bonus(board_id: String) -> int:
+	var bid: String = board_id.strip_edges().to_lower()
+	if bid == "":
+		return 0
+	var m: Dictionary = _get_live_meta("board_" + bid, bid)
+	if m.has("rank_bonus_rp"):
+		return clampi(int(m["rank_bonus_rp"]), 0, 20)
+	var d: Dictionary = _read_exact_board_json(bid)
+	var rules: Dictionary = d.get("rules", {}) as Dictionary
+	if rules.has("rank_bonus_rp"):
+		return clampi(int(rules["rank_bonus_rp"]), 0, 20)
+	return int(DEFAULT_MAP_RANK_BONUS.get(bid, 0))
+
 static func _get_live_meta(primary_id: String, fallback_id: String = "") -> Dictionary:
 	var dlc: Node = _get_singleton("DlcManager")
 	if dlc == null or not dlc.has_method("get_item_meta"):
