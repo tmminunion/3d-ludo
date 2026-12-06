@@ -5,6 +5,11 @@ extends Node3D
 signal exit_requested
 signal restart_requested
 
+const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
+const SkySpiralTrackScript = preload("res://modes/sky_spiral/SkySpiralTrack.gd")
+const SkySpiralBoardBuilderScript = preload("res://modes/sky_spiral/SkySpiralBoardBuilder.gd")
+
 const DEFAULT_MAP_PATH: String = "res://modes/sky_spiral/maps/sky_spiral_temple.json"
 const TEAM_NAMES: Array = ["BIRU", "MERAH", "KUNING", "HIJAU"]
 const TEAM_COLORS: Array = [
@@ -14,7 +19,7 @@ const TEAM_COLORS: Array = [
 	Color(0.20, 0.76, 0.36),
 ]
 
-var _track: SkySpiralTrack = SkySpiralTrack.new()
+var _track = SkySpiralTrackScript.new()
 var _arena_refs: Dictionary = {}
 var _crown_node: Node3D = null
 var _sfx: Node = null
@@ -62,7 +67,7 @@ func start_mode(cfg: Dictionary) -> void:
 	if not _track.load_from_json(map_path):
 		_track.setup({})
 
-	_arena_refs = SkySpiralBoardBuilder.build_arena(self, _track)
+	_arena_refs = SkySpiralBoardBuilderScript.build_arena(self, _track)
 	_crown_node = _arena_refs.get("crown_node", null) as Node3D
 
 	_setup_camera()
@@ -253,7 +258,7 @@ func _choose_ai_pawn(candidates: Array, dice: int) -> int:
 		var next_prog: int = 0 if prog < 0 else prog + dice
 		var gtile: int = _track.progress_to_global_tile(int(pd["team"]), next_prog)
 		var sc: float = float(next_prog) * 2.0
-		if next_prog == SkySpiralTrack.FINISH_PROGRESS:
+		if next_prog == SkySpiralTrackScript.FINISH_PROGRESS:
 			sc += 200.0
 		if prog < 0:
 			sc += 45.0
@@ -274,7 +279,7 @@ func _has_opponent_at(team_idx: int, global_tile: int) -> bool:
 		var pd: Dictionary = pd_v as Dictionary
 		var pt: int = int(pd["team"])
 		var pr: int = int(pd["progress"])
-		if pt != team_idx and pr >= 0 and pr < SkySpiralTrack.FINISH_PROGRESS:
+		if pt != team_idx and pr >= 0 and pr < SkySpiralTrackScript.FINISH_PROGRESS:
 			if _track.progress_to_global_tile(pt, pr) == global_tile:
 				return true
 	return false
@@ -303,7 +308,7 @@ func _execute_move(pawn_global_idx: int) -> void:
 	var grant_bonus: bool = (_dice_val == 6)
 
 	# Cek kejadian spesial: Trampolin naik lantai atau Perosotan turun lantai!
-	if new_prog < SkySpiralTrack.FINISH_PROGRESS:
+	if new_prog < SkySpiralTrackScript.FINISH_PROGRESS:
 		var ev: Dictionary = _track.get_special_event(land_tile)
 		var etype: String = String(ev.get("type", ""))
 		if etype == "trampoline":
@@ -327,10 +332,10 @@ func _execute_move(pawn_global_idx: int) -> void:
 			land_tile = to_tile2
 
 	# Cek capture lawan jika bukan petak aman
-	if int(pd["progress"]) < SkySpiralTrack.FINISH_PROGRESS and not _track.is_safe_tile(land_tile):
+	if int(pd["progress"]) < SkySpiralTrackScript.FINISH_PROGRESS and not _track.is_safe_tile(land_tile):
 		for oi in range(_pawns.size()):
 			var opd: Dictionary = _pawns[oi] as Dictionary
-			if int(opd["team"]) != ti and int(opd["progress"]) >= 0 and int(opd["progress"]) < SkySpiralTrack.FINISH_PROGRESS:
+			if int(opd["team"]) != ti and int(opd["progress"]) >= 0 and int(opd["progress"]) < SkySpiralTrackScript.FINISH_PROGRESS:
 				if _track.progress_to_global_tile(int(opd["team"]), int(opd["progress"])) == land_tile:
 					opd["progress"] = -1
 					var op_node: Node3D = opd["node"] as Node3D
@@ -341,7 +346,7 @@ func _execute_move(pawn_global_idx: int) -> void:
 					grant_bonus = true
 
 	# Cek finish di Puncak Mahkota
-	if int(pd["progress"]) >= SkySpiralTrack.FINISH_PROGRESS:
+	if int(pd["progress"]) >= SkySpiralTrackScript.FINISH_PROGRESS:
 		_finished_counts[ti] = int(_finished_counts[ti]) + 1
 		grant_bonus = true
 		_play_sfx("victory")
@@ -354,7 +359,7 @@ func _execute_move(pawn_global_idx: int) -> void:
 
 func _tile_standing_pos(global_tile: int, pawn_global_idx: int) -> Vector3:
 	var base: Vector3 = _track.get_tile_pos(global_tile) + Vector3(0.0, 0.14, 0.0)
-	if global_tile == SkySpiralTrack.FINISH_PROGRESS:
+	if global_tile == SkySpiralTrackScript.FINISH_PROGRESS:
 		var ang: float = float(pawn_global_idx % 4) * (TAU / 4.0)
 		return base + Vector3(cos(ang) * 0.42, 0.0, sin(ang) * 0.42)
 	return base

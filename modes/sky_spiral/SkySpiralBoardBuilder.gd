@@ -1,5 +1,6 @@
 class_name SkySpiralBoardBuilder
 extends RefCounted
+const SkySpiralTrackScript = preload("res://modes/sky_spiral/SkySpiralTrackScript.gd")
 # SkySpiralBoardBuilder.gd — Builder 3D modular untuk papan bertingkat Sky Spiral.
 # Membaca geometri & data dari SkySpiralTrack + JSON map (terpisah dari LudoBoardBuilder.gd).
 # Semua material memakai PBR normal estetik tanpa emission glow berlebihan.
@@ -52,7 +53,7 @@ static func _add_cyl(parent: Node3D, r_top: float, r_bot: float, h: float, pos: 
 	parent.add_child(mi)
 	return mi
 
-static func build_arena(parent: Node3D, track: SkySpiralTrack) -> Dictionary:
+static func build_arena(parent: Node3D, track) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "SkySpiralArena"
 	parent.add_child(root)
@@ -125,7 +126,7 @@ static func build_arena(parent: Node3D, track: SkySpiralTrack) -> Dictionary:
 
 	# 3. Semua 48 ubin jalur 3 lantai + penanda Safe Star & Trampolin
 	var tile_meshes: Array = []
-	for gi in range(SkySpiralTrack.TOTAL_TRACK_TILES):
+	for gi in range(SkySpiralTrackScript.TOTAL_TRACK_TILES):
 		var tp: Vector3 = track.get_tile_pos(gi)
 		var mat_t: Material = m_stone if (gi % 2 == 0) else m_stone_alt
 		var is_tramp: bool = track.trampolines.has(gi)
@@ -135,8 +136,8 @@ static func build_arena(parent: Node3D, track: SkySpiralTrack) -> Dictionary:
 			mat_t = m_tramp
 		elif is_slide:
 			mat_t = _pbr(Color(0.92, 0.34, 0.52), 0.26, 0.12, 0.55)
-		elif gi in SkySpiralTrack.TEAM_START_OFFSETS:
-			var t_idx: int = SkySpiralTrack.TEAM_START_OFFSETS.find(gi)
+		elif gi in SkySpiralTrackScript.TEAM_START_OFFSETS:
+			var t_idx: int = SkySpiralTrackScript.TEAM_START_OFFSETS.find(gi)
 			mat_t = _pbr((TEAM_COLORS[t_idx] as Color).lightened(0.15), 0.34, 0.10)
 
 		var tile_mi := _add_box(root, Vector3(0.96, 0.16, 0.96), Vector3(tp.x, tp.y + 0.06, tp.z), mat_t)
