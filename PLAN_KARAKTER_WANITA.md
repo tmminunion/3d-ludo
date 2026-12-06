@@ -9,12 +9,12 @@
 ---
 
 ## Batch 1 — Legenda & Mitologi Dunia (6 Karakter)
-- [ ] `chibi_cleopatra` — **Cleopatra** (`LEGEND`): Ratu Mesir kuno bermahkota kobra emas, rambut bob hitam manik emas, kerah permata pirus. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_medusa` — **Medusa** (`LEGEND`): Gorgon chibi berkulit zamrud lembut, rambut ular emas-hijau melingkar, mata neon menyala. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_athena` — **Athena** (`EPIC`): Dewi kebijaksanaan berhelm perang emas, perisai burung hantu, jubah putih-biru langit. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_mulan` — **Mulan** (`EPIC`): Ksatria wanita berbaju zirah merah-emas, ikat rambut pita merah, pedang jade. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_freya` — **Freya** (`LEGEND`): Ksatria Nordik berhelm sayap perak, kalung emas berkilau, jubah ungu-salju. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_artemis` — **Artemis** (`EPIC`): Pemanah rembulan bertiara bulan sabit perak & busur cahaya cyan. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_cleopatra` — **Cleopatra** (`LEGEND`): Ratu Mesir kuno bermahkota kobra emas, rambut bob hitam manik emas, kerah permata pirus. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_medusa` — **Medusa** (`LEGEND`): Gorgon chibi berkulit zamrud lembut, rambut ular emas-hijau melingkar, mata neon menyala. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_athena` — **Athena** (`EPIC`): Dewi kebijaksanaan berhelm perang emas, perisai burung hantu, jubah putih-biru langit. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_aurora` — **Putri Aurora** (`EPIC`, original CupTip): Penjaga bintang berambut rose-gold, jepit bintang kristal, gaun cahaya aurora. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_freya` — **Freya** (`LEGEND`): Ksatria Nordik berhelm sayap perak, kalung emas berkilau, jubah ungu-salju. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_artemis` — **Artemis** (`EPIC`): Pemanah rembulan bertiara bulan sabit perak & busur cahaya cyan. (`.glb` + thumbnail `256×256`)
 
 ## Batch 2 — Srikandi & Putri Nusantara (6 Karakter)
 - [ ] `chibi_srikandi` — **Srikandi Panah** (`LEGEND`): Pemanah anggun berkonde emas, selempang merah-emas, busur panah cahaya. (`.glb` + thumbnail `256×256`)

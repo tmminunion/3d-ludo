@@ -186,7 +186,7 @@ def build_medusa():
     # Rambut ular melingkar khas Medusa (hijau zamrud + aksen TeamPrimary & emas)
     p.append(_paint(_sphere(0.33, (0, 0.85, -0.05), (1.06, 1.0, 1.0)), SNAKE_GREEN, rough=0.30))
     for i in range(8):
-        ang = (i / 8.0) * TAU if hasattr(math, "tau") else (i / 8.0) * 2.0 * math.pi
+        ang = (i / 8.0) * math.tau
         if abs(math.sin(ang)) < 0.2 and math.cos(ang) > 0:
             continue
         sx = math.sin(ang) * 0.36
