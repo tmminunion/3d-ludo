@@ -66,6 +66,12 @@ static func sbox(bg: Color, radius: int, border: Color, bw: int, bottom_bw: int 
 		sb.shadow_offset = Vector2(0, 4)
 	return sb
 
+# Kartu biru emboss dengan list (bingkai) emas: gaya futuristik utama kartu profil
+static func card_box(radius: int = 16, active: bool = false, locked: bool = false) -> StyleBoxFlat:
+	var bg: Color = Color(0.17, 0.50, 0.98) if active else (Color(0.05, 0.19, 0.50) if locked else Color(0.09, 0.34, 0.80))
+	var rim: Color = GOLD if not locked else Color(0.66, 0.54, 0.26, 0.70)
+	return sbox(bg, radius, rim, 3 if active else 2, 6 if active else 5, 5)
+
 # StyleBox tombol 3D emboss: bevel samping/atas halus, bibir bawah tebal, bayangan lembut.
 static func btn_box(base: Color, radius: int, pressed: bool, pad_h: float = 16.0) -> StyleBoxFlat:
 	var rim: Color = base.darkened(0.46)
