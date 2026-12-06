@@ -44,3 +44,5 @@
 - [ ] Semua `.glb` memakai silinder/torus sumbu-Y datar (`H = 1.350`, `Ymin = 0.000`, ukuran `< 250 KB`, valid header `glTF`).
 - [ ] Setiap karakter memiliki thumbnail 3D chibi `256×256` JPEG estetik (`< 35 KB`).
 - [ ] Publikasi ke **DLC Global** (`/api/dlc`, `target_games = "ludo3d"`) atau **Core** sesuai pilihan, lalu verifikasi di Shop & Profil Web/Android.
+
+> **Kebijakan Core-Only (2026-12-06):** Semua karakter pion 3D (.glb + thumbnail) masuk **Core** (`assets/pawns/` + `assets/pawns/thumbs/` + `scripts/PawnCatalog.gd`) dan ikut dibundel di build APK/Web agar tidak rawan gagal download atau beda karakter saat Mabar. Setiap gambar karakter juga otomatis didaftarkan sebagai Avatar Core (`assets/avatars/`).

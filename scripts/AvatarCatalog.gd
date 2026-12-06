@@ -108,6 +108,7 @@ const AVATARS: Array = [
 	{"id": "av_66", "name": "Ratu Samudra",      "rarity": "LEGEND"},
 	{"id": "av_67", "name": "Putri Mawar",       "rarity": "RARE"},
 	{"id": "av_68", "name": "Penari Merak",      "rarity": "EPIC"},
+	{"id": "av_69", "name": "Naga Mungil",     "rarity": "LEGEND", "locked": false},
 ]
 
 static var _tex_cache: Dictionary = {}
