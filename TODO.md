@@ -102,3 +102,17 @@
 - [x] **9.1 Katalog 144 Bot AI Ludo (`scripts/AiAccountsCatalog.gd`, `scripts/RankingClient.gd`):** Samakan 144 bot lokal (`ai-bot-l001`..`ai-bot-l144`) dengan `LUDO_AI` di `api/_ludo_ai.js`, terima guest bot dari matchmaking server, teruskan field `deaths` AI ke `/api/match`, dan samakan rumus `_compute_ai_match_delta` untuk Ludo.
 - [x] **9.2 Header Lobi Utama (`scripts/LudoMainLobby.gd`, `scripts/RankingClient.gd`):** Perbaiki signature handler signal (`mission_claimed`, `item_purchased`), hubungkan `leaderboard_loaded` & `sync_completed`, perbaiki typo `claimable_missions_count()`, dan tambah `level_progress_ratio()` untuk mini XP bar.
 - [x] **9.3 Konsistensi Hadiah Misi & Status Unranked (`api/_ludo_rank.js`, `MissionsPage.gd`, `RankingPanel.gd`, `PlayerProfile.gd`, `SeasonProgressPage.gd`, `LudoMode.gd`):** Kunci `reward_rp = 0` pada misi Ludo agar UI tidak menampilkan `+PTS` semu, kenali status `"Belum Berperingkat"` di Leaderboard & Season Progress, ubah default tier ke `"Prajurit"`, serta tampilkan delta PTS lokal langsung di modal akhir pertandingan.
+
+---
+
+## Phase 10: Dua Map Core Baru yang Segar (`samudra_karang` & `kutub_kristal`) (Done)
+- [x] **10.1 Map Core #1 — Laguna Karang Mutiara (`modes/ludo/boards/samudra_karang.json`):** Tema bawah laut tropis pirus dengan ubin riak air mutiara (`tile_style: "coral"`), Kerang Mutiara Raksasa terbuka + Mutiara bercahaya melayang di tengah (`center_style: "pearl_shell"`), gugus karang bercabang & diorama laguna (`yard_deco: "coral_reef"`), serta aturan giliran bonus dari angka 6 & makan pion.
+- [x] **10.2 Map Core #2 — Gletser Aurora Kristal (`modes/ludo/boards/kutub_kristal.json`):** Tema dataran es sebening kaca di bawah langit Aurora Borealis dengan ubin faset es (`tile_style: "ice"`), Obelisk Kristal Es melayang ber-halo aurora (`center_style: "ice_crystal"`), kristal kuarsa heksagonal & teras gletser (`yard_deco: "ice_crystal"`), aturan blokade beku, serta partikel salju (`snow`) di Lobi Utama.
+- [x] **10.3 Aset Poster & Backdrop + Integrasi Lobi & Studio (`assets/ludo/*`, `LudoCatalog.gd`, `LudoMainLobby.gd`, `web-studio/data/manifest.json`):** Tambahkan `poster_samudra_karang.jpg`, `bg_samudra_karang.jpg`, `poster_kutub_kristal.jpg`, dan `bg_kutub_kristal.jpg`, daftarkan di urutan terdepan `BUILTIN_ORDER`, dan perbarui manifest Studio.
+
+---
+
+## Phase 11: 10 Core Dadu 3D Futuristik Ber-Atlas UV & Emisi HDR (Done)
+- [x] **11.1 Generator 10 Atlas UV 3×2 & Thumbnail Pameran 3D (`tools/gen_futuristic_dice.py` → `assets/ludo/dice/`):** Bangun 10 skin dadu futuristik (`quantum_core`, `mecha_titanium`, `plasma_vortex`, `matrix_cipher`, `holo_prism`, `cyber_samurai`, `ion_thruster`, `solar_fusion`, `cryo_zero`, `omega_singularity`) lengkap dengan pola PCB/karbon/matriks/singularitas, bingkai chamfer neon, dan thumbnail kubus 3D isometrik di atas pedestal reaktor.
+- [x] **11.2 Emisi HDR Mata Dadu pada Dadu Atlas (`modes/ludo/LudoBoardBuilder.gd`):** Aktifkan dukungan `pip_emission` selektif untuk dadu ber-atlas UV agar mata dadu laser berpendar tajam di 3D tanpa mencuci warna bodi gelap.
+- [x] **11.3 Registrasi Katalog & Preferensi AI (`modes/ludo/LudoCatalog.gd`, `modes/ludo/LudoMode.gd`):** Daftarkan ke-10 dadu baru ke `BUILTIN_DICE_ORDER` & `BUILTIN_DICE` (4 Gratis, 3 VP, 3 Rank sesuai skala baru) serta tambahkan ke variasi dadu lawan AI.

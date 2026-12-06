@@ -305,6 +305,18 @@ static func _build_cinematic_lut(env_d: Dictionary) -> Texture2D:
 		md_c = Color(0.510, 0.520, 0.555)
 		hi_c = Color(0.770, 0.785, 0.805)
 		wht_c = Color(0.985, 0.992, 1.000)
+	elif preset == "aqua_reef":
+		blk_c = Color(0.035, 0.080, 0.115)
+		sh_c = Color(0.235, 0.305, 0.340)
+		md_c = Color(0.495, 0.545, 0.555)
+		hi_c = Color(0.765, 0.805, 0.795)
+		wht_c = Color(0.985, 1.000, 0.995)
+	elif preset == "arctic_aurora":
+		blk_c = Color(0.042, 0.072, 0.125)
+		sh_c = Color(0.248, 0.295, 0.355)
+		md_c = Color(0.505, 0.538, 0.568)
+		hi_c = Color(0.775, 0.808, 0.825)
+		wht_c = Color(0.990, 0.998, 1.000)
 	if env_d.has("lut_shadow"):
 		sh_c = _col(env_d.get("lut_shadow"), sh_c)
 	if env_d.has("lut_mid"):
@@ -445,6 +457,43 @@ static func _generate_tile_texture(style: String, base_col: Color, accent_col: C
 				elif x >= sz - 8 or y >= sz - 8:
 					c_px = c_px.darkened(0.14)
 				img.set_pixel(x, y, c_px)
+	elif style == "coral":
+		# Ubin mutiara laut dengan riak gelombang caustics pirus & bingkai kerang berkilau
+		var pearl_hi: Color = Color(0.98, 1.0, 1.0)
+		var caustic_c: Color = base_col.lerp(accent_col, 0.42).lightened(0.16)
+		for y in range(6, sz - 6):
+			for x in range(6, sz - 6):
+				var w1: float = sin(float(x) * 0.11 + sin(float(y) * 0.08) * 1.9)
+				var w2: float = cos(float(y) * 0.10 - cos(float(x) * 0.09) * 1.7)
+				var net: float = absf(w1 + w2)
+				if net < 0.26:
+					var ca: float = (0.26 - net) / 0.26 * 0.52
+					img.set_pixel(x, y, _blend_px(img.get_pixel(x, y), caustic_c, ca))
+		for i in range(12, sz - 12):
+			img.set_pixel(i, 12, pearl_hi.lerp(accent_col, 0.35))
+			img.set_pixel(i, sz - 13, acc_soft)
+			img.set_pixel(12, i, pearl_hi.lerp(accent_col, 0.35))
+			img.set_pixel(sz - 13, i, acc_soft)
+	elif style == "ice":
+		# Ubin kristal es sebening kaca dengan garis faset diagonal & embun beku di tepi
+		var frost_rim: Color = Color(0.95, 0.99, 1.0)
+		var facet_hi: Color = base_col.lerp(accent_col, 0.36).lightened(0.22)
+		var crack_c: Color = accent_col.lightened(0.30)
+		for y in range(6, sz - 6):
+			for x in range(6, sz - 6):
+				var diag: float = float(x - y) * 0.045
+				var sheen: float = maxf(0.0, sin(diag) * 0.08)
+				var px_c: Color = img.get_pixel(x, y).lightened(sheen)
+				var f1: int = absi((x * 2 - y) - sz / 2)
+				var f2: int = absi((x + y * 2) - (sz * 3) / 2)
+				if f1 == 1 or f2 == 1:
+					px_c = _blend_px(px_c, crack_c, 0.38)
+				img.set_pixel(x, y, px_c)
+		for i in range(10, sz - 10):
+			img.set_pixel(i, 10, frost_rim)
+			img.set_pixel(10, i, frost_rim)
+			img.set_pixel(i, sz - 11, facet_hi)
+			img.set_pixel(sz - 11, i, facet_hi)
 
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
@@ -1484,6 +1533,289 @@ static func _build_neon_pylon_3d(body_col: Color, neon_col: Color, scale_f: floa
 		root.add_child(strip)
 	return root
 
+# Gugus terumbu karang bercabang & anemon bercahaya untuk map Samudra Karang
+static func _build_coral_clump_3d(coral_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "CoralClump3D"
+	var sand_m := _mat(Color(0.86, 0.80, 0.64), 0.78, 0.04)
+	var c1_m := _mat(coral_col, 0.34, 0.08, 0.28)
+	var c2_m := _mat(coral_col.lerp(Color(1.0, 0.48, 0.68), 0.55), 0.32, 0.08, 0.34)
+	var glow_m := _mat(glow_col, 0.16, 0.22, 1.35)
+	var bed := MeshInstance3D.new()
+	var bed_m := CylinderMesh.new()
+	bed_m.top_radius = 0.44
+	bed_m.bottom_radius = 0.52
+	bed_m.height = 0.10
+	bed_m.radial_segments = 10
+	bed.mesh = bed_m
+	bed.position.y = 0.05
+	bed.material_override = sand_m
+	n.add_child(bed)
+	var branches: Array = [
+		[Vector3(0.0, 0.46, 0.0), Vector3(0.0, 0.0, 6.0), 0.11, 0.78, c1_m],
+		[Vector3(-0.18, 0.34, 0.12), Vector3(14.0, 20.0, 18.0), 0.09, 0.56, c2_m],
+		[Vector3(0.19, 0.36, -0.10), Vector3(-12.0, -25.0, -16.0), 0.09, 0.60, c1_m],
+		[Vector3(0.10, 0.28, 0.18), Vector3(18.0, 0.0, -12.0), 0.08, 0.44, c2_m],
+		[Vector3(-0.14, 0.26, -0.16), Vector3(-16.0, 15.0, 14.0), 0.08, 0.42, c2_m],
+	]
+	for b_row in branches:
+		var br := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = float(b_row[2])
+		cm.top_radius = float(b_row[2]) * 0.68
+		cm.height = float(b_row[3])
+		cm.radial_segments = 8
+		br.mesh = cm
+		br.position = b_row[0] as Vector3
+		br.rotation_degrees = b_row[1] as Vector3
+		br.material_override = b_row[4] as Material
+		n.add_child(br)
+		var tip := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = float(b_row[2]) * 0.92
+		sm.height = sm.radius * 2.0
+		tip.mesh = sm
+		tip.position = Vector3(0.0, float(b_row[3]) * 0.5, 0.0)
+		tip.material_override = glow_m
+		br.add_child(tip)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+# Kerang mutiara raksasa terbuka (alas) + mutiara bercahaya melayang (crown berputar)
+static func _build_pearl_shell_base_3d(shell_col: Color, accent_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "PearlShellBase3D"
+	var outer_m := _mat(shell_col.darkened(0.08), 0.36, 0.16, 0.08)
+	var inner_m := _mat(Color(0.99, 0.95, 0.96), 0.18, 0.32, 0.22)
+	var reef_m := _mat(accent_col, 0.28, 0.18, 0.55)
+	var pedestal := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.96
+	pm.bottom_radius = 1.12
+	pm.height = 0.20
+	pm.radial_segments = 12
+	pedestal.mesh = pm
+	pedestal.position.y = 0.10
+	pedestal.material_override = _mat(Color(0.09, 0.42, 0.52), 0.48, 0.16)
+	n.add_child(pedestal)
+	# Katup kerang bawah
+	var bot_valve := MeshInstance3D.new()
+	var bvm := CylinderMesh.new()
+	bvm.top_radius = 0.92
+	bvm.bottom_radius = 0.62
+	bvm.height = 0.22
+	bvm.radial_segments = 12
+	bot_valve.mesh = bvm
+	bot_valve.scale = Vector3(1.08, 1.0, 0.92)
+	bot_valve.position = Vector3(0.0, 0.26, 0.06)
+	bot_valve.material_override = inner_m
+	n.add_child(bot_valve)
+	# Katup kerang atas terbuka miring dengan sirip kipas
+	var top_piv := Node3D.new()
+	top_piv.position = Vector3(0.0, 0.34, -0.58)
+	top_piv.rotation_degrees.x = -54.0
+	n.add_child(top_piv)
+	var top_valve := MeshInstance3D.new()
+	top_valve.mesh = bvm
+	top_valve.scale = Vector3(1.06, 0.85, 0.92)
+	top_valve.position = Vector3(0.0, 0.0, 0.56)
+	top_valve.material_override = outer_m
+	top_piv.add_child(top_valve)
+	for rib_i in range(-2, 3):
+		var rib := _add_box(top_piv, Vector3(0.11, 0.10, 0.96), Vector3(float(rib_i) * 0.24, 0.08, 0.56), reef_m)
+		rib.rotation_degrees.y = float(rib_i) * -7.5
+	for cx in [-0.88, 0.88]:
+		var mini_c := _build_coral_clump_3d(Color(1.0, 0.46, 0.64), accent_col, 0.52)
+		mini_c.position = Vector3(cx, 0.08, 0.42)
+		n.add_child(mini_c)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_pearl_orb_3d(pearl_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "PearlOrbCrown"
+	var pearl_m := _mat(pearl_col.lightened(0.22), 0.08, 0.38, 0.95)
+	var ring_m := _mat(glow_col, 0.14, 0.28, 1.55)
+	var pink_m := _mat(Color(1.0, 0.52, 0.76), 0.16, 0.24, 1.35)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.40
+	sm.height = 0.80
+	orb.mesh = sm
+	orb.material_override = pearl_m
+	n.add_child(orb)
+	for idx_r in range(2):
+		var tr := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.54 + float(idx_r) * 0.12
+		tm.outer_radius = tm.inner_radius + 0.045
+		tr.mesh = tm
+		tr.rotation_degrees = Vector3(26.0 if idx_r == 0 else -28.0, float(idx_r) * 45.0, 18.0 if idx_r == 0 else -22.0)
+		tr.material_override = ring_m if idx_r == 0 else pink_m
+		n.add_child(tr)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_reef_terraces(root: Node3D) -> void:
+	var reef_rock := _mat(Color(0.08, 0.34, 0.46), 0.78, 0.08)
+	var sand_rim := _mat(Color(0.84, 0.78, 0.62), 0.80, 0.04)
+	var lagoon_water := _mat(Color(0.14, 0.82, 0.88), 0.06, 0.40, 0.32)
+	var palette: Array = [
+		Color(1.0, 0.44, 0.62),
+		Color(1.0, 0.62, 0.28),
+		Color(0.26, 0.94, 0.84),
+		Color(0.76, 0.46, 1.0),
+	]
+	for side in [-1.0, 1.0]:
+		for tier in range(2):
+			var y: float = -0.52 - 0.52 * float(tier)
+			var z: float = side * (10.0 + 2.6 * float(tier))
+			for col in range(3):
+				var x: float = float(col - 1) * (5.6 + 0.45 * float(tier))
+				var w: float = 5.3 + 0.45 * float(tier)
+				_add_box(root, Vector3(w, 0.56, 2.4), Vector3(x, y - 0.30, z), reef_rock)
+				_add_box(root, Vector3(w - 0.26, 0.05, 2.1), Vector3(x, y, z), lagoon_water)
+				_add_box(root, Vector3(w, 0.14, 0.16), Vector3(x, y + 0.03, z - side * 1.12), sand_rim)
+				for ci in range(3):
+					var c_col: Color = palette[(col + ci + tier) % palette.size()] as Color
+					var clump := _build_coral_clump_3d(c_col, Color(0.32, 0.98, 0.92), 0.78 - 0.10 * float(tier))
+					clump.position = Vector3(x + float(ci - 1) * 1.55, y + 0.02, z + float((ci % 2) * 2 - 1) * 0.42)
+					clump.rotation_degrees.y = float((col * 3 + ci) * 47)
+					root.add_child(clump)
+
+# Gugus kristal es heksagonal & obelisk aurora untuk map Kutub Kristal
+static func _build_ice_cluster_3d(ice_col: Color, aurora_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "IceCluster3D"
+	var snow_m := _mat(Color(0.90, 0.96, 1.0), 0.65, 0.06)
+	var ice_m := _mat(ice_col.lightened(0.18), 0.12, 0.34, 0.55)
+	var aur_m := _mat(aurora_col, 0.10, 0.30, 1.45)
+	var pad := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.42
+	pm.bottom_radius = 0.50
+	pm.height = 0.10
+	pm.radial_segments = 6
+	pad.mesh = pm
+	pad.position.y = 0.05
+	pad.material_override = snow_m
+	n.add_child(pad)
+	var shards: Array = [
+		[Vector3(0.0, 0.52, 0.0), Vector3(0.0, 15.0, 0.0), 0.16, 0.96, ice_m],
+		[Vector3(-0.18, 0.36, 0.10), Vector3(12.0, 40.0, 18.0), 0.12, 0.66, aur_m],
+		[Vector3(0.18, 0.38, -0.08), Vector3(-10.0, -30.0, -16.0), 0.12, 0.70, ice_m],
+		[Vector3(0.08, 0.28, 0.18), Vector3(18.0, 10.0, -10.0), 0.10, 0.48, aur_m],
+		[Vector3(-0.12, 0.26, -0.16), Vector3(-16.0, -20.0, 12.0), 0.10, 0.44, ice_m],
+	]
+	for s_row in shards:
+		var sp := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = float(s_row[2])
+		cm.top_radius = 0.02
+		cm.height = float(s_row[3])
+		cm.radial_segments = 6
+		sp.mesh = cm
+		sp.position = s_row[0] as Vector3
+		sp.rotation_degrees = s_row[1] as Vector3
+		sp.material_override = s_row[4] as Material
+		n.add_child(sp)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_ice_obelisk_base_3d(ice_col: Color, aurora_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "IceObeliskBase3D"
+	var base_m := _mat(ice_col.darkened(0.12), 0.20, 0.32, 0.22)
+	var rim_m := _mat(aurora_col, 0.12, 0.28, 1.25)
+	for step_i in range(2):
+		var dais := MeshInstance3D.new()
+		var dm := CylinderMesh.new()
+		dm.top_radius = 0.98 - float(step_i) * 0.24
+		dm.bottom_radius = 1.10 - float(step_i) * 0.22
+		dm.height = 0.16
+		dm.radial_segments = 6
+		dais.mesh = dm
+		dais.position.y = 0.08 + float(step_i) * 0.15
+		dais.material_override = base_m if step_i == 0 else rim_m
+		n.add_child(dais)
+	for k in range(4):
+		var ang: float = float(k) * (PI * 0.5) + PI * 0.25
+		var prong := MeshInstance3D.new()
+		var pm := CylinderMesh.new()
+		pm.bottom_radius = 0.14
+		pm.top_radius = 0.02
+		pm.height = 0.72
+		pm.radial_segments = 6
+		prong.mesh = pm
+		prong.position = Vector3(cos(ang) * 0.78, 0.42, sin(ang) * 0.78)
+		prong.rotation_degrees = Vector3(-sin(ang) * 24.0, 0.0, cos(ang) * 24.0)
+		prong.material_override = rim_m
+		n.add_child(prong)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_ice_obelisk_crown_3d(ice_col: Color, aurora_col: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = "IceObeliskCrown"
+	var core_m := _mat(ice_col.lightened(0.28), 0.06, 0.42, 1.35)
+	var aur_m := _mat(aurora_col, 0.10, 0.32, 1.65)
+	# Berlian kristal kembar atas-bawah
+	for dir_y in [1.0, -1.0]:
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = 0.34
+		cm.top_radius = 0.02
+		cm.height = 0.78 if dir_y > 0.0 else 0.46
+		cm.radial_segments = 6
+		cone.mesh = cm
+		cone.position.y = (0.39 if dir_y > 0.0 else -0.23)
+		if dir_y < 0.0:
+			cone.rotation_degrees.z = 180.0
+		cone.material_override = core_m
+		n.add_child(cone)
+	var halo := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.58
+	tm.outer_radius = 0.63
+	halo.mesh = tm
+	halo.rotation_degrees = Vector3(18.0, 0.0, -18.0)
+	halo.material_override = aur_m
+	n.add_child(halo)
+	for k in range(4):
+		var ang: float = float(k) * (PI * 0.5)
+		var sat := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.bottom_radius = 0.08
+		sm.top_radius = 0.015
+		sm.height = 0.34
+		sm.radial_segments = 6
+		sat.mesh = sm
+		sat.position = Vector3(cos(ang) * 0.62, 0.08, sin(ang) * 0.62)
+		sat.material_override = aur_m
+		n.add_child(sat)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_glacier_terraces(root: Node3D) -> void:
+	var deep_ice := _mat(Color(0.10, 0.26, 0.46), 0.32, 0.24)
+	var mirror_ice := _mat(Color(0.56, 0.90, 1.0), 0.05, 0.48, 0.28)
+	var snow_edge := _mat(Color(0.92, 0.97, 1.0), 0.72, 0.05)
+	for side in [-1.0, 1.0]:
+		for tier in range(2):
+			var y: float = -0.54 - 0.54 * float(tier)
+			var z: float = side * (10.0 + 2.65 * float(tier))
+			for col in range(3):
+				var x: float = float(col - 1) * (5.6 + 0.48 * float(tier))
+				var w: float = 5.3 + 0.48 * float(tier)
+				_add_box(root, Vector3(w, 0.58, 2.4), Vector3(x, y - 0.31, z), deep_ice)
+				_add_box(root, Vector3(w - 0.24, 0.05, 2.1), Vector3(x, y, z), mirror_ice)
+				_add_box(root, Vector3(w, 0.15, 0.18), Vector3(x, y + 0.03, z - side * 1.12), snow_edge)
+				for ci in range(2):
+					var cl := _build_ice_cluster_3d(Color(0.48, 0.90, 1.0), Color(0.36, 1.0, 0.76), 0.82 - 0.10 * float(tier))
+					cl.position = Vector3(x + float(ci * 2 - 1) * 1.35, y + 0.02, z + float(ci * 2 - 1) * 0.32)
+					cl.rotation_degrees.y = float((col * 2 + ci) * 55)
+					root.add_child(cl)
+
 static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "LudoBoardRoot"
@@ -1597,8 +1929,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		root.add_child(tm)
 
 	# 3. 52 Petak Jalur Keliling Bertekstur Modular
-	var tile_rough: float = 0.38 if tile_style == "metallic" else (0.34 if tile_style == "marble" else 0.54)
-	var tile_metal: float = 0.42 if tile_style == "metallic" else (0.14 if tile_style == "marble" else 0.06)
+	var tile_rough: float = 0.20 if tile_style == "ice" else (0.28 if tile_style == "coral" else (0.38 if tile_style == "metallic" else (0.34 if tile_style == "marble" else 0.54)))
+	var tile_metal: float = 0.28 if tile_style == "ice" else (0.18 if tile_style == "coral" else (0.42 if tile_style == "metallic" else (0.14 if tile_style == "marble" else 0.06)))
 	var tile_m_a := _create_tile_mat(tile_style, tile_col, trim_col, tile_rough, tile_metal)
 	var tile_m_b := _create_tile_mat(tile_style, tile_alt, trim_col, tile_rough + 0.04, tile_metal)
 	var star_m := _mat(star_col, 0.24, 0.58, 0.32)
@@ -1846,6 +2178,12 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 					deco_node = _build_royal_pillar_3d(tile_col, crown_col, 0.44)
 				elif yard_deco == "neon_pylon":
 					deco_node = _build_neon_pylon_3d(frame_col.lightened(0.12), trim_col.lerp(tc, 0.45), 0.44)
+				elif yard_deco == "coral_reef":
+					deco_node = _build_coral_clump_3d(tc.lerp(Color(1.0, 0.52, 0.68), 0.38), trim_col, 0.72)
+					deco_node.rotation_degrees.y = float(ci_d) * 52.0
+				elif yard_deco == "ice_crystal":
+					deco_node = _build_ice_cluster_3d(trim_col.lerp(tc, 0.28), star_col, 0.72)
+					deco_node.rotation_degrees.y = float(ci_d) * 40.0
 				if deco_node != null:
 					deco_node.position = Vector3(y_pos.x + dc_off.x * 0.95, yard_h, y_pos.z + dc_off.y * 0.95)
 					root.add_child(deco_node)
@@ -1907,6 +2245,20 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		crown_node = _build_tesla_coil_3d(trim_col, star_col, 1.12)
 		crown_node.name = "CenterTeslaCoil"
 		crown_node.position = Vector3(0.0, center_h + 0.04, 0.0)
+		root.add_child(crown_node)
+	elif center_style == "pearl_shell":
+		var shell_base := _build_pearl_shell_base_3d(tile_col, trim_col, 1.06)
+		shell_base.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(shell_base)
+		crown_node = _build_pearl_orb_3d(crown_col, trim_col, 1.05)
+		crown_node.position = Vector3(0.0, center_h + 0.86, 0.10)
+		root.add_child(crown_node)
+	elif center_style == "ice_crystal":
+		var ice_base := _build_ice_obelisk_base_3d(center_col.lightened(0.24), trim_col, 1.06)
+		ice_base.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(ice_base)
+		crown_node = _build_ice_obelisk_crown_3d(crown_col, star_col, 1.10)
+		crown_node.position = Vector3(0.0, center_h + 1.02, 0.0)
 		root.add_child(crown_node)
 	elif center_style == "blackhole":
 		var bh_root := Node3D.new()
@@ -2049,6 +2401,10 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 
 	if yard_deco == "padi":
 		_build_sawah_terraces(root)
+	elif yard_deco == "coral_reef":
+		_build_reef_terraces(root)
+	elif yard_deco == "ice_crystal":
+		_build_glacier_terraces(root)
 
 	# 8. Props 3D Modular dari JSON (hanya dasar island & ring agar bersih saat orbit 360°)
 	var props_arr: Array = board_def.get("props", []) as Array
@@ -2603,13 +2959,13 @@ static func create_dice_mesh(dice_def: Dictionary = {}) -> Node3D:
 	cube.mesh = _build_rounded_dice_mesh(1.5, 0.24)
 	var cmat: StandardMaterial3D = _mat(Color(1.0, 1.0, 1.0), rough, metal, 0.0)
 	cmat.albedo_texture = atlas_tex
-	var max_e: float = maxf(emit_e, pip_emit if (show_pips and not is_src_atlas) else 0.0)
+	var max_e: float = maxf(emit_e, pip_emit if show_pips else 0.0)
 	if max_e > 0.0:
 		cmat.emission_enabled = true
 		# Pakai Color(0,0,0) + EMISSION_OP_ADD agar hanya emission_texture yang memancar (tidak memutihkan seluruh kubus di GLES3/Mobile)
 		cmat.emission = Color(0.0, 0.0, 0.0)
 		cmat.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-		if show_pips and not is_src_atlas and pip_emit > 0.0:
+		if show_pips and pip_emit > 0.0:
 			cmat.emission_texture = _generate_dice_emission_texture(base_c, pip_c, show_pips, emit_e, pip_emit, max_e)
 			cmat.emission_energy_multiplier = max_e
 		elif emit_e > 0.0:

@@ -825,10 +825,10 @@ func _yard_hover_pos(team_idx: int) -> Vector3:
 func _pick_team_dice_id(team_idx: int, used: Dictionary, all_dice: Array) -> String:
 	# Preferensi gaya dadu yang serasi dengan warna benteng (0=Merah, 1=Biru, 2=Hijau, 3=Kuning)
 	var prefs: Dictionary = {
-		0: ["dragon_crimson", "ruby_emperor", "dadu_lava_emas", "amethyst_king"],
-		1: ["cosmic_void", "cyber_neon", "sapphire_bolt", "crystal_ice", "arctic_nova", "dadu_aurora_es"],
-		2: ["toxic_volt", "dadu_zamrud_rimba", "crystal_ice", "cyber_neon"],
-		3: ["royal_gold", "solar_star", "dadu_lava_emas", "classic"],
+		0: ["cyber_samurai", "plasma_vortex", "dragon_crimson", "ruby_emperor", "dadu_lava_emas", "amethyst_king"],
+		1: ["quantum_core", "ion_thruster", "holo_prism", "cosmic_void", "cyber_neon", "sapphire_bolt", "crystal_ice", "arctic_nova"],
+		2: ["matrix_cipher", "cryo_zero", "toxic_volt", "dadu_zamrud_rimba", "crystal_ice", "cyber_neon"],
+		3: ["mecha_titanium", "solar_fusion", "omega_singularity", "royal_gold", "solar_star", "classic"],
 	}
 	var cands: Array = (prefs.get(team_idx, []) as Array).duplicate()
 	cands.shuffle()

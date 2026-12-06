@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-06T06:17:29.371439+00:00",
+  "generated_at": "2026-12-06T06:41:10.860603+00:00",
   "project": "3D Ludo",
   "summary": {
     "total_pawns": 48,
@@ -10,7 +10,7 @@
     "qa_ok": 27,
     "qa_warn": 21,
     "total_avatars": 50,
-    "total_dlc": 9,
+    "total_dlc": 11,
     "lightest_pawn": "ondel_mini",
     "heaviest_pawn": "buddy_barong",
     "target_height": 1.35
@@ -1681,6 +1681,18 @@
       "status": "BUILTIN_BOARD"
     },
     {
+      "id": "kutub_kristal",
+      "name": "Gletser Aurora Kristal",
+      "category": "ludo_board",
+      "desc": "Dataran es sebening kaca di bawah langit Aurora Borealis dengan obelisk kristal es melayang",
+      "version": "1",
+      "size_kb": 2.2,
+      "source_file": "modes/ludo/boards/kutub_kristal.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
       "id": "neon_nexus",
       "name": "Neon Nexus",
       "category": "ludo_board",
@@ -1712,6 +1724,18 @@
       "version": "1",
       "size_kb": 1.9,
       "source_file": "modes/ludo/boards/rumah_adat.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "samudra_karang",
+      "name": "Laguna Karang Mutiara",
+      "category": "ludo_board",
+      "desc": "Dasar laut tropis pirus jernih dengan kerang mutiara bercahaya & terumbu karang bioluminesensi",
+      "version": "1",
+      "size_kb": 2.2,
+      "source_file": "modes/ludo/boards/samudra_karang.json",
       "glb_url": "",
       "thumb_url": "",
       "status": "BUILTIN_BOARD"
