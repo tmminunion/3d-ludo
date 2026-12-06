@@ -33,8 +33,6 @@ signal rank_requested
 signal battle_pass_requested
 signal shop_requested
 signal season_requested
-signal sky_spiral_requested
-signal sky_bright_requested
 
 var _boards: Array = []
 var _selected_idx: int = 0
@@ -901,15 +899,6 @@ func _load_all_boards() -> Array:
 			"lock": li,
 			"rules": rules,
 		})
-	out.append({
-		"id": "sky_bright",
-		"title": "Sky Bright",
-		"subtitle": "Jalur Luar -> Tangga Naik -> Lantai 2 Battle Ring -> Puncak Mahkota",
-		"category": "DEVELOPMENT · SKY BRIGHT",
-		"accent": Color(0.24, 0.78, 1.0),
-		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
-		"rules": {},
-	})
 	return out
 
 func _board_category(bid: String, li: Dictionary) -> String:
@@ -1866,12 +1855,6 @@ func _activate_board(bd: Dictionary) -> void:
 				_hint_lbl.text = String(li.get("hint", Loc.t("ludo.locked_default", "Papan ini masih terkunci.")))
 		return
 	_selected_board = bid
-	if bid == "sky_spiral_temple":
-		sky_spiral_requested.emit()
-		return
-	if bid == "sky_bright":
-		sky_bright_requested.emit()
-		return
 	map_selected.emit(bid)
 
 func _select_board_by_index(idx: int, animate: bool) -> void:
