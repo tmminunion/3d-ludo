@@ -107,6 +107,21 @@ func _load_lobby_music() -> AudioStream:
 				return st
 	return null
 
+func _load_lobby_classic_music() -> AudioStream:
+	var paths: Array = [
+		"res://assets/audio/lobby_classic.mp3",
+		"res://assets/audio/lobby_classic.ogg",
+	]
+	for p in paths:
+		if ResourceLoader.exists(p):
+			var res: Resource = load(p)
+			if res is AudioStream:
+				var st: AudioStream = res as AudioStream
+				if st is AudioStreamMP3:
+					(st as AudioStreamMP3).loop = true
+				return st
+	return null
+
 func _load_ludo_music() -> AudioStream:
 	var paths: Array = [
 		"res://assets/audio/ludo_theme.mp3",
@@ -239,6 +254,21 @@ func set_active_bgm(bgm_id: String) -> bool:
 			_ludo_player.stream = _ludo_stream
 		_restart_active_bgm()
 		return true
+	if clean == "lobby_classic":
+		var st_cls: AudioStream = _load_lobby_classic_music()
+		if st_cls == null:
+			return false
+		active_bgm_id = "lobby_classic"
+		_pending_bgm_id = ""
+		_save_audio_settings()
+		_lobby_stream = st_cls
+		_ludo_stream = st_cls
+		if _lobby_player != null:
+			_lobby_player.stream = st_cls
+		if _ludo_player != null:
+			_ludo_player.stream = st_cls
+		_restart_active_bgm()
+		return true
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc == null or not dlc.has_method("get_bgm_path"):
 		return false
@@ -276,12 +306,20 @@ func _restart_active_bgm() -> void:
 		_lobby_player.play()
 
 func list_available_bgms() -> Array:
-	var out: Array = [{
-		"id": "default",
-		"title": "Bawaan (3D Ludo)",
-		"unlocked": true,
-		"installed": true,
-	}]
+	var out: Array = [
+		{
+			"id": "default",
+			"title": "Sparkle (Lobby Baru)",
+			"unlocked": true,
+			"installed": true,
+		},
+		{
+			"id": "lobby_classic",
+			"title": "Klasik (Lobby Lama)",
+			"unlocked": true,
+			"installed": true,
+		},
+	]
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_method("list_bgm_packages"):
 		for item in (dlc.call("list_bgm_packages") as Array):
