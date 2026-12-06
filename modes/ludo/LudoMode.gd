@@ -128,6 +128,10 @@ var _res_coin_lbl: Label = null
 var _roll_btn: GlassCircleBtn = null
 var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
+var _retaliate_btn: Button = null
+var _retaliate_target: int = -1
+var _retaliate_kind: String = "tomato"
+var _retaliate_hide_ms: int = 0
 var _emote_panel: PanelContainer = null
 var _emote_cooldown_until: int = 0
 var _emote_grid: GridContainer = null
@@ -1393,6 +1397,24 @@ func _build_hud() -> void:
 	_show_emote_tab(0)
 	# Bar teks keterangan bawah sengaja ditiadakan agar layar papan tetap bersih dan fokus bermain
 	_chat_lbl = null
+	# Tombol cepat "BALAS!" muncul 6.5 detik saat pemain terkena lemparan Gift lawan
+	_retaliate_btn = Button.new()
+	_retaliate_btn.focus_mode = Control.FOCUS_NONE
+	_retaliate_btn.visible = false
+	_retaliate_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_retaliate_btn.custom_minimum_size = Vector2(180, 52)
+	_retaliate_btn.add_theme_font_size_override("font_size", 15)
+	_retaliate_btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+	_retaliate_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var rsb := _panel_sb(Color(0.92, 0.36, 0.08, 0.96), Color(1.0, 0.88, 0.32, 0.95), 24, 8)
+	rsb.content_margin_left = 16; rsb.content_margin_right = 16
+	var rsb_h := _panel_sb(Color(1.0, 0.46, 0.14, 1.0), Color(1.0, 0.96, 0.56, 1.0), 24, 8)
+	rsb_h.content_margin_left = 16; rsb_h.content_margin_right = 16
+	_retaliate_btn.add_theme_stylebox_override("normal", rsb)
+	_retaliate_btn.add_theme_stylebox_override("hover", rsb_h)
+	_retaliate_btn.add_theme_stylebox_override("pressed", rsb_h)
+	_retaliate_btn.pressed.connect(_on_retaliate_pressed)
+	chat_row.add_child(_retaliate_btn)
 
 	# --- KANAN (DI ATAS TOMBOL ROLL): Tombol Pilihan Unit Besar (1 / 2 / 3 / 4) untuk satu jempol ---
 	_pawn_bar = GridContainer.new()
@@ -2900,6 +2922,8 @@ func _on_sync_connection_lost() -> void:
 			)
 
 func _process(delta: float) -> void:
+	if _retaliate_btn != null and _retaliate_btn.visible and Time.get_ticks_msec() >= _retaliate_hide_ms:
+		_retaliate_btn.visible = false
 	_anim_t += delta
 	if _is_online_mabar():
 		_pump_sync_packets()
@@ -3286,7 +3310,47 @@ func _launch_throwable_3d(from_team: int, to_team: int, kind: String, icon_txt: 
 		_spawn_emote_bubble(to_team, icon_txt, "BOOM!" if kind == "rocket" else "KENA!", col, "boom" if kind == "rocket" else kind)
 		_trigger_team_emote(to_team, "dizzy" if kind != "flower" else "cheer")
 		_play_sfx("ludo_kill" if kind == "rocket" or kind == "bolt" else "dice_hit", 1.0)
+		if to_team == _human_team and from_team != _human_team:
+			_show_retaliate_btn(from_team, kind)
 	)
+
+func _show_retaliate_btn(sender_team: int, gift_kind: String) -> void:
+	if _retaliate_btn == null or not _active_teams.has(sender_team):
+		return
+	_retaliate_target = sender_team
+	_retaliate_kind = gift_kind
+	_retaliate_hide_ms = Time.get_ticks_msec() + 6500
+	var s_nm: String = String((_players.get(sender_team, {}) as Dictionary).get("name", "Lawan"))
+	if s_nm.length() > 12:
+		s_nm = s_nm.substr(0, 11) + "…"
+	_retaliate_btn.text = "⚡ BALAS %s!" % s_nm.to_upper()
+	_retaliate_btn.visible = true
+	_retaliate_btn.scale = Vector2(0.75, 0.75)
+	var tw := create_tween()
+	tw.tween_property(_retaliate_btn, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _on_retaliate_pressed() -> void:
+	if _retaliate_btn != null:
+		_retaliate_btn.visible = false
+	if _retaliate_target < 0 or not _active_teams.has(_retaliate_target):
+		return
+	var tgt: int = _retaliate_target
+	var reply_id: String = _retaliate_kind
+	# Gunakan gift yang sama bila terbuka; jika tidak, pilih gift lempar pertama yang terbuka
+	var em: Dictionary = LudoEmoteCatalog.find_emote(reply_id)
+	if em.is_empty() or not LudoEmoteCatalog.is_unlocked(reply_id):
+		reply_id = ""
+		for e_v in LudoEmoteCatalog.all_emotes():
+			var ed: Dictionary = e_v as Dictionary
+			if String(ed.get("category", "")) == "throw" and LudoEmoteCatalog.is_unlocked(String(ed.get("id", ""))):
+				reply_id = String(ed.get("id", ""))
+				break
+	if reply_id == "":
+		return
+	_emote_cooldown_until = Time.get_ticks_msec() + 1800
+	_execute_rich_emote(_human_team, reply_id, tgt)
+	if _is_online_mabar():
+		_sync.broadcast_my_emote("%s:%d" % [reply_id, tgt])
 
 func _on_sync_peer_emote(team_idx: int, kind: String) -> void:
 	if team_idx == _human_team or kind == "":

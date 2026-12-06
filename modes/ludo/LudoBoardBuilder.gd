@@ -1017,6 +1017,9 @@ static func _build_sawah_terraces(root: Node3D) -> void:
 					for iz in range(3):
 						spots.append(Vector3(x - w * 0.5 + 0.55 + float(ix) * (w - 1.1) / 7.0, y, z - 0.65 + float(iz) * 0.65))
 	_add_rice(root, spots, 1.0)
+	var life := SawahLifeController.new()
+	life.name = "SawahLife"
+	root.add_child(life)
 
 static func _build_rumah_adat_3d(wood_col: Color, roof_col: Color, accent_col: Color, scale_f: float = 1.0) -> Node3D:
 	var n := Node3D.new()
@@ -2700,3 +2703,197 @@ static func fit_camera_backdrop(quad: MeshInstance3D, cam: Camera3D, vp_size: Ve
 	var qm: QuadMesh = quad.mesh as QuadMesh
 	if qm != null:
 		qm.size = Vector2(qw, qh)
+
+
+# ---------------------------------------------------------------- SAWAH HIDUP (Burung Pipit, Orang-orangan Sawah, Kincir Bambu, Ambiens)
+class SawahLifeController extends Node3D:
+	var _t: float = 0.0
+	var _wheels: Array = []
+	var _scarecrows: Array = []
+	var _birds: Array = [] # {node, lw, rw, r, spd, ang, y0, phase}
+	var _amb_player: AudioStreamPlayer = null
+	var _amb_pb: AudioStreamGeneratorPlayback = null
+	var _amb_phase: float = 0.0
+	var _water_lp: float = 0.0
+
+	func _ready() -> void:
+		_build_scarecrows()
+		_build_waterwheels()
+		_build_birds()
+		_setup_ambience()
+
+	static func _m(col: Color, rough: float = 0.75, metal: float = 0.0) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		return m
+
+	func _build_scarecrows() -> void:
+		var bamboo_m := _m(Color(0.68, 0.56, 0.28), 0.72)
+		var straw_m := _m(Color(0.88, 0.76, 0.36), 0.82)
+		var shirt_cols: Array = [Color(0.84, 0.26, 0.22), Color(0.18, 0.52, 0.84)]
+		var positions: Array = [Vector3(-5.2, -0.55, -9.8), Vector3(5.2, -0.55, 9.8)]
+		for i in range(positions.size()):
+			var piv := Node3D.new()
+			piv.position = positions[i]
+			piv.rotation.y = 0.35 if i == 0 else (PI - 0.35)
+			add_child(piv)
+			# Tiang bambu vertikal
+			var pole := MeshInstance3D.new()
+			var pm := CylinderMesh.new()
+			pm.top_radius = 0.05; pm.bottom_radius = 0.06; pm.height = 1.65; pm.radial_segments = 8
+			pole.mesh = pm; pole.position = Vector3(0.0, 0.82, 0.0); pole.material_override = bamboo_m
+			piv.add_child(pole)
+			# Palang lengan bambu
+			var arm := MeshInstance3D.new()
+			var am := CylinderMesh.new()
+			am.top_radius = 0.04; am.bottom_radius = 0.04; am.height = 1.25; am.radial_segments = 8
+			arm.mesh = am; arm.position = Vector3(0.0, 1.18, 0.0); arm.rotation_degrees.z = 90.0; arm.material_override = bamboo_m
+			piv.add_child(arm)
+			# Baju orang-orangan sawah
+			var tunic := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(0.56, 0.62, 0.28)
+			tunic.mesh = tm; tunic.position = Vector3(0.0, 1.06, 0.0); tunic.material_override = _m(shirt_cols[i], 0.8)
+			piv.add_child(tunic)
+			# Kepala jerami + topi caping kerucut
+			var head := MeshInstance3D.new()
+			var hm := SphereMesh.new()
+			hm.radius = 0.20; hm.height = 0.38; hm.radial_segments = 10; hm.rings = 6
+			head.mesh = hm; head.position = Vector3(0.0, 1.54, 0.0); head.material_override = straw_m
+			piv.add_child(head)
+			var hat := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.02; cm.bottom_radius = 0.44; cm.height = 0.28; cm.radial_segments = 12
+			hat.mesh = cm; hat.position = Vector3(0.0, 1.78, 0.0); hat.material_override = bamboo_m
+			piv.add_child(hat)
+			_scarecrows.append({"node": piv, "phase": float(i) * 2.1})
+
+	func _build_waterwheels() -> void:
+		var bamboo_m := _m(Color(0.62, 0.48, 0.22), 0.68)
+		var dark_m := _m(Color(0.38, 0.26, 0.12), 0.78)
+		var positions: Array = [Vector3(5.6, -0.52, -10.8), Vector3(-5.6, -0.52, 10.8)]
+		for i in range(positions.size()):
+			var base := Node3D.new()
+			base.position = positions[i]
+			add_child(base)
+			# Penyangga kayu kiri-kanan
+			for sz in [-0.34, 0.34]:
+				var post := MeshInstance3D.new()
+				var pm := CylinderMesh.new()
+				pm.top_radius = 0.06; pm.bottom_radius = 0.08; pm.height = 1.25; pm.radial_segments = 8
+				post.mesh = pm; post.position = Vector3(0.0, 0.52, sz); post.material_override = dark_m
+				base.add_child(post)
+			# Roda kincir berputar
+			var wheel := Node3D.new()
+			wheel.position = Vector3(0.0, 0.96, 0.0)
+			base.add_child(wheel)
+			var hub := MeshInstance3D.new()
+			var hbm := CylinderMesh.new()
+			hbm.top_radius = 0.12; hbm.bottom_radius = 0.12; hbm.height = 0.78; hbm.radial_segments = 10
+			hub.mesh = hbm; hub.rotation_degrees.x = 90.0; hub.material_override = dark_m
+			wheel.add_child(hub)
+			for s in range(8):
+				var ang: float = float(s) * TAU / 8.0
+				var spoke := MeshInstance3D.new()
+				var sm := BoxMesh.new()
+				sm.size = Vector3(0.07, 1.56, 0.07)
+				spoke.mesh = sm; spoke.rotation.z = ang; spoke.material_override = bamboo_m
+				wheel.add_child(spoke)
+				var scoop := MeshInstance3D.new()
+				var scm := BoxMesh.new()
+				scm.size = Vector3(0.24, 0.14, 0.44)
+				scoop.mesh = scm
+				scoop.position = Vector3(cos(ang) * 0.78, sin(ang) * 0.78, 0.0)
+				scoop.rotation.z = ang
+				scoop.material_override = bamboo_m
+				wheel.add_child(scoop)
+			_wheels.append({"node": wheel, "dir": 1.0 if i == 0 else -1.0})
+
+	func _build_birds() -> void:
+		var body_m := _m(Color(0.46, 0.30, 0.18), 0.7)
+		var wing_m := _m(Color(0.32, 0.20, 0.12), 0.72)
+		var beak_m := _m(Color(0.96, 0.74, 0.20), 0.5)
+		for i in range(6):
+			var b := Node3D.new()
+			add_child(b)
+			var body := MeshInstance3D.new()
+			var bm := SphereMesh.new()
+			bm.radius = 0.11; bm.height = 0.18; bm.radial_segments = 8; bm.rings = 5
+			body.mesh = bm; body.scale = Vector3(0.85, 0.85, 1.45); body.material_override = body_m
+			b.add_child(body)
+			var beak := MeshInstance3D.new()
+			var bkm := CylinderMesh.new()
+			bkm.top_radius = 0.0; bkm.bottom_radius = 0.035; bkm.height = 0.10; bkm.radial_segments = 6
+			beak.mesh = bkm; beak.rotation_degrees.x = 90.0; beak.position = Vector3(0.0, 0.0, 0.19); beak.material_override = beak_m
+			b.add_child(beak)
+			var lw := Node3D.new(); lw.position = Vector3(-0.07, 0.02, 0.0); b.add_child(lw)
+			var rw := Node3D.new(); rw.position = Vector3(0.07, 0.02, 0.0); b.add_child(rw)
+			var wm := BoxMesh.new(); wm.size = Vector3(0.26, 0.025, 0.12)
+			var lmi := MeshInstance3D.new(); lmi.mesh = wm; lmi.position = Vector3(-0.13, 0.0, 0.0); lmi.material_override = wing_m; lw.add_child(lmi)
+			var rmi := MeshInstance3D.new(); rmi.mesh = wm; rmi.position = Vector3(0.13, 0.0, 0.0); rmi.material_override = wing_m; rw.add_child(rmi)
+			_birds.append({
+				"node": b, "lw": lw, "rw": rw,
+				"r": 7.8 + float(i % 3) * 1.9,
+				"spd": 0.42 + float(i % 4) * 0.08,
+				"ang": float(i) * TAU / 6.0,
+				"y0": 2.2 + float(i % 3) * 0.65,
+				"phase": float(i) * 1.37,
+			})
+
+	func _setup_ambience() -> void:
+		var gen := AudioStreamGenerator.new()
+		gen.mix_rate = 16000.0
+		gen.buffer_length = 0.25
+		_amb_player = AudioStreamPlayer.new()
+		_amb_player.stream = gen
+		_amb_player.volume_db = -24.0
+		add_child(_amb_player)
+		_amb_player.play()
+		_amb_pb = _amb_player.get_stream_playback() as AudioStreamGeneratorPlayback
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for w in _wheels:
+			((w as Dictionary)["node"] as Node3D).rotation.z += delta * 1.15 * float((w as Dictionary)["dir"])
+		for sc in _scarecrows:
+			var sd: Dictionary = sc as Dictionary
+			(sd["node"] as Node3D).rotation.z = sin(_t * 1.6 + float(sd["phase"])) * 0.08
+		for b_v in _birds:
+			var b: Dictionary = b_v as Dictionary
+			var ang: float = float(b["ang"]) + _t * float(b["spd"])
+			var r: float = float(b["r"])
+			var x: float = cos(ang) * r
+			var z: float = sin(ang) * (r * 0.92)
+			var y: float = float(b["y0"]) + sin(_t * 2.4 + float(b["phase"])) * 0.35
+			var n: Node3D = b["node"] as Node3D
+			n.position = Vector3(x, y, z)
+			var tx: float = -sin(ang) * r
+			var tz: float = cos(ang) * (r * 0.92)
+			n.rotation.y = atan2(tx, tz)
+			var flap: float = sin(_t * 14.0 + float(b["phase"])) * 0.65
+			(b["lw"] as Node3D).rotation.z = flap
+			(b["rw"] as Node3D).rotation.z = -flap
+		# Isi buffer suara gemericik air & jangkrik lembut bila SFX aktif
+		if _amb_pb != null:
+			var sfx_node: Node = get_node_or_null("/root/Sfx")
+			var muted: bool = sfx_node != null and "muted" in sfx_node and bool(sfx_node.get("muted"))
+			var frames: int = mini(_amb_pb.get_frames_available(), 256)
+			for _k in range(frames):
+				if muted:
+					_amb_pb.push_frame(Vector2.ZERO)
+					continue
+				_amb_phase += 1.0 / 16000.0
+				# Gemericik air halus (low-passed soft noise)
+				var rnd: float = randf_range(-1.0, 1.0)
+				_water_lp = _water_lp * 0.92 + rnd * 0.08
+				var stream_s: float = _water_lp * (0.28 + 0.12 * sin(_amb_phase * 2.3))
+				# Kerik jangkrik lembut berkala setiap ~3.2 detik
+				var cyc: float = fmod(_amb_phase, 3.2)
+				var chirp: float = 0.0
+				if cyc < 0.24:
+					var env: float = sin(cyc / 0.24 * PI) * maxf(0.0, sin(cyc * 95.0))
+					chirp = sin(_amb_phase * TAU * 4200.0) * env * 0.14
+				var out_v: float = clampf(stream_s + chirp, -0.5, 0.5)
+				_amb_pb.push_frame(Vector2(out_v, out_v))

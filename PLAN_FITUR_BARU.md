@@ -21,12 +21,12 @@ Dikerjakan satu per satu. Tiap fitur: kode, cek parse, build, tes di HP.
   - [x] Tombol di halaman Rank
   - [ ] Buat achievement & leaderboard di Play Console, isi ID di `scripts/PlayGamesClient.gd`
   - [ ] Tes dari instalasi Play Store
-- [ ] 2. Sawah hidup
+- [x] 2. Sawah hidup
 - [ ] 3. Gift khas desa
 - [ ] 4. Event Panen Raya
 - [ ] 5. Cuaca & waktu
 - [ ] 6. Seri map Nusantara
-- [ ] 7. Tombol "Balas!"
+- [x] 7. Tombol "Balas!"
 
 ## Achievement yang perlu dibuat di Console
 | Kunci | Nama | Tipe | Target |
