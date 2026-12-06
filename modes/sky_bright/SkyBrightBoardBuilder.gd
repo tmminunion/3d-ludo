@@ -273,8 +273,13 @@ static func lounge_seat_yaw(team_idx: int) -> float:
 static func center_portal_pos(tile_h: float = 0.24, _home_step_rise: float = 0.05) -> Vector3:
 	return Vector3(0.0, tile_h + RING2_ELEV + 0.65, 0.0)
 
+static func classic_cell_elev(cell: Vector2i) -> float:
+	var d: int = maxi(absi(cell.x - 7), absi(cell.y - 7))
+	var t: float = clampf(float(7 - d) / 5.0, 0.0, 1.0)
+	return RING2_ELEV * t
+
 static func stair_step_y(step_i: int, tile_h: float = 0.24) -> float:
-	var frac: float = float(step_i + 1) / 6.0
+	var frac: float = float(step_i + 1) / 5.0
 	return tile_h + 0.03 + RING2_ELEV * frac
 
 static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: float = 0.24, yard_elev: float = 0.42, lounge_enabled: bool = true, _home_step_rise: float = 0.05) -> Vector3:
@@ -287,7 +292,8 @@ static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: flo
 		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02 + track_elev(g_idx))
 	if steps <= CLASSIC_END_STEP:
 		var c_idx: int = (int(CLASSIC_ENTRY_INDEX[ti]) + (steps - CLASSIC_START_STEP)) % CLASSIC_RING_LEN
-		return grid_to_world(CLASSIC_TRACK_GRID[c_idx], tile_h + 0.02)
+		var ccell: Vector2i = CLASSIC_TRACK_GRID[c_idx]
+		return grid_to_world(ccell, tile_h + 0.02 + classic_cell_elev(ccell))
 	if steps <= STAIR_END_STEP:
 		var lane: Array = HOME_LANES[ti] as Array
 		var step_i: int = steps - STAIR_START_STEP
@@ -2562,14 +2568,16 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			barr.material_override = _mat(Color(0.98, 0.84, 0.28), 0.24, 0.72, 0.0)
 			root.add_child(barr)
 
-	# 3b. Jalur Klasik Dalam (52 petak aktif + bintang aman + panah masuk dari Jalur Luar)
+	# 3b. Jalur Klasik Menanjak ke Lantai 2 (52 petak silang naik bertahap menuju Lantai 2 Battle Ring!)
 	for cidx in range(CLASSIC_TRACK_GRID.size()):
 		var ccell: Vector2i = CLASSIC_TRACK_GRID[cidx]
+		var c_elev: float = classic_cell_elev(ccell)
+		var ch_cur: float = tile_h + c_elev
 		var cmi := MeshInstance3D.new()
 		var cbm := BoxMesh.new()
-		cbm.size = Vector3(TILE_STEP * 0.88, tile_h, TILE_STEP * 0.88)
+		cbm.size = Vector3(TILE_STEP * 0.88, ch_cur, TILE_STEP * 0.88)
 		cmi.mesh = cbm
-		cmi.position = grid_to_world(ccell, tile_h * 0.5)
+		cmi.position = grid_to_world(ccell, ch_cur * 0.5)
 		var c_entry_t: int = CLASSIC_ENTRY_INDEX.find(cidx)
 		if c_entry_t >= 0:
 			cmi.material_override = _create_tile_mat(tile_style, (team_cols[c_entry_t] as Color).lightened(0.18), trim_col, 0.34, 0.14, 0.0)
@@ -2584,7 +2592,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			cstm.height = 0.06
 			cstm.radial_segments = 5
 			cst.mesh = cstm
-			cst.position = grid_to_world(ccell, tile_h + 0.03)
+			cst.position = grid_to_world(ccell, ch_cur + 0.03)
 			cst.material_override = star_m
 			root.add_child(cst)
 
