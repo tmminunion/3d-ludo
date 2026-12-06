@@ -928,7 +928,4 @@ static func _is_core_pawn_id(pid: String) -> bool:
 	var target: String = pid.strip_edges()
 	if target == "":
 		return false
-	for c in PawnCatalog.CORE_PAWNS:
-		if String((c as Dictionary).get("id", "")) == target:
-			return true
-	return false
+	return FileAccess.file_exists("res://assets/pawns/%s.glb" % target) or ResourceLoader.exists("res://assets/pawns/%s.glb" % target)
