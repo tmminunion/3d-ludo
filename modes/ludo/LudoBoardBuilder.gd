@@ -2987,6 +2987,11 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		var pd: Dictionary = p_var as Dictionary
 		_spawn_prop(root, pd)
 
+	if elev_style == "pyramid" or String(board_def.get("id", "")).to_lower() == "istana_langit":
+		var sky_life := SkyPalaceLifeController.new()
+		sky_life.name = "SkyPalaceLife"
+		root.add_child(sky_life)
+
 	return {
 		"root": root,
 		"environment": env,
@@ -4464,3 +4469,191 @@ class BoardAmbientLifeController extends Node3D:
 				var prog: float = fmod(_t * float(p["spd"]) + float(p["phase"]), 1.0)
 				var bp: Vector3 = p["base_pos"] as Vector3
 				pn.position = bp + Vector3(sin(_t * 1.8 + float(p["phase"])) * 0.45, -prog * float(p["range_y"]), cos(_t * 1.5 + float(p["phase"])) * 0.45)
+
+# ---------------------------------------------------------------- ISTANA LANGIT HIDUP (Burung Merpati, Awan Melayang, Partikel Emas)
+class SkyPalaceLifeController extends Node3D:
+	var _t: float = 0.0
+	var _birds: Array = []   # [{root, wl, wr, rad, spd, ang, y_base, bob_amp, flap_spd, phase}]
+	var _clouds: Array = []  # [{node, rad, spd, ang, y_base, phase}]
+	var _motes: Array = []   # [{node, x, z, y_min, y_max, spd, drift, phase}]
+
+	func _ready() -> void:
+		_spawn_clouds()
+		_spawn_birds()
+		_spawn_motes()
+
+	func _pbr(c: Color, rough: float = 0.42, metal: float = 0.08) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = rough
+		m.metallic = metal
+		return m
+
+	func _spawn_clouds() -> void:
+		var c_mat := _pbr(Color(0.98, 0.99, 1.0), 0.72, 0.0)
+		var puff_mesh := SphereMesh.new()
+		puff_mesh.radius = 1.0
+		puff_mesh.height = 1.35
+		puff_mesh.radial_segments = 12
+		puff_mesh.rings = 6
+		for i in range(8):
+			var c_root := Node3D.new()
+			add_child(c_root)
+			var offsets: Array = [
+				[Vector3(0.0, 0.0, 0.0), Vector3(1.55, 0.78, 1.25)],
+				[Vector3(-1.15, -0.10, 0.25), Vector3(1.15, 0.64, 1.00)],
+				[Vector3(1.20, -0.12, -0.18), Vector3(1.10, 0.62, 0.95)],
+				[Vector3(0.15, 0.28, -0.20), Vector3(1.00, 0.58, 0.90)],
+			]
+			for ov in offsets:
+				var p := MeshInstance3D.new()
+				p.mesh = puff_mesh
+				p.material_override = c_mat
+				p.position = (ov as Array)[0] as Vector3
+				p.scale = (ov as Array)[1] as Vector3
+				c_root.add_child(p)
+			var sc: float = 0.85 + float(i % 3) * 0.28
+			c_root.scale = Vector3(sc, sc, sc)
+			_clouds.append({
+				"node": c_root,
+				"rad": 11.8 + float(i % 4) * 2.4,
+				"spd": 0.035 + float(i % 3) * 0.012,
+				"ang": TAU * float(i) / 8.0,
+				"y_base": -2.3 + float(i % 3) * 0.65,
+				"phase": float(i) * 1.1,
+			})
+
+	func _spawn_birds() -> void:
+		var white_m := _pbr(Color(0.98, 0.98, 1.0), 0.36, 0.06)
+		var gold_m := _pbr(Color(0.96, 0.80, 0.30), 0.28, 0.68)
+		var body_mesh := CapsuleMesh.new()
+		body_mesh.radius = 0.11
+		body_mesh.height = 0.42
+		var wing_mesh := BoxMesh.new()
+		wing_mesh.size = Vector3(0.46, 0.035, 0.18)
+
+		for i in range(8):
+			var b_root := Node3D.new()
+			add_child(b_root)
+			var is_gold: bool = (i % 3 == 0)
+			var bm := gold_m if is_gold else white_m
+
+			var body := MeshInstance3D.new()
+			body.mesh = body_mesh
+			body.material_override = bm
+			body.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+			b_root.add_child(body)
+
+			var wl_piv := Node3D.new()
+			wl_piv.position = Vector3(-0.08, 0.02, 0.0)
+			b_root.add_child(wl_piv)
+			var wl := MeshInstance3D.new()
+			wl.mesh = wing_mesh
+			wl.material_override = bm
+			wl.position = Vector3(-0.22, 0.0, 0.0)
+			wl_piv.add_child(wl)
+
+			var wr_piv := Node3D.new()
+			wr_piv.position = Vector3(0.08, 0.02, 0.0)
+			b_root.add_child(wr_piv)
+			var wr := MeshInstance3D.new()
+			wr.mesh = wing_mesh
+			wr.material_override = bm
+			wr.position = Vector3(0.22, 0.0, 0.0)
+			wr_piv.add_child(wr)
+
+			var sc: float = 0.85 + float(i % 3) * 0.15
+			b_root.scale = Vector3(sc, sc, sc)
+			var is_low: bool = (i % 2 == 0)
+			_birds.append({
+				"root": b_root,
+				"wl": wl_piv,
+				"wr": wr_piv,
+				"rad": (10.5 + float(i % 3) * 2.0) if is_low else (6.5 + float(i % 3) * 1.8),
+				"spd": (0.28 + float(i % 4) * 0.06) * (1.0 if (i % 2 == 0) else -1.0),
+				"ang": TAU * float(i) / 8.0,
+				"y_base": (-0.55 + float(i % 3) * 0.55) if is_low else (2.4 + float(i % 3) * 0.75),
+				"bob_amp": 0.32 + float(i % 3) * 0.10,
+				"flap_spd": 7.5 + float(i % 4) * 1.1,
+				"phase": float(i) * 0.9,
+			})
+
+	func _spawn_motes() -> void:
+		var gold_m := _pbr(Color(0.98, 0.84, 0.34), 0.24, 0.72)
+		var pearl_m := _pbr(Color(0.76, 0.93, 1.0), 0.22, 0.20)
+		var mote_mesh := SphereMesh.new()
+		mote_mesh.radius = 0.085
+		mote_mesh.height = 0.17
+		mote_mesh.radial_segments = 8
+		mote_mesh.rings = 4
+
+		for i in range(24):
+			var mi := MeshInstance3D.new()
+			mi.mesh = mote_mesh
+			mi.material_override = gold_m if (i % 2 == 0) else pearl_m
+			var ang: float = TAU * float(i) / 24.0 + float(i % 5) * 0.23
+			var rad: float = 2.8 + float(i % 6) * 1.85
+			var px: float = cos(ang) * rad
+			var pz: float = sin(ang) * rad
+			var y_min: float = -1.2
+			var y_max: float = 4.2
+			var py: float = lerpf(y_min, y_max, fmod(float(i) * 0.37, 1.0))
+			mi.position = Vector3(px, py, pz)
+			add_child(mi)
+			_motes.append({
+				"node": mi,
+				"x": px,
+				"z": pz,
+				"y_min": y_min,
+				"y_max": y_max,
+				"spd": 0.38 + float(i % 5) * 0.10,
+				"drift": 0.28 + float(i % 3) * 0.12,
+				"phase": float(i) * 0.7,
+			})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for cv in _clouds:
+			var cd: Dictionary = cv as Dictionary
+			var a: float = float(cd["ang"]) + _t * float(cd["spd"])
+			var r: float = float(cd["rad"])
+			var n: Node3D = cd["node"] as Node3D
+			n.position = Vector3(cos(a) * r, float(cd["y_base"]) + sin(_t * 0.6 + float(cd["phase"])) * 0.18, sin(a) * r)
+			n.rotation.y = -a
+
+		for bv in _birds:
+			var bd: Dictionary = bv as Dictionary
+			var spd: float = float(bd["spd"])
+			var a: float = float(bd["ang"]) + _t * spd
+			var r: float = float(bd["rad"])
+			var ph: float = float(bd["phase"])
+			var n: Node3D = bd["root"] as Node3D
+			var nx: float = cos(a) * r
+			var nz: float = sin(a) * r
+			var ny: float = float(bd["y_base"]) + sin(_t * 1.8 + ph) * float(bd["bob_amp"])
+			n.position = Vector3(nx, ny, nz)
+			# Arahkan kepala burung sesuai arah terbang tangensial
+			var tx: float = -sin(a) * (1.0 if spd >= 0.0 else -1.0)
+			var tz: float = cos(a) * (1.0 if spd >= 0.0 else -1.0)
+			n.rotation.y = atan2(tx, tz)
+			var flap: float = sin(_t * float(bd["flap_spd"]) + ph) * 0.62
+			(bd["wl"] as Node3D).rotation.z = flap
+			(bd["wr"] as Node3D).rotation.z = -flap
+
+		for mv in _motes:
+			var md: Dictionary = mv as Dictionary
+			var n: Node3D = md["node"] as Node3D
+			var y_min: float = float(md["y_min"])
+			var y_max: float = float(md["y_max"])
+			var ny: float = n.position.y + delta * float(md["spd"])
+			if ny > y_max:
+				ny = y_min
+			var ph: float = float(md["phase"])
+			var dr: float = float(md["drift"])
+			n.position = Vector3(
+				float(md["x"]) + sin(_t * 1.1 + ph) * dr,
+				ny,
+				float(md["z"]) + cos(_t * 0.9 + ph) * dr
+			)
+			var pulse: float = 0.72 + 0.35 * sin(_t * 2.4 + ph)
+			n.scale = Vector3(pulse, pulse, pulse)
