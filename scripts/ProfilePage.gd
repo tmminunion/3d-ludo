@@ -2174,13 +2174,19 @@ func _refresh_avatar_preview() -> void:
 
 
 func _on_reroll_profile() -> void:
+	randomize()
 	var loc_name: String = PlayerProfile.roll_local_nickname()
 	var loc_av: String = PlayerProfile.roll_random_avatar_id()
 	var loc_fr: String = PlayerProfile.roll_random_frame_id()
 	PlayerProfile.apply_bootstrapped_profile(loc_name, loc_av, loc_fr, false)
+	PlayerProfile.set_pawn_id(PlayerProfile.roll_random_pawn_id())
+	PlayerProfile.set_dice_id(PlayerProfile.roll_random_dice_id())
+	PlayerProfile.set_flag_id(PlayerProfile.roll_random_flag_id())
 	_sel_avatar = PlayerProfile.avatar_id()
 	_sel_frame = PlayerProfile.frame_id()
 	_sel_pawn = PlayerProfile.pawn_id()
+	_sel_dice = PlayerProfile.dice_id()
+	_sel_flag = PlayerProfile.flag_id()
 	_active_tab = AvatarCatalog.find_tab_index(_sel_avatar)
 	var pn: String = PlayerProfile.player_name()
 	if _name_input != null:
@@ -2191,6 +2197,10 @@ func _on_reroll_profile() -> void:
 	_refresh_frame_btns()
 	_refresh_tab_btns()
 	_rebuild_avatar_grid()
+	_refresh_pawn_tiles()
+	_refresh_pawn_preview(true)
+	_rebuild_dice_cards()
+	_rebuild_flag_cards()
 	profile_updated.emit()
 
 	var rc: Node = get_node_or_null("/root/RankingClient")

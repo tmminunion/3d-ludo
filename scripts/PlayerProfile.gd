@@ -46,11 +46,81 @@ static func roll_random_frame_id() -> String:
 	var f: Dictionary = AvatarCatalog.FRAMES[randi() % AvatarCatalog.FRAMES.size()]
 	return String(f.get("id", DEFAULT_FRAME))
 
+static func roll_random_pawn_id() -> String:
+	var pc_res: Variant = ResourceLoader.load("res://scripts/PawnCatalog.gd")
+	if pc_res != null and pc_res.has_method("all_pawns"):
+		var pool: Array = []
+		for p_v in pc_res.call("all_pawns"):
+			if p_v is Dictionary:
+				var pd: Dictionary = p_v as Dictionary
+				var pid: String = String(pd.get("id", "")).strip_edges()
+				if pid != "" and bool(pd.get("installed", false)) and not bool(pd.get("locked", false)):
+					pool.append(pid)
+		if not pool.is_empty():
+			return String(pool[randi() % pool.size()])
+	return DEFAULT_PAWN
+
+static func roll_random_dice_id() -> String:
+	var lc_res: Variant = ResourceLoader.load("res://modes/ludo/LudoCatalog.gd")
+	if lc_res != null:
+		var order_v: Variant = lc_res.get("BUILTIN_DICE_ORDER")
+		if order_v is Array:
+			var pool: Array = []
+			for did_v in (order_v as Array):
+				var did: String = String(did_v).strip_edges().to_lower()
+				if did == "":
+					continue
+				var ok: bool = true
+				if lc_res.has_method("get_dice_lock_info"):
+					var li: Dictionary = lc_res.call("get_dice_lock_info", did) as Dictionary
+					ok = bool(li.get("unlocked", true))
+				if ok:
+					pool.append(did)
+			if not pool.is_empty():
+				return String(pool[randi() % pool.size()])
+	return DEFAULT_DICE
+
+static func roll_random_flag_id() -> String:
+	var lc_res: Variant = ResourceLoader.load("res://modes/ludo/LudoCatalog.gd")
+	if lc_res != null:
+		var order_v: Variant = lc_res.get("BUILTIN_FLAG_ORDER")
+		if order_v is Array:
+			var pool: Array = []
+			for fid_v in (order_v as Array):
+				var fid: String = String(fid_v).strip_edges().to_lower()
+				if fid == "":
+					continue
+				var ok: bool = true
+				if lc_res.has_method("get_flag_lock_info"):
+					var li: Dictionary = lc_res.call("get_flag_lock_info", fid) as Dictionary
+					ok = bool(li.get("unlocked", true))
+				if ok:
+					pool.append(fid)
+			if not pool.is_empty():
+				return String(pool[randi() % pool.size()])
+	return DEFAULT_FLAG
+
 static func ensure_initialized() -> void:
 	if _init_checked:
 		return
 	_init_checked = true
 	if FileAccess.file_exists(PATH):
+		# Pastikan akun tamu yang belum pernah memilih pion/dadu/bendera juga terisi acak
+		var existing := ConfigFile.new()
+		if existing.load(PATH) == OK and bool(existing.get_value("profile", "auto_generated", false)):
+			var dirty: bool = false
+			randomize()
+			if not existing.has_section_key("profile", "pawn_id"):
+				existing.set_value("profile", "pawn_id", roll_random_pawn_id())
+				dirty = true
+			if not existing.has_section_key("profile", "dice_id"):
+				existing.set_value("profile", "dice_id", roll_random_dice_id())
+				dirty = true
+			if not existing.has_section_key("profile", "flag_id"):
+				existing.set_value("profile", "flag_id", roll_random_flag_id())
+				dirty = true
+			if dirty:
+				existing.save(PATH)
 		return
 	randomize()
 	var c := ConfigFile.new()
@@ -58,6 +128,9 @@ static func ensure_initialized() -> void:
 	c.set_value("profile", "level", DEFAULT_LEVEL)
 	c.set_value("profile", "avatar_id", roll_random_avatar_id())
 	c.set_value("profile", "frame_id", roll_random_frame_id())
+	c.set_value("profile", "pawn_id", roll_random_pawn_id())
+	c.set_value("profile", "dice_id", roll_random_dice_id())
+	c.set_value("profile", "flag_id", roll_random_flag_id())
 	c.set_value("profile", "auto_generated", true)
 	c.set_value("profile", "server_bootstrapped", false)
 	c.save(PATH)
