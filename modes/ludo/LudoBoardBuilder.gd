@@ -2950,6 +2950,14 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		_build_glacier_terraces(root)
 	elif yard_deco == "dunes":
 		_build_desert_dunes(root)
+	elif yard_deco == "wizard_tower":
+		var k_life := KastilLifeController.new()
+		k_life.name = "KastilLife"
+		root.add_child(k_life)
+	elif yard_deco == "fairy_lantern":
+		var h_life := HutanNagaLifeController.new()
+		h_life.name = "HutanNagaLife"
+		root.add_child(h_life)
 
 	# 8. Props 3D Modular dari JSON (hanya dasar island & ring agar bersih saat orbit 360°)
 	var props_arr: Array = board_def.get("props", []) as Array
@@ -3800,3 +3808,291 @@ class SawahLifeController extends Node3D:
 					chirp = sin(_amb_phase * TAU * 4200.0) * env * 0.14
 				var out_v: float = clampf(stream_s + chirp, -0.5, 0.5)
 				_amb_pb.push_frame(Vector2(out_v, out_v))
+
+
+# ---------------------------------------------------------------- KASTIL PENYIHIR HIDUP (Kelelawar Terbang, Buku Sihir Melayang, Kuali Ramuan & Lilin)
+class KastilLifeController extends Node3D:
+	var _t: float = 0.0
+	var _bats: Array = []      # {node, lw, rw, r, spd, ang, y0, phase}
+	var _grimoires: Array = [] # {node, y0, phase}
+	var _bubbles: Array = []   # {node, base_pos, phase, spd}
+	var _candles: Array = []   # {node, y0, phase}
+
+	func _ready() -> void:
+		_build_bats()
+		_build_grimoires()
+		_build_cauldrons_and_candles()
+
+	static func _m(col: Color, rough: float = 0.70, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		if emit > 0.0:
+			m.emission_enabled = true
+			m.emission = col
+			m.emission_energy_multiplier = emit
+		return m
+
+	func _build_bats() -> void:
+		var body_m := _m(Color(0.14, 0.10, 0.22), 0.72)
+		var wing_m := _m(Color(0.22, 0.14, 0.34), 0.78)
+		var eye_m := _m(Color(1.0, 0.84, 0.24), 0.35, 0.0, 1.35)
+		for i in range(7):
+			var bat := Node3D.new()
+			add_child(bat)
+			# Badan kelelawar
+			var body := MeshInstance3D.new()
+			var bm := SphereMesh.new()
+			bm.radius = 0.11; bm.height = 0.20; bm.radial_segments = 8; bm.rings = 5
+			body.mesh = bm; body.scale = Vector3(0.90, 0.85, 1.35); body.material_override = body_m
+			bat.add_child(body)
+			# Telinga lancip kiri-kanan
+			var ear_m := CylinderMesh.new()
+			ear_m.top_radius = 0.0; ear_m.bottom_radius = 0.032; ear_m.height = 0.11; ear_m.radial_segments = 5
+			for sx in [-0.055, 0.055]:
+				var ear := MeshInstance3D.new()
+				ear.mesh = ear_m
+				ear.position = Vector3(sx, 0.11, 0.06)
+				ear.rotation_degrees.z = -18.0 if sx > 0.0 else 18.0
+				ear.material_override = body_m
+				bat.add_child(ear)
+			# Sepasang mata kuning menyala
+			var em := SphereMesh.new()
+			em.radius = 0.022; em.height = 0.044; em.radial_segments = 6; em.rings = 4
+			for sx in [-0.042, 0.042]:
+				var eye := MeshInstance3D.new()
+				eye.mesh = em
+				eye.position = Vector3(sx, 0.03, 0.13)
+				eye.material_override = eye_m
+				bat.add_child(eye)
+			# Sayap kelelawar 2-segmen (lebar & tajam)
+			var lw := Node3D.new(); lw.position = Vector3(-0.08, 0.02, 0.0); bat.add_child(lw)
+			var rw := Node3D.new(); rw.position = Vector3(0.08, 0.02, 0.0); bat.add_child(rw)
+			var w_in := BoxMesh.new(); w_in.size = Vector3(0.24, 0.02, 0.18)
+			var w_tip := BoxMesh.new(); w_tip.size = Vector3(0.20, 0.018, 0.12)
+			var l1 := MeshInstance3D.new(); l1.mesh = w_in; l1.position = Vector3(-0.12, 0.0, -0.01); l1.material_override = wing_m; lw.add_child(l1)
+			var l2 := MeshInstance3D.new(); l2.mesh = w_tip; l2.position = Vector3(-0.31, -0.01, -0.05); l2.rotation_degrees.y = 18.0; l2.material_override = wing_m; lw.add_child(l2)
+			var r1 := MeshInstance3D.new(); r1.mesh = w_in; r1.position = Vector3(0.12, 0.0, -0.01); r1.material_override = wing_m; rw.add_child(r1)
+			var r2 := MeshInstance3D.new(); r2.mesh = w_tip; r2.position = Vector3(0.31, -0.01, -0.05); r2.rotation_degrees.y = -18.0; r2.material_override = wing_m; rw.add_child(r2)
+			_bats.append({
+				"node": bat, "lw": lw, "rw": rw,
+				"r": 7.6 + float(i % 3) * 1.85,
+				"spd": (0.52 + float(i % 4) * 0.09) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / 7.0,
+				"y0": 2.3 + float(i % 3) * 0.72,
+				"phase": float(i) * 1.41,
+			})
+
+	func _build_grimoires() -> void:
+		var cover_m := _m(Color(0.34, 0.14, 0.62), 0.55, 0.15)
+		var page_m := _m(Color(0.96, 0.92, 0.78), 0.80, 0.0, 0.18)
+		var gold_m := _m(Color(1.0, 0.82, 0.28), 0.35, 0.65, 0.35)
+		var rune_m := _m(Color(0.56, 0.88, 1.0), 0.35, 0.0, 1.1)
+		var positions: Array = [Vector3(-5.8, 1.15, -9.8), Vector3(5.8, 1.15, 9.8)]
+		for i in range(positions.size()):
+			var base_pos: Vector3 = positions[i] as Vector3
+			# Cincin rune di bawah buku
+			var ring := MeshInstance3D.new()
+			var rm := TorusMesh.new()
+			rm.inner_radius = 0.52; rm.outer_radius = 0.60; rm.rings = 16; rm.ring_segments = 8
+			ring.mesh = rm; ring.position = Vector3(base_pos.x, -0.25, base_pos.z); ring.material_override = rune_m
+			add_child(ring)
+			# Buku sihir terbuka melayang
+			var book := Node3D.new()
+			book.position = base_pos
+			add_child(book)
+			var spine := MeshInstance3D.new()
+			var spm := BoxMesh.new(); spm.size = Vector3(0.10, 0.08, 0.62)
+			spine.mesh = spm; spine.material_override = gold_m; book.add_child(spine)
+			var cov_m := BoxMesh.new(); cov_m.size = Vector3(0.46, 0.045, 0.60)
+			var pg_m := BoxMesh.new(); pg_m.size = Vector3(0.42, 0.055, 0.54)
+			for sx in [-1.0, 1.0]:
+				var cov := MeshInstance3D.new(); cov.mesh = cov_m
+				cov.position = Vector3(sx * 0.24, 0.03, 0.0); cov.rotation_degrees.z = sx * 22.0; cov.material_override = cover_m; book.add_child(cov)
+				var pg := MeshInstance3D.new(); pg.mesh = pg_m
+				pg.position = Vector3(sx * 0.22, 0.075, 0.0); pg.rotation_degrees.z = sx * 20.0; pg.material_override = page_m; book.add_child(pg)
+			_grimoires.append({"node": book, "y0": base_pos.y, "phase": float(i) * 2.4})
+
+	func _build_cauldrons_and_candles() -> void:
+		var iron_m := _m(Color(0.18, 0.18, 0.24), 0.50, 0.55)
+		var brew_m := _m(Color(0.32, 0.96, 0.62), 0.30, 0.0, 0.95)
+		var wax_m := _m(Color(0.96, 0.92, 0.82), 0.78)
+		var flame_m := _m(Color(1.0, 0.76, 0.22), 0.25, 0.0, 1.45)
+		var positions: Array = [Vector3(5.8, -0.45, -10.0), Vector3(-5.8, -0.45, 10.0)]
+		for i in range(positions.size()):
+			var bp: Vector3 = positions[i] as Vector3
+			var pot := MeshInstance3D.new()
+			var pm := SphereMesh.new(); pm.radius = 0.56; pm.height = 0.92; pm.radial_segments = 12; pm.rings = 7
+			pot.mesh = pm; pot.position = bp + Vector3(0.0, 0.45, 0.0); pot.material_override = iron_m; add_child(pot)
+			var rim := MeshInstance3D.new()
+			var rm := TorusMesh.new(); rm.inner_radius = 0.36; rm.outer_radius = 0.48; rm.rings = 12; rm.ring_segments = 6
+			rim.mesh = rm; rim.position = bp + Vector3(0.0, 0.84, 0.0); rim.material_override = iron_m; add_child(rim)
+			var liq := MeshInstance3D.new()
+			var lm := CylinderMesh.new(); lm.top_radius = 0.38; lm.bottom_radius = 0.36; lm.height = 0.06; lm.radial_segments = 12
+			liq.mesh = lm; liq.position = bp + Vector3(0.0, 0.83, 0.0); liq.material_override = brew_m; add_child(liq)
+			# 3 gelembung ramuan naik dari kuali
+			var bub_mesh := SphereMesh.new(); bub_mesh.radius = 0.075; bub_mesh.height = 0.15; bub_mesh.radial_segments = 6; bub_mesh.rings = 4
+			for k in range(3):
+				var bub := MeshInstance3D.new(); bub.mesh = bub_mesh; bub.material_override = brew_m
+				var off := Vector3(cos(float(k) * 2.1) * 0.18, 0.92, sin(float(k) * 2.1) * 0.18)
+				bub.position = bp + off
+				add_child(bub)
+				_bubbles.append({"node": bub, "base_pos": bp + off, "phase": float(i * 3 + k) * 0.9, "spd": 0.9 + float(k) * 0.25})
+			# 2 lilin sihir melayang di dekat kuali
+			var c_mesh := CylinderMesh.new(); c_mesh.top_radius = 0.06; c_mesh.bottom_radius = 0.065; c_mesh.height = 0.42; c_mesh.radial_segments = 8
+			var f_mesh := SphereMesh.new(); f_mesh.radius = 0.055; f_mesh.height = 0.14; f_mesh.radial_segments = 6; f_mesh.rings = 4
+			for ci in range(2):
+				var cn := Node3D.new()
+				var cpos := bp + Vector3((-0.95 if ci == 0 else 0.95), 1.45 + float(ci) * 0.35, (0.45 if ci == 0 else -0.45))
+				cn.position = cpos
+				add_child(cn)
+				var wax := MeshInstance3D.new(); wax.mesh = c_mesh; wax.material_override = wax_m; cn.add_child(wax)
+				var flm := MeshInstance3D.new(); flm.mesh = f_mesh; flm.position = Vector3(0.0, 0.28, 0.0); flm.material_override = flame_m; cn.add_child(flm)
+				_candles.append({"node": cn, "y0": cpos.y, "phase": float(i * 2 + ci) * 1.7})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for b_v in _bats:
+			var b: Dictionary = b_v as Dictionary
+			var ang: float = float(b["ang"]) + _t * float(b["spd"])
+			var r: float = float(b["r"])
+			var x: float = cos(ang) * r
+			var z: float = sin(ang) * (r * 0.90)
+			var y: float = float(b["y0"]) + sin(_t * 3.1 + float(b["phase"])) * 0.42
+			var n: Node3D = b["node"] as Node3D
+			n.position = Vector3(x, y, z)
+			var dir_s: float = 1.0 if float(b["spd"]) >= 0.0 else -1.0
+			var tx: float = -sin(ang) * r * dir_s
+			var tz: float = cos(ang) * (r * 0.90) * dir_s
+			n.rotation.y = atan2(tx, tz)
+			var flap: float = sin(_t * 17.0 + float(b["phase"])) * 0.72
+			(b["lw"] as Node3D).rotation.z = flap
+			(b["rw"] as Node3D).rotation.z = -flap
+		for g_v in _grimoires:
+			var g: Dictionary = g_v as Dictionary
+			var gn: Node3D = g["node"] as Node3D
+			gn.position.y = float(g["y0"]) + sin(_t * 2.0 + float(g["phase"])) * 0.22
+			gn.rotation.y = _t * 0.55 + float(g["phase"])
+		for bu_v in _bubbles:
+			var bu: Dictionary = bu_v as Dictionary
+			var prog: float = fmod(_t * float(bu["spd"]) + float(bu["phase"]), 1.0)
+			var bn: Node3D = bu["node"] as Node3D
+			var bp: Vector3 = bu["base_pos"] as Vector3
+			bn.position = bp + Vector3(sin(_t * 3.0 + float(bu["phase"])) * 0.06, prog * 0.95, 0.0)
+			var sc: float = 0.65 + sin(prog * PI) * 0.60
+			bn.scale = Vector3(sc, sc, sc)
+		for c_v in _candles:
+			var c: Dictionary = c_v as Dictionary
+			(c["node"] as Node3D).position.y = float(c["y0"]) + sin(_t * 2.2 + float(c["phase"])) * 0.16
+
+
+# ---------------------------------------------------------------- HUTAN NAGA HIDUP (Naga Kecil Terbang, Kunang-Kunang Peri, Altar Kristal Zamrud)
+class HutanNagaLifeController extends Node3D:
+	var _t: float = 0.0
+	var _drakes: Array = []    # {node, lw, rw, r, spd, ang, y0, phase}
+	var _fireflies: Array = [] # {node, r, spd, ang, y0, phase}
+	var _relics: Array = []    # {node, y0, phase}
+
+	func _ready() -> void:
+		_build_drakes()
+		_build_fireflies()
+		_build_emerald_relics()
+
+	static func _m(col: Color, rough: float = 0.65, metal: float = 0.0, emit: float = 0.0) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		if emit > 0.0:
+			m.emission_enabled = true
+			m.emission = col
+			m.emission_energy_multiplier = emit
+		return m
+
+	func _build_drakes() -> void:
+		var scale_m := _m(Color(0.14, 0.68, 0.36), 0.50, 0.15)
+		var wing_m := _m(Color(0.28, 0.88, 0.54), 0.55, 0.10, 0.25)
+		var gold_m := _m(Color(1.0, 0.82, 0.26), 0.35, 0.55, 0.35)
+		for i in range(3):
+			var d := Node3D.new()
+			add_child(d)
+			var body := MeshInstance3D.new()
+			var bm := SphereMesh.new(); bm.radius = 0.16; bm.height = 0.30; bm.radial_segments = 8; bm.rings = 5
+			body.mesh = bm; body.scale = Vector3(0.85, 0.80, 1.85); body.material_override = scale_m; d.add_child(body)
+			var head := MeshInstance3D.new()
+			var hm := SphereMesh.new(); hm.radius = 0.12; hm.height = 0.22; hm.radial_segments = 8; hm.rings = 5
+			head.mesh = hm; head.position = Vector3(0.0, 0.08, 0.32); head.material_override = scale_m; d.add_child(head)
+			var tail := MeshInstance3D.new()
+			var tm := CylinderMesh.new(); tm.top_radius = 0.015; tm.bottom_radius = 0.08; tm.height = 0.48; tm.radial_segments = 6
+			tail.mesh = tm; tail.rotation_degrees.x = -90.0; tail.position = Vector3(0.0, -0.02, -0.44); tail.material_override = gold_m; d.add_child(tail)
+			var lw := Node3D.new(); lw.position = Vector3(-0.12, 0.04, 0.04); d.add_child(lw)
+			var rw := Node3D.new(); rw.position = Vector3(0.12, 0.04, 0.04); d.add_child(rw)
+			var wm := BoxMesh.new(); wm.size = Vector3(0.46, 0.025, 0.24)
+			var lmi := MeshInstance3D.new(); lmi.mesh = wm; lmi.position = Vector3(-0.23, 0.0, 0.0); lmi.material_override = wing_m; lw.add_child(lmi)
+			var rmi := MeshInstance3D.new(); rmi.mesh = wm; rmi.position = Vector3(0.23, 0.0, 0.0); rmi.material_override = wing_m; rw.add_child(rmi)
+			_drakes.append({
+				"node": d, "lw": lw, "rw": rw,
+				"r": 8.4 + float(i) * 1.4,
+				"spd": 0.42 + float(i) * 0.07,
+				"ang": float(i) * TAU / 3.0,
+				"y0": 2.9 + float(i) * 0.60,
+				"phase": float(i) * 1.9,
+			})
+
+	func _build_fireflies() -> void:
+		var ff_m := _m(Color(0.68, 1.0, 0.56), 0.25, 0.0, 1.4)
+		var fm := SphereMesh.new(); fm.radius = 0.055; fm.height = 0.11; fm.radial_segments = 6; fm.rings = 4
+		for i in range(14):
+			var f := MeshInstance3D.new()
+			f.mesh = fm; f.material_override = ff_m
+			add_child(f)
+			_fireflies.append({
+				"node": f,
+				"r": 6.8 + float(i % 5) * 1.15,
+				"spd": (0.20 + float(i % 4) * 0.06) * (1.0 if i % 2 == 0 else -1.0),
+				"ang": float(i) * TAU / 14.0,
+				"y0": 0.8 + float(i % 4) * 0.55,
+				"phase": float(i) * 1.23,
+			})
+
+	func _build_emerald_relics() -> void:
+		var stone_m := _m(Color(0.32, 0.36, 0.30), 0.82)
+		var gem_m := _m(Color(0.24, 0.96, 0.58), 0.22, 0.15, 0.90)
+		var positions: Array = [Vector3(-5.8, -0.45, -10.0), Vector3(5.8, -0.45, -10.0), Vector3(-5.8, -0.45, 10.0), Vector3(5.8, -0.45, 10.0)]
+		for i in range(positions.size()):
+			var bp: Vector3 = positions[i] as Vector3
+			var ped := MeshInstance3D.new()
+			var pm := CylinderMesh.new(); pm.top_radius = 0.34; pm.bottom_radius = 0.46; pm.height = 0.88; pm.radial_segments = 6
+			ped.mesh = pm; ped.position = bp + Vector3(0.0, 0.44, 0.0); ped.material_override = stone_m; add_child(ped)
+			var gem := MeshInstance3D.new()
+			var gm := PrismMesh.new(); gm.size = Vector3(0.36, 0.56, 0.36)
+			gem.mesh = gm; gem.position = bp + Vector3(0.0, 1.32, 0.0); gem.material_override = gem_m; add_child(gem)
+			_relics.append({"node": gem, "y0": bp.y + 1.32, "phase": float(i) * 1.55})
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for d_v in _drakes:
+			var d: Dictionary = d_v as Dictionary
+			var ang: float = float(d["ang"]) + _t * float(d["spd"])
+			var r: float = float(d["r"])
+			var x: float = cos(ang) * r
+			var z: float = sin(ang) * (r * 0.92)
+			var y: float = float(d["y0"]) + sin(_t * 2.1 + float(d["phase"])) * 0.40
+			var n: Node3D = d["node"] as Node3D
+			n.position = Vector3(x, y, z)
+			n.rotation.y = atan2(-sin(ang) * r, cos(ang) * (r * 0.92))
+			var flap: float = sin(_t * 10.5 + float(d["phase"])) * 0.58
+			(d["lw"] as Node3D).rotation.z = flap
+			(d["rw"] as Node3D).rotation.z = -flap
+		for f_v in _fireflies:
+			var f: Dictionary = f_v as Dictionary
+			var ang: float = float(f["ang"]) + _t * float(f["spd"])
+			var r: float = float(f["r"]) + sin(_t * 1.4 + float(f["phase"])) * 0.35
+			var fn: Node3D = f["node"] as Node3D
+			fn.position = Vector3(cos(ang) * r, float(f["y0"]) + sin(_t * 2.8 + float(f["phase"])) * 0.32, sin(ang) * r)
+		for r_v in _relics:
+			var rl: Dictionary = r_v as Dictionary
+			var rn: Node3D = rl["node"] as Node3D
+			rn.position.y = float(rl["y0"]) + sin(_t * 2.2 + float(rl["phase"])) * 0.16
+			rn.rotation.y = _t * 0.85 + float(rl["phase"])
