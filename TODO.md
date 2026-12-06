@@ -85,7 +85,8 @@
   - Menang: 3 gelombang konfeti emas 3D di papan, seluruh pionmu joget/salto, plus **Panggung Perayaan 3D Live** pionmu menari di dalam modal juara.
   - Kalah: Pionmu bergaya `dizzy` lucu di papan & di Panggung 3D modal kalah, sementara pion tim pemenang joget merayakan kemenangan.
 - [x] **7.5 Login Bonus 7 Hari (`PlayerProfile.gd`, `LudoMainLobby.gd`):** Tombol **HADIAH** ber-badge notifikasi di Lobi Utama + kalender klaim 7 hari (+50 sampai +350 VP + bonus Dadu Cyber Neon di Hari ke-7).
-- [ ] **7.6 Backlog Lanjutan (Opsional):** Mode Ludo Turbo (Petak Power-Up) dan Halaman Statistik & Gelar Profil.
+- [x] **7.6 Statistik Ludo & Gelar Profil (`PlayerProfile.gd`, `ProfilePage.gd`):** Ganti K/D Ratio menjadi Total Menang Ludo + 8 Gelar Milestone Profil yang terbuka otomatis & dapat diganti langsung di Profil.
+- [ ] **7.7 Backlog Lanjutan (Opsional):** Mode Ludo Turbo (Petak Power-Up).
 
 ---
 

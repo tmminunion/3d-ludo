@@ -290,3 +290,56 @@ static func claim_daily_reward() -> Dictionary:
 	c.set_value("daily", "claimed_count", new_cnt)
 	c.save(PATH)
 	return {"ok": true, "day": new_cnt, "vp": vp, "bonus_dice": (new_cnt == 7)}
+
+const TITLE_CATALOG: Array = [
+	{"id": "pemula_dadu", "name": "Pemula Dadu", "req": "Gratis"},
+	{"id": "penantang_papan", "name": "Penantang Papan", "req": "Main 3x"},
+	{"id": "juara_ludo", "name": "Juara Ludo", "req": "Menang 1x"},
+	{"id": "pemburu_pion", "name": "Pemburu Pion", "req": "Menang 5x"},
+	{"id": "raja_enam", "name": "Raja Dadu 6", "req": "Menang 15x"},
+	{"id": "ksatria_arena", "name": "Ksatria Arena", "req": "Rank 30 PTS"},
+	{"id": "sultan_vp", "name": "Sultan VP", "req": "500 VP"},
+	{"id": "legenda_ludo", "name": "Legenda 3D Ludo", "req": "Rank 150 PTS"},
+]
+
+static func title_id() -> String:
+	var v: String = String(_cfg().get_value("profile", "title_id", "pemula_dadu")).strip_edges().to_lower()
+	return v if v != "" else "pemula_dadu"
+
+static func set_title_id(tid: String) -> void:
+	var clean: String = tid.strip_edges().to_lower()
+	if clean == "":
+		clean = "pemula_dadu"
+	var c := _cfg()
+	c.set_value("profile", "title_id", clean)
+	c.save(PATH)
+
+static func unlocked_titles(matches: int, wins: int, rp: int, vp: int) -> Array:
+	var out: Array = []
+	for t_v in TITLE_CATALOG:
+		var t: Dictionary = t_v as Dictionary
+		var tid: String = String(t["id"])
+		var ok: bool = false
+		match tid:
+			"pemula_dadu": ok = true
+			"penantang_papan": ok = matches >= 3
+			"juara_ludo": ok = wins >= 1
+			"pemburu_pion": ok = wins >= 5
+			"raja_enam": ok = wins >= 15
+			"ksatria_arena": ok = rp >= 30
+			"sultan_vp": ok = vp >= 500
+			"legenda_ludo": ok = rp >= 150
+		if ok:
+			out.append(t)
+	if out.is_empty():
+		out.append(TITLE_CATALOG[0])
+	return out
+
+static func active_title_name(matches: int, wins: int, rp: int, vp: int) -> String:
+	var cur: String = title_id()
+	var unlocked: Array = unlocked_titles(matches, wins, rp, vp)
+	for t_v in unlocked:
+		var t: Dictionary = t_v as Dictionary
+		if String(t["id"]) == cur:
+			return String(t["name"])
+	return String((unlocked[0] as Dictionary)["name"])

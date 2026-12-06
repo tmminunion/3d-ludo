@@ -36,6 +36,7 @@ var _active_tab: int = 0
 var _header_pill: HeaderStatusPill = null
 var _avatar_preview: AvatarPreviewRing = null
 var _avatar_title_lbl: Label = null
+var _title_btn: Button = null
 var _avatar_rarity_pill: StatusBadgePill = null
 var _unlock_pill: StatusBadgePill = null
 var _name_display: Label = null
@@ -1760,7 +1761,7 @@ func _build_ui() -> void:
 	stat_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stat_row.add_theme_constant_override("separation", 7)
 	lv.add_child(stat_row)
-	_coins_tile = StatHudTile.new("trophy", "K/D RATIO", "0.00", GOLD)
+	_coins_tile = StatHudTile.new("trophy", "TOTAL MENANG", "0", GOLD)
 	stat_row.add_child(_coins_tile)
 	_gems_tile = StatHudTile.new("gem", "SEASON PTS", "0", NEON)
 	stat_row.add_child(_gems_tile)
@@ -1768,6 +1769,26 @@ func _build_ui() -> void:
 	stat_row.add_child(_wave_tile)
 	_trophy_tile = StatHudTile.new("star", "TOTAL MATCH", "0", COPPER)
 	stat_row.add_child(_trophy_tile)
+
+	_title_btn = Button.new()
+	_title_btn.focus_mode = Control.FOCUS_NONE
+	_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_btn.custom_minimum_size = Vector2(0, 34)
+	_title_btn.add_theme_font_size_override("font_size", 12)
+	_title_btn.add_theme_color_override("font_color", GOLD)
+	_title_btn.text = "🏅 GELAR PROFIL: PEMULA DADU (1/8) ▸"
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color(0.06, 0.13, 0.28, 0.85)
+	tsb.border_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.45)
+	tsb.set_border_width_all(1)
+	tsb.set_corner_radius_all(8)
+	_title_btn.add_theme_stylebox_override("normal", tsb)
+	var tsb_h := tsb.duplicate() as StyleBoxFlat
+	tsb_h.bg_color = Color(0.10, 0.20, 0.40, 0.92)
+	_title_btn.add_theme_stylebox_override("hover", tsb_h)
+	_title_btn.add_theme_stylebox_override("pressed", tsb_h)
+	_title_btn.pressed.connect(_on_cycle_profile_title)
+	lv.add_child(_title_btn)
 
 	# Warna Tim Favorit (4 Pelat Bersayap)
 	lv.add_child(_make_section_divider("WARNA TIM FAVORIT"))
@@ -2672,14 +2693,16 @@ func refresh(color_idx: int) -> void:
 	var season_id: String = String(rc_p.get("active_season")) if rc_p != null and "active_season" in rc_p else "S1"
 	if _header_pill != null:
 		_header_pill.set_data(season_id, vp_str)
-	if _avatar_title_lbl != null:
-		_avatar_title_lbl.text = "LV.%d · %s" % [PlayerProfile.level(), PlayerProfile.rank_title().to_upper()]
-	var t_kills: int = int(rc_p.get("total_kills")) if rc_p != null and "total_kills" in rc_p else 0
-	var t_deaths: int = int(rc_p.get("total_deaths")) if rc_p != null and "total_deaths" in rc_p else 0
 	var t_matches: int = int(rc_p.get("local_matches")) if rc_p != null and "local_matches" in rc_p else 0
 	var t_wins: int = int(rc_p.get("local_wins")) if rc_p != null and "local_wins" in rc_p else 0
+	var active_ttl: String = PlayerProfile.active_title_name(t_matches, t_wins, rp_val, vp_val)
+	var unlocked_ttls: Array = PlayerProfile.unlocked_titles(t_matches, t_wins, rp_val, vp_val)
+	if _avatar_title_lbl != null:
+		_avatar_title_lbl.text = "LV.%d · %s" % [PlayerProfile.level(), active_ttl.to_upper()]
+	if _title_btn != null:
+		_title_btn.text = "🏅 GELAR: %s (%d/%d terbuka) · KETUK GANTI ▸" % [active_ttl.to_upper(), unlocked_ttls.size(), PlayerProfile.TITLE_CATALOG.size()]
 	if _coins_tile != null:
-		_coins_tile.set_value("%.2f" % (float(t_kills) / maxf(1.0, float(t_deaths))))
+		_coins_tile.set_value(PlayerWallet.fmt(t_wins))
 	if _gems_tile != null:
 		_gems_tile.set_value(PlayerWallet.fmt(rp_val))
 	if _wave_tile != null:
@@ -2699,6 +2722,34 @@ func refresh(color_idx: int) -> void:
 	_refresh_colors()
 	_refresh_google_account()
 
+
+func _on_cycle_profile_title() -> void:
+	var rc_p: Node = get_node_or_null("/root/RankingClient")
+	var t_matches: int = int(rc_p.get("local_matches")) if rc_p != null and "local_matches" in rc_p else 0
+	var t_wins: int = int(rc_p.get("local_wins")) if rc_p != null and "local_wins" in rc_p else 0
+	var rp_val: int = PlayerProfile.rank_points()
+	var vp_val: int = PlayerProfile.vp_total()
+	var unlocked: Array = PlayerProfile.unlocked_titles(t_matches, t_wins, rp_val, vp_val)
+	if unlocked.size() <= 1:
+		if _save_status != null:
+			_save_status.text = "Main & menang untuk membuka %d gelar lainnya!" % (PlayerProfile.TITLE_CATALOG.size() - unlocked.size())
+		return
+	var cur: String = PlayerProfile.title_id()
+	var cur_i: int = 0
+	for i in range(unlocked.size()):
+		if String((unlocked[i] as Dictionary)["id"]) == cur:
+			cur_i = i
+			break
+	var next_t: Dictionary = unlocked[(cur_i + 1) % unlocked.size()] as Dictionary
+	PlayerProfile.set_title_id(String(next_t["id"]))
+	var nm: String = String(next_t["name"])
+	if _avatar_title_lbl != null:
+		_avatar_title_lbl.text = "LV.%d · %s" % [PlayerProfile.level(), nm.to_upper()]
+	if _title_btn != null:
+		_title_btn.text = "🏅 GELAR: %s (%d/%d terbuka) · KETUK GANTI ▸" % [nm.to_upper(), unlocked.size(), PlayerProfile.TITLE_CATALOG.size()]
+	if _save_status != null:
+		_save_status.text = "✓ Gelar profil diubah ke: %s" % nm
+		_save_status.add_theme_color_override("font_color", EMERALD)
 
 func _refresh_status_pills() -> void:
 	var ga0: Node = get_node_or_null("/root/GoogleAuth")
