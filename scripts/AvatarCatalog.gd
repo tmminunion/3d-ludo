@@ -121,6 +121,16 @@ const AVATARS: Array = [
 	{"id": "av_79", "name": "Barista Kopi",   "rarity": "ELITE", "locked": false},
 	{"id": "av_80", "name": "Kapten Ruby",    "rarity": "LEGEND", "locked": false},
 	{"id": "av_81", "name": "Penyihir Bulan", "rarity": "LEGEND", "locked": false},
+	{"id": "av_82", "name": "Lady Velvet",     "rarity": "LEGEND", "locked": false},
+	{"id": "av_83", "name": "Ratu Gagak",      "rarity": "LEGEND", "locked": false},
+	{"id": "av_84", "name": "Mawar Kelam",     "rarity": "ELITE", "locked": false},
+	{"id": "av_85", "name": "Boneka Porselen", "rarity": "LEGEND", "locked": false},
+	{"id": "av_86", "name": "Biola Malam",     "rarity": "LEGEND", "locked": false},
+	{"id": "av_87", "name": "Lentera Senja",   "rarity": "ELITE", "locked": false},
+	{"id": "av_88", "name": "Kupu Malam",      "rarity": "LEGEND", "locked": false},
+	{"id": "av_89", "name": "Jam Antik",       "rarity": "ELITE", "locked": false},
+	{"id": "av_90", "name": "Payung Renda",    "rarity": "LEGEND", "locked": false},
+	{"id": "av_91", "name": "Putri Kecubung",  "rarity": "LEGEND", "locked": false},
 ]
 
 static var _tex_cache: Dictionary = {}
