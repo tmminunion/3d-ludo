@@ -1628,7 +1628,7 @@ func _build_ui() -> void:
 	name_edit_wrap.visible = false
 
 	var rename_btn := Button.new()
-	rename_btn.text = "✎  GANTI NAMA"
+	rename_btn.text = "GANTI NAMA"
 	rename_btn.focus_mode = Control.FOCUS_NONE
 	rename_btn.custom_minimum_size = Vector2(0, 42)
 	ToonStyle.style_button(rename_btn, Color(0.62, 0.30, 0.94), 15, 18, Color(1, 1, 1))
@@ -1639,13 +1639,6 @@ func _build_ui() -> void:
 			_name_input.select_all()
 	)
 	side_col.add_child(rename_btn)
-	var photo_btn := Button.new()
-	photo_btn.text = "◉  GANTI FOTO"
-	photo_btn.focus_mode = Control.FOCUS_NONE
-	photo_btn.custom_minimum_size = Vector2(0, 42)
-	ToonStyle.style_button(photo_btn, ToonStyle.kind_color("green"), 15, 18, Color(1, 1, 1))
-	photo_btn.pressed.connect(func(): _set_right_section("avatar"))
-	side_col.add_child(photo_btn)
 
 	var col_hdr := UiTheme.label("WARNA PION & TIM", 11, GOLD, 2)
 	col_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1713,7 +1706,7 @@ func _build_ui() -> void:
 	_title_btn.custom_minimum_size = Vector2(0, 34)
 	_title_btn.add_theme_font_size_override("font_size", 12)
 	_title_btn.add_theme_color_override("font_color", GOLD)
-	_title_btn.text = "🏅 GELAR PROFIL: PEMULA DADU (1/8) ▸"
+	_title_btn.text = "GELAR PROFIL: PEMULA DADU (1/8)"
 	var tsb := StyleBoxFlat.new()
 	tsb.bg_color = Color(0.09, 0.34, 0.80, 1.0)
 	tsb.border_color = Color(1.0, 0.82, 0.24, 0.95)
@@ -2553,7 +2546,7 @@ func refresh(color_idx: int) -> void:
 	if _avatar_title_lbl != null:
 		_avatar_title_lbl.text = "LV.%d · %s" % [PlayerProfile.level(), active_ttl.to_upper()]
 	if _title_btn != null:
-		_title_btn.text = "🏅 GELAR: %s (%d/%d terbuka) · KETUK GANTI ▸" % [active_ttl.to_upper(), unlocked_ttls.size(), PlayerProfile.TITLE_CATALOG.size()]
+		_title_btn.text = "GELAR: %s (%d/%d terbuka) · KETUK GANTI" % [active_ttl.to_upper(), unlocked_ttls.size(), PlayerProfile.TITLE_CATALOG.size()]
 	if _coins_tile != null:
 		_coins_tile.set_value(PlayerWallet.fmt(t_wins))
 	if _gems_tile != null:
@@ -2609,7 +2602,7 @@ func _on_cycle_profile_title() -> void:
 	if _avatar_title_lbl != null:
 		_avatar_title_lbl.text = "LV.%d · %s" % [PlayerProfile.level(), nm.to_upper()]
 	if _title_btn != null:
-		_title_btn.text = "🏅 GELAR: %s (%d/%d terbuka) · KETUK GANTI ▸" % [nm.to_upper(), unlocked.size(), PlayerProfile.TITLE_CATALOG.size()]
+		_title_btn.text = "GELAR: %s (%d/%d terbuka) · KETUK GANTI" % [nm.to_upper(), unlocked.size(), PlayerProfile.TITLE_CATALOG.size()]
 	if _save_status != null:
 		_save_status.text = "✓ Gelar profil diubah ke: %s" % nm
 		_save_status.add_theme_color_override("font_color", EMERALD)
