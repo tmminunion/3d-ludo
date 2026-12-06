@@ -167,7 +167,7 @@ func _show_rank_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var rp: Control = RankingPanelScript.new()
-	_mount_themed_page(rp, "res://assets/ludo/bg_candi_nusantara.jpg", Color(0.02, 0.05, 0.14, 0.58), Color(0.01, 0.03, 0.09, 0.74))
+	_mount_themed_page(rp, "res://assets/ludo/bg_sky_island.jpg", Color(0.22, 0.58, 0.98, 0.22), Color(0.10, 0.28, 0.68, 0.36))
 	rp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	_add_play_games_buttons(rp)
 	call_deferred("_translate_ui")

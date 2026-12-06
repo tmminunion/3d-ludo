@@ -1,38 +1,34 @@
 extends VBoxContainer
-# RankingPanel.gd — Halaman Leaderboard Season, Misi Harian, Rival (H2H) & Riwayat bergaya AAA Hexagon HUD Cyber-Esports:
-# - Header: tombol KEMBALI cyan ber-chevron, banner trapezoid LEADERBOARD & RIVAL bermahkota emas dua warna, & tombol SYNC
-# - Strip Ringkasan Season: bingkai kaca cyan-magenta ber-armor sudut emas + progress bar neon menuju rank berikutnya
-# - Tab Switcher Heksagonal: LEADERBOARD · MISI HARIAN · RIVAL (H2H) · RIWAYAT dengan ikon vektor & sorotan rel neon
-# - Panel Daftar Utama: bingkai HUD cyan-ke-magenta dengan lencana peringkat heksagon (#1 emas bermahkota, #2 perak, #3 perunggu), avatar neon, & emblem rank
+# RankingPanel.gd — Halaman Leaderboard Season, Misi Harian, Rival (H2H) & Riwayat bergaya ToonKit cerah (selaras sub-lobby):
+# - Header: tombol 3D KEMBALI (biru), plakat judul LEADERBOARD & RIVAL (biru tua bingkai emas), & tombol 3D SYNC (emas)
+# - Strip Ringkasan Season: panel biru royal bingkai emas + progress bar toon menuju rank berikutnya
+# - Tab Switcher 3D: LEADERBOARD · MISI HARIAN · RIVAL (H2H) · RIWAYAT memakai ToonKit.style_tab
+# - Panel Daftar Utama: panel biru royal bingkai emas berisi kartu baris glossy, pil peringkat, avatar bulat, & tombol 3D
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
-const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
-const CyberUiKit = preload("res://scripts/CyberUiKit.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
 
-const NEON: Color = Color(0.16, 0.88, 1.0)
-const AQUA: Color = Color(0.14, 0.98, 0.92)
-const GOLD: Color = Color(1.0, 0.80, 0.16)
+const GOLD: Color = ToonStyle.GOLD
 const SILVER: Color = Color(0.76, 0.88, 1.0)
-const BRONZE: Color = Color(0.96, 0.56, 0.22)
-const EMERALD: Color = Color(0.16, 0.96, 0.60)
-const MAGENTA: Color = Color(0.88, 0.24, 1.0)
-const CRIMSON: Color = Color(0.98, 0.30, 0.42)
-const PURPLE: Color = Color(0.66, 0.36, 1.0)
+const BRONZE: Color = Color(0.98, 0.58, 0.22)
+const EMERALD: Color = Color(0.18, 0.88, 0.44)
+const CRIMSON: Color = Color(0.95, 0.28, 0.36)
 
 signal back_requested
 
 var _season_lbl: Label = null
 var _me_lbl: Label = null
 var _next_tier_lbl: Label = null
-var _tier_prog_bar: CyberUiKit.NeonProgressBar = null
+var _tier_prog_bar: ToonProgressBar = null
 var _status_lbl: Label = null
-var _tab_lb_btn: HexTabBtn = null
-var _tab_mis_btn: HexTabBtn = null
-var _tab_riv_btn: HexTabBtn = null
-var _tab_hist_btn: HexTabBtn = null
+var _tab_lb_btn: Button = null
+var _tab_mis_btn: Button = null
+var _tab_riv_btn: Button = null
+var _tab_hist_btn: Button = null
 var _list_box: VBoxContainer = null
 var _active_tab: String = "lb" # "lb" | "missions" | "rivals" | "history"
 
@@ -42,396 +38,34 @@ var _last_rivals: Array = []
 var _last_history: Array = []
 
 # =========================================================================
-# BANNER HEADER TENGAH: LEADERBOARD & RIVAL BERMAHKOTA
+# PROGRESS BAR TOON 3D
 # =========================================================================
-class LbHeaderBanner extends Control:
-	func _init() -> void:
-		custom_minimum_size = Vector2(440, 62)
+class ToonProgressBar extends ProgressBar:
+	func _init(bar_h: float = 14.0, fill_col: Color = Color(0.18, 0.88, 0.44)) -> void:
+		show_percentage = false
+		min_value = 0.0
+		max_value = 1.0
+		value = 0.0
+		custom_minimum_size = Vector2(0, bar_h)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bg_sb := StyleBoxFlat.new()
+		bg_sb.bg_color = ToonStyle.PANEL_DEEP
+		bg_sb.set_corner_radius_all(int(bar_h * 0.5))
+		bg_sb.border_color = Color(0.28, 0.56, 0.98)
+		bg_sb.set_border_width_all(2)
+		add_theme_stylebox_override("background", bg_sb)
+		var fill_sb := StyleBoxFlat.new()
+		fill_sb.bg_color = fill_col
+		fill_sb.set_corner_radius_all(int(bar_h * 0.5))
+		fill_sb.border_color = fill_col.lightened(0.42)
+		fill_sb.border_width_top = 2
+		fill_sb.border_width_bottom = 2
+		add_theme_stylebox_override("fill", fill_sb)
 
-		var vb := VBoxContainer.new()
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 1)
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(vb)
-
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 9)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(row)
-
-		row.add_child(CyberUiKit.VectorIcon.new("crown", GOLD, Vector2(32, 28), Color(1.0, 0.96, 0.74)))
-
-		var l_main := UiTheme.label("LEADERBOARD", 26, Color(0.97, 0.99, 1.0), 6)
-		LobbyKit.slant(l_main)
-		l_main.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l_main)
-
-		var l_sub_t := UiTheme.label("& RIVAL", 26, GOLD, 6)
-		LobbyKit.slant(l_sub_t)
-		l_sub_t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l_sub_t)
-
-		var sub := UiTheme.label("PERINGKAT GLOBAL MUSIM AKTIF", 11, Color(0.86, 0.95, 1.0), 3)
-		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(sub)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 140.0 or h < 36.0:
-			return
-		var cx: float = w * 0.5
-		var half_top: float = minf(w * 0.48, 286.0)
-		var half_bot: float = half_top - 34.0
-		var wing := PackedVector2Array([
-			Vector2(cx - half_top, 4.0),
-			Vector2(cx + half_top, 4.0),
-			Vector2(cx + half_bot, h - 4.0),
-			Vector2(cx - half_bot, h - 4.0),
-		])
-		draw_colored_polygon(wing, Color(0.03, 0.08, 0.22, 0.86))
-		var top_glaze := PackedVector2Array([
-			Vector2(cx - half_top + 6.0, 5.0),
-			Vector2(cx + half_top - 6.0, 5.0),
-			Vector2(cx + half_top - 16.0, h * 0.46),
-			Vector2(cx - half_top + 16.0, h * 0.46),
-		])
-		draw_colored_polygon(top_glaze, Color(0.10, 0.46, 0.92, 0.22))
-
-		var loop := wing.duplicate(); loop.append(wing[0])
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.24), 7.0, true)
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.92), 2.0, true)
-
-		# Sayap miring emas-cyan kiri & kanan
-		draw_line(Vector2(cx - half_top - 18.0, 12.0), Vector2(cx - half_bot - 12.0, h - 8.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.88), 2.8, true)
-		draw_line(Vector2(cx + half_top + 18.0, 12.0), Vector2(cx + half_bot + 12.0, h - 8.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.88), 2.8, true)
-
-		var ty: float = h - 13.0
-		for i in range(4):
-			var dx: float = float(i) * 7.0
-			draw_line(Vector2(cx - half_bot + 18.0 + dx, ty + 4.0), Vector2(cx - half_bot + 24.0 + dx, ty - 3.0), Color(NEON.r, NEON.g, NEON.b, 0.72), 2.0, true)
-			draw_line(Vector2(cx + half_bot - 18.0 - dx, ty + 4.0), Vector2(cx + half_bot - 24.0 - dx, ty - 3.0), Color(NEON.r, NEON.g, NEON.b, 0.72), 2.0, true)
-
-# =========================================================================
-# STRIP RINGKASAN SEASON & PEMAIN (ARMOR EMAS + CYAN-MAGENTA)
-# =========================================================================
-class SeasonSummaryFrame extends PanelContainer:
-	func _init() -> void:
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 14
-		emp.content_margin_right = 14
-		emp.content_margin_top = 10
-		emp.content_margin_bottom = 10
-		add_theme_stylebox_override("panel", emp)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 30.0 or h < 20.0:
-			return
-		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 14.0, 2.0, 0.0)
-		var loop := poly.duplicate(); loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.02, 0.07, 0.20, 0.84))
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.24), 7.0, true)
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.84), 2.0, true)
-
-		# Armor sudut emas kiri atas
-		var arm_tl := PackedVector2Array([
-			Vector2(2.0, 32.0),
-			Vector2(2.0, 16.0),
-			Vector2(16.0, 2.0),
-			Vector2(76.0, 2.0),
-		])
-		draw_polyline(arm_tl, Color(GOLD.r, GOLD.g, GOLD.b, 0.94), 3.4, true)
-
-		# Aksen magenta kanan bawah
-		var arm_br := PackedVector2Array([
-			Vector2(maxf(w * 0.78, w - 190.0), h - 2.0),
-			Vector2(w - 16.0, h - 2.0),
-			Vector2(w - 2.0, h - 16.0),
-			Vector2(w - 2.0, 16.0),
-		])
-		draw_polyline(arm_br, Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.34), 7.0, true)
-		draw_polyline(arm_br, Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.92), 2.4, true)
-
-
-# =========================================================================
-# TAB SWITCHER HEKSAGONAL (LEADERBOARD / MISI / RIVAL / RIWAYAT)
-# =========================================================================
-class HexTabBtn extends Button:
-	var accent: Color = NEON
-	var is_active: bool = false
-	var _lbl: Label = null
-
-	func _init(txt: String, icon_kind: String, col: Color) -> void:
-		accent = col
-		custom_minimum_size = Vector2(0, 44)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		text = ""
-
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
-
-		var hb := HBoxContainer.new()
-		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 7)
-		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(hb)
-
-		hb.add_child(CyberUiKit.VectorIcon.new(icon_kind, col.lightened(0.28), Vector2(18, 18)))
-		_lbl = UiTheme.label(txt, 14, Color(0.96, 0.99, 1.0), 4)
-		LobbyKit.slant(_lbl)
-		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hb.add_child(_lbl)
-
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-
-	func set_active(active: bool) -> void:
-		is_active = active
-		if _lbl != null:
-			_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if active else Color(0.70, 0.82, 0.96))
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 20.0 or h < 12.0:
-			return
-		var hov: bool = is_hovered()
-		var cut: float = 12.0
-		var poly := PackedVector2Array([
-			Vector2(cut, 2.0),
-			Vector2(w - cut, 2.0),
-			Vector2(w - 2.0, h * 0.5),
-			Vector2(w - cut, h - 2.0),
-			Vector2(cut, h - 2.0),
-			Vector2(2.0, h * 0.5),
-		])
-		var loop := poly.duplicate(); loop.append(poly[0])
-
-		if is_active:
-			draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.38), 7.0, true)
-			draw_colored_polygon(poly, Color(accent.r * 0.24 + 0.04, accent.g * 0.30 + 0.07, accent.b * 0.42 + 0.14, 0.96))
-			# Rel cahaya atas menyala
-			draw_line(Vector2(cut + 8.0, 3.0), Vector2(w - cut - 8.0, 3.0), Color(1.0, 1.0, 1.0, 0.88), 2.4, true)
-			draw_polyline(loop, accent.lightened(0.24), 2.3, true)
-		else:
-			draw_colored_polygon(poly, Color(0.03, 0.09, 0.22, 0.88 if hov else 0.76))
-			draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.65 if hov else 0.36), 1.6, true)
-
-
-# =========================================================================
-# BINGKAI UTAMA DAFTAR (HUD CYAN-KE-MAGENTA + VENT TECH)
-# =========================================================================
-class HexOuterFrame extends PanelContainer:
-	func _init() -> void:
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_PASS
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 14
-		emp.content_margin_right = 14
-		emp.content_margin_top = 12
-		emp.content_margin_bottom = 14
-		add_theme_stylebox_override("panel", emp)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 40.0 or h < 40.0:
-			return
-		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 16.0, 2.5, 0.0)
-		var loop := poly.duplicate(); loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.02, 0.07, 0.20, 0.82))
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.24), 8.0, true)
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.84), 2.2, true)
-
-		var bl_acc := PackedVector2Array([
-			Vector2(2.5, h - 52.0),
-			Vector2(2.5, h - 18.5),
-			Vector2(18.5, h - 2.5),
-			Vector2(minf(220.0, w * 0.24), h - 2.5),
-		])
-		draw_polyline(bl_acc, Color(AQUA.r, AQUA.g, AQUA.b, 0.38), 6.5, true)
-		draw_polyline(bl_acc, Color(0.46, 0.96, 1.0, 0.96), 2.6, true)
-
-		var br_acc := PackedVector2Array([
-			Vector2(maxf(w * 0.72, w - 260.0), h - 2.5),
-			Vector2(w - 18.5, h - 2.5),
-			Vector2(w - 2.5, h - 18.5),
-			Vector2(w - 2.5, maxf(h * 0.56, h - 110.0)),
-		])
-		draw_polyline(br_acc, Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.38), 8.5, true)
-		draw_polyline(br_acc, Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.96), 2.8, true)
-
-		for i in range(4):
-			var vx: float = w - 82.0 + float(i) * 12.0
-			draw_line(Vector2(vx, h - 3.0), Vector2(vx + 7.0, h - 10.0), Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.76), 2.2, true)
-
-
-# =========================================================================
-# MEDALI PERINGKAT HEKSAGON (#1 EMAS BERMAHKOTA / #2 PERAK / #3 PERUNGGU / #4+ CYAN)
-# =========================================================================
-class HexRankBadge extends Control:
-	var rank_num: int = 1
-	var badge_text: String = ""
-	var accent: Color = NEON
-
-	func _init(rk: int, custom_txt: String = "", custom_col: Color = Color(0, 0, 0, 0)) -> void:
-		rank_num = rk
-		badge_text = custom_txt if custom_txt != "" else ("#%d" % rk)
-		if custom_col.a > 0.01:
-			accent = custom_col
-		elif rk == 1:
-			accent = GOLD
-		elif rk == 2:
-			accent = SILVER
-		elif rk == 3:
-			accent = BRONZE
-		else:
-			accent = NEON
-
-		custom_minimum_size = Vector2(50, 48)
-		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-		var cc := CenterContainer.new()
-		cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(cc)
-
-		var fs: int = 15 if badge_text.length() <= 3 else 11
-		var lb := UiTheme.label(badge_text, fs, Color(1.0, 0.99, 0.92) if rk <= 3 else Color(0.92, 0.98, 1.0), 4)
-		LobbyKit.slant(lb)
-		lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cc.add_child(lb)
-
-	func _draw() -> void:
-		var c: Vector2 = size * 0.5
-		var r: float = minf(size.x, size.y) * 0.45
-		var hex := CyberUiKit.Gfx.hex_poly(c, r, -30.0)
-		var loop := hex.duplicate(); loop.append(hex[0])
-
-		draw_circle(c, r * 1.15, Color(accent.r, accent.g, accent.b, 0.24 if rank_num <= 3 else 0.14))
-		draw_colored_polygon(hex, Color(accent.r * 0.28 + 0.03, accent.g * 0.26 + 0.04, accent.b * 0.30 + 0.08, 0.96))
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.42), 5.0, true)
-		draw_polyline(loop, accent.lightened(0.26), 2.2, true)
-		if rank_num == 1 and badge_text.begins_with("#"):
-			CyberUiKit.Gfx.draw_crown(self, Vector2(c.x, 7.0), 6.2, GOLD, Color(1.0, 0.98, 0.78))
-
-
-# =========================================================================
-# MEDALI IKON HEKSAGON UNTUK TAB MISI & RIVAL
-# =========================================================================
-class HexIconBadge extends Control:
-	var kind: String = "clipboard"
-	var accent: Color = NEON
-
-	func _init(icon_kind: String, col: Color, sz: Vector2 = Vector2(46, 46)) -> void:
-		kind = icon_kind
-		accent = col
-		custom_minimum_size = sz
-		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c: Vector2 = size * 0.5
-		var r: float = minf(size.x, size.y) * 0.44
-		var hex := CyberUiKit.Gfx.hex_poly(c, r, -30.0)
-		var loop := hex.duplicate(); loop.append(hex[0])
-		draw_circle(c, r * 1.12, Color(accent.r, accent.g, accent.b, 0.16))
-		draw_colored_polygon(hex, Color(accent.r * 0.24 + 0.03, accent.g * 0.24 + 0.04, accent.b * 0.30 + 0.08, 0.95))
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.36), 4.8, true)
-		draw_polyline(loop, accent.lightened(0.24), 2.0, true)
-		var ir: float = r * 0.52
-		var ic := Color(1.0, 0.99, 0.95)
-		if kind == "swords":
-			CyberUiKit.Gfx.draw_swords(self, c, ir, ic)
-		elif kind == "clipboard":
-			CyberUiKit.Gfx.draw_clipboard(self, c, ir, ic)
-		elif kind == "trophy":
-			CyberUiKit.Gfx.draw_trophy(self, c, ir, ic)
-		else:
-			CyberUiKit.Gfx.draw_star5(self, c, ir, ic)
-
-
-# =========================================================================
-# KARTU BARIS CHAMFERED CYBER-GLASS
-# =========================================================================
-class CyberRowFrame extends PanelContainer:
-	var border_col: Color = NEON
-	var glow_strong: bool = false
-
-	func _init(bd_col: Color, strong: bool = false, min_h: float = 66.0) -> void:
-		border_col = bd_col
-		glow_strong = strong
-		custom_minimum_size = Vector2(0, min_h)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 12
-		emp.content_margin_right = 12
-		emp.content_margin_top = 8
-		emp.content_margin_bottom = 8
-		add_theme_stylebox_override("panel", emp)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 24.0 or h < 16.0:
-			return
-		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 11.0, 1.5, 0.0)
-		var loop := poly.duplicate(); loop.append(poly[0])
-		var bg := Color(border_col.r * 0.14 + 0.03, border_col.g * 0.14 + 0.06, border_col.b * 0.18 + 0.14, 0.92) if glow_strong else Color(0.03, 0.09, 0.22, 0.85)
-		draw_colored_polygon(poly, bg)
-		draw_line(Vector2(16.0, 2.5), Vector2(w - 16.0, 2.5), Color(border_col.r, border_col.g, border_col.b, 0.34), 1.5, true)
-		draw_polyline(loop, Color(border_col.r, border_col.g, border_col.b, 0.32 if glow_strong else 0.18), 5.5, true)
-		draw_polyline(loop, Color(border_col.r, border_col.g, border_col.b, 0.94 if glow_strong else 0.66), 1.8, true)
-
-
-# =========================================================================
-# PIL STAT CHAMFERED KANAN (PTS · W/M · XP)
-# =========================================================================
-class StatCapsule extends PanelContainer:
-	var accent: Color = GOLD
-
-	func _init(col: Color, pad_x: int = 12) -> void:
-		accent = col
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = pad_x
-		emp.content_margin_right = pad_x
-		emp.content_margin_top = 5
-		emp.content_margin_bottom = 5
-		add_theme_stylebox_override("panel", emp)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 12.0 or h < 12.0:
-			return
-		var poly := CyberUiKit.Gfx.chamfer_poly(w, h, 8.0, 1.5, 0.0)
-		var loop := poly.duplicate(); loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.04, 0.10, 0.24, 0.92))
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.24), 4.0, true)
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.78), 1.5, true)
-
+	func set_progress(cur: float, total: float) -> void:
+		max_value = maxf(0.001, total)
+		value = clampf(cur, 0.0, max_value)
 
 # =========================================================================
 # LIFECYCLE & LAYOUT UTAMA
@@ -439,7 +73,6 @@ class StatCapsule extends PanelContainer:
 func _ready() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 10)
 	_connect_client()
 	_build_ui()
 	refresh_all()
@@ -458,20 +91,38 @@ func _connect_client() -> void:
 		rc.sync_completed.connect(_on_sync_completed)
 
 func _build_ui() -> void:
-	# 1. HEADER CYBER-ESPORTS (KEMBALI · BANNER LEADERBOARD & RIVAL · SYNC)
+	var outer := MarginContainer.new()
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_theme_constant_override("margin_left", 18)
+	outer.add_theme_constant_override("margin_right", 18)
+	outer.add_theme_constant_override("margin_top", 12)
+	outer.add_theme_constant_override("margin_bottom", 12)
+	add_child(outer)
+
+	var root_vb := VBoxContainer.new()
+	root_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vb.add_theme_constant_override("separation", 10)
+	outer.add_child(root_vb)
+
+	# 1. HEADER TOON (KEMBALI · PLAKAT LEADERBOARD & RIVAL · SYNC)
 	var head := HBoxContainer.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_theme_constant_override("separation", 10)
-	add_child(head)
+	head.add_theme_constant_override("separation", 12)
+	root_vb.add_child(head)
 
-	var back_btn := CyberUiKit.CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(138, 46), 14, false)
+	var back_btn: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(142, 48))
 	back_btn.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_btn)
 
-	head.add_child(LbHeaderBanner.new())
+	var title_wrap := CenterContainer.new()
+	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_wrap.add_child(ToonKit.title_plate("LEADERBOARD & RIVAL", 24))
+	head.add_child(title_wrap)
 
-	var sync_b := CyberUiKit.CyberActionBtn.new("SYNC", NEON, "refresh", Vector2(118, 46), 14, false)
+	var sync_b: Button = ToonKit.btn("SYNC", "gold", 15, Vector2(124, 48))
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -486,9 +137,12 @@ func _build_ui() -> void:
 	)
 	head.add_child(sync_b)
 
-	# 2. STRIP RINGKASAN SEASON & PEMAIN
-	var info_card := SeasonSummaryFrame.new()
-	add_child(info_card)
+	# 2. STRIP RINGKASAN SEASON & PEMAIN (PANEL BIRU ROYAL BINGKAI EMAS)
+	var info_card := PanelContainer.new()
+	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 22, GOLD, 4, 6, 8), 16.0, 10.0, 16.0, 12.0))
+	root_vb.add_child(info_card)
 
 	var info_vb := VBoxContainer.new()
 	info_vb.add_theme_constant_override("separation", 6)
@@ -499,56 +153,55 @@ func _build_ui() -> void:
 	r1.alignment = BoxContainer.ALIGNMENT_CENTER
 	info_vb.add_child(r1)
 
-	r1.add_child(CyberUiKit.VectorIcon.new("hexstar", GOLD, Vector2(20, 20)))
+	r1.add_child(ToonKit.ToonPill.new("SEASON", GOLD, ToonStyle.INK_BLUE, 12))
 
-	_season_lbl = UiTheme.label("Season: S1-2026", 14, GOLD, 3)
+	_season_lbl = UiTheme.label("Season: S1-2026", 15, Color(1.0, 0.90, 0.36), 4)
 	_season_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_season_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	LobbyKit.slant(_season_lbl)
 	r1.add_child(_season_lbl)
 
-	_status_lbl = UiTheme.label("Data lokal siap · Klik SYNC untuk memperbarui", 11, Color(0.68, 0.92, 1.0), 2)
+	_status_lbl = UiTheme.label("Data lokal siap · Klik SYNC untuk memperbarui", 12, ToonStyle.TEXT_SOFT, 2)
 	r1.add_child(_status_lbl)
 
 	var r2 := HBoxContainer.new()
 	r2.add_theme_constant_override("separation", 10)
 	info_vb.add_child(r2)
 
-	_me_lbl = UiTheme.label("Prajurit · 0 PTS · XP: 0", 14, Color(0.98, 0.99, 1.0), 3)
+	_me_lbl = UiTheme.label("Prajurit · 0 PTS · XP: 0", 14, Color(1.0, 1.0, 1.0), 3)
 	_me_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_me_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r2.add_child(_me_lbl)
 
-	_next_tier_lbl = UiTheme.label("Target berikutnya: memuat...", 12, EMERALD, 2)
+	_next_tier_lbl = UiTheme.label("Target berikutnya: memuat...", 13, Color(0.55, 1.0, 0.68), 3)
 	r2.add_child(_next_tier_lbl)
 
-	_tier_prog_bar = CyberUiKit.NeonProgressBar.new(10.0, EMERALD, NEON)
+	_tier_prog_bar = ToonProgressBar.new(12.0, EMERALD)
 	info_vb.add_child(_tier_prog_bar)
 
-	# 3. TAB SWITCHER HEKSAGONAL (LEADERBOARD | MISI HARIAN | RIVAL | RIWAYAT)
+	# 3. TAB SWITCHER 3D TOON (LEADERBOARD | MISI HARIAN | RIVAL | RIWAYAT)
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	add_child(tabs)
+	tabs.add_theme_constant_override("separation", 10)
+	root_vb.add_child(tabs)
 
-	_tab_lb_btn = HexTabBtn.new("LEADERBOARD", "trophy", NEON)
-	_tab_lb_btn.pressed.connect(func(): _set_tab("lb"))
+	_tab_lb_btn = _make_tab_btn("LEADERBOARD", "lb")
 	tabs.add_child(_tab_lb_btn)
 
-	_tab_mis_btn = HexTabBtn.new("MISI HARIAN", "clipboard", EMERALD)
-	_tab_mis_btn.pressed.connect(func(): _set_tab("missions"))
+	_tab_mis_btn = _make_tab_btn("MISI HARIAN", "missions")
 	tabs.add_child(_tab_mis_btn)
 
-	_tab_riv_btn = HexTabBtn.new("RIVAL (H2H)", "swords", BRONZE)
-	_tab_riv_btn.pressed.connect(func(): _set_tab("rivals"))
+	_tab_riv_btn = _make_tab_btn("RIVAL (H2H)", "rivals")
 	tabs.add_child(_tab_riv_btn)
 
-	_tab_hist_btn = HexTabBtn.new("RIWAYAT", "clock", PURPLE)
-	_tab_hist_btn.pressed.connect(func(): _set_tab("history"))
+	_tab_hist_btn = _make_tab_btn("RIWAYAT", "history")
 	tabs.add_child(_tab_hist_btn)
 
-	# 4. AREA DAFTAR SCROLLABLE BERBINGKAI HUD HEKSAGONAL CYAN-MAGENTA
-	var list_card := HexOuterFrame.new()
-	add_child(list_card)
+	# 4. AREA DAFTAR SCROLLABLE (PANEL BIRU ROYAL BINGKAI EMAS)
+	var list_card := PanelContainer.new()
+	list_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, GOLD, 4, 6, 10), 14.0, 12.0, 14.0, 14.0))
+	root_vb.add_child(list_card)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -562,8 +215,37 @@ func _build_ui() -> void:
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	_list_box.add_theme_constant_override("separation", 8)
+	_list_box.add_theme_constant_override("separation", 9)
 	sc.add_child(_list_box)
+
+func _make_tab_btn(txt: String, tab_id: String) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 46)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(func(): _set_tab(tab_id))
+	return b
+
+func _make_row_card(bg: Color, border: Color, min_h: float = 68.0, highlight: bool = false) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, min_h)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var bw: int = 3 if highlight else 2
+	var bbw: int = 5 if highlight else 4
+	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(bg, 18, border, bw, bbw, 4), 14.0, 8.0, 14.0, 10.0))
+	return card
+
+func _make_stat_box(border: Color) -> PanelContainer:
+	var cap := PanelContainer.new()
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(Color(0.04, 0.14, 0.44), 14, border, 2, 3, 2), 12.0, 5.0, 12.0, 6.0))
+	return cap
 
 func _set_tab(t: String) -> void:
 	_active_tab = t
@@ -650,8 +332,11 @@ func _update_me_label() -> void:
 	if rc != null and _me_lbl != null:
 		var q_cnt: int = rc.pending_queue.size() if ("pending_queue" in rc and rc.pending_queue is Array) else 0
 		var lv_n: int = int(rc.get_player_level()) if rc.has_method("get_player_level") else 1
+		var tier_txt: String = String(rc.tier).strip_edges()
+		if tier_txt == "":
+			tier_txt = "Prajurit"
 		_me_lbl.text = "%s · Lv.%d · %s (%d PTS) · XP: %d · Antrean: %d" % [
-			String(rc.nickname), lv_n, rc.format_tier_badge(String(rc.tier)), int(rc.rank_points), int(rc.local_xp), q_cnt
+			String(rc.nickname), lv_n, tier_txt, int(rc.rank_points), int(rc.local_xp), q_cnt
 		]
 		if rc.has_method("next_tier_info"):
 			var nti: Dictionary = rc.next_tier_info(int(rc.rank_points))
@@ -663,18 +348,17 @@ func _update_me_label() -> void:
 				else:
 					var next_t: String = String(nti.get("next_tier", ""))
 					var rem_rp: int = int(nti.get("remaining_rp", 0))
-					var next_b: String = str(rc.tier_badge(next_t)) + " " if rc.has_method("tier_badge") else ""
-					_next_tier_lbl.text = "Target berikutnya: %s%s (+%d PTS lagi)" % [next_b, next_t, rem_rp]
+					_next_tier_lbl.text = "Target berikutnya: %s (+%d PTS lagi)" % [next_t, rem_rp]
 
 func _render_active_tab() -> void:
 	if _tab_lb_btn != null:
-		_tab_lb_btn.set_active(_active_tab == "lb")
+		ToonKit.style_tab(_tab_lb_btn, ToonStyle.kind_color("gold"), _active_tab == "lb", 15)
 	if _tab_mis_btn != null:
-		_tab_mis_btn.set_active(_active_tab == "missions")
+		ToonKit.style_tab(_tab_mis_btn, ToonStyle.kind_color("green"), _active_tab == "missions", 15)
 	if _tab_riv_btn != null:
-		_tab_riv_btn.set_active(_active_tab == "rivals")
+		ToonKit.style_tab(_tab_riv_btn, ToonStyle.kind_color("orange"), _active_tab == "rivals", 15)
 	if _tab_hist_btn != null:
-		_tab_hist_btn.set_active(_active_tab == "history")
+		ToonKit.style_tab(_tab_hist_btn, ToonStyle.kind_color("blue"), _active_tab == "history", 15)
 
 	if _list_box == null:
 		return
@@ -700,8 +384,10 @@ func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_overr
 	var xp: int = int(d.get("total_xp", 0))
 	var m_idx: int = CyberPageKit.major_index_for_rp(rp)
 
-	var row_col: Color = GOLD if (rank_num == 1 or is_me) else (SILVER if rank_num == 2 else (BRONZE if rank_num == 3 else NEON))
-	var card := CyberRowFrame.new(row_col, (rank_num > 0 and rank_num <= 3) or is_me, 66.0)
+	var is_top3: bool = (rank_num > 0 and rank_num <= 3)
+	var border_col: Color = GOLD if (rank_num == 1 or is_me) else (SILVER if rank_num == 2 else (BRONZE if rank_num == 3 else ToonStyle.PANEL_LIGHT))
+	var bg_col: Color = Color(0.11, 0.28, 0.72) if (is_me or rank_num == 1) else ToonStyle.PANEL_DEEP
+	var card := _make_row_card(bg_col, border_col, 68.0, is_top3 or is_me)
 	_list_box.add_child(card)
 
 	var hb := HBoxContainer.new()
@@ -710,24 +396,26 @@ func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_overr
 	hb.add_theme_constant_override("separation", 12)
 	card.add_child(hb)
 
-	# 1. Medali Peringkat Heksagon
-	if badge_override != "":
-		hb.add_child(HexRankBadge.new(0, badge_override, GOLD if is_me else row_col))
-	else:
-		hb.add_child(HexRankBadge.new(rank_num, "", GOLD if is_me else Color(0, 0, 0, 0)))
+	# 1. Pil Peringkat (#1 emas, #2 perak, #3 perunggu, lainnya biru)
+	var rank_txt: String = badge_override if badge_override != "" else ("#%d" % rank_num)
+	var badge_bg: Color = GOLD if (rank_num == 1 or is_me) else (SILVER if rank_num == 2 else (BRONZE if rank_num == 3 else ToonStyle.kind_color("blue")))
+	var badge_fg: Color = ToonStyle.INK_BLUE if (badge_bg == GOLD or badge_bg == SILVER) else Color(1.0, 1.0, 1.0)
+	var rank_pill := ToonKit.ToonPill.new(rank_txt, badge_bg, badge_fg, 15)
+	rank_pill.custom_minimum_size = Vector2(58, 36)
+	hb.add_child(rank_pill)
 
-	# 2. Avatar Bingkai Neon
+	# 2. Avatar Bulat
 	var av_id: String = String(d.get("avatar_id", "av_01"))
 	var fr_id: String = String(d.get("frame_id", "cyan"))
 	var av_ring := PanelContainer.new()
-	av_ring.custom_minimum_size = Vector2(44, 44)
+	av_ring.custom_minimum_size = Vector2(46, 46)
 	av_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	av_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var av_sb := StyleBoxFlat.new()
-	av_sb.bg_color = Color(0.05, 0.10, 0.22)
-	av_sb.set_corner_radius_all(22)
-	av_sb.border_color = AvatarCatalog.frame_color(fr_id)
-	av_sb.set_border_width_all(2)
+	av_sb.bg_color = ToonStyle.PANEL_DEEP
+	av_sb.set_corner_radius_all(23)
+	av_sb.border_color = GOLD if is_me else AvatarCatalog.frame_color(fr_id)
+	av_sb.set_border_width_all(3)
 	av_ring.add_theme_stylebox_override("panel", av_sb)
 	hb.add_child(av_ring)
 	var av_tex := TextureRect.new()
@@ -747,44 +435,53 @@ func _add_leaderboard_row(d: Dictionary, rank_num: int, is_me: bool, badge_overr
 	emb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hb.add_child(emb_ico)
 
-	# 4. Nama & Tier
+	# 4. Nama & Tier (bebas simbol tofu)
 	var nv := VBoxContainer.new()
 	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nv.add_theme_constant_override("separation", 1)
+	nv.add_theme_constant_override("separation", 2)
 	hb.add_child(nv)
 
-	var nm_display: String = ("%s  ★ KAMU" % nm) if is_me else nm
-	var nm_col: Color = GOLD if is_me else Color(0.98, 0.99, 1.0)
-	var name_l := UiTheme.label(nm_display, 16, nm_col, 4)
+	var name_row := HBoxContainer.new()
+	name_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_theme_constant_override("separation", 8)
+	nv.add_child(name_row)
+
+	var nm_col: Color = Color(1.0, 0.92, 0.36) if is_me else Color(1.0, 1.0, 1.0)
+	var name_l := UiTheme.label(nm, 16, nm_col, 4)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	nv.add_child(name_l)
+	name_row.add_child(name_l)
+
+	if is_me:
+		name_row.add_child(ToonKit.ToonPill.new("KAMU", GOLD, ToonStyle.INK_BLUE, 11))
 
 	var role_txt: String = "  ·  AKUN KAMU" if is_me else ""
-	var tier_l := UiTheme.label("%s  ·  %d★%s" % [tr, m_idx + 1, role_txt], 12, row_col.lightened(0.20), 2)
+	var tier_l := UiTheme.label("%s  ·  Tier %d%s" % [tr, m_idx + 1, role_txt], 12, border_col.lightened(0.24), 2)
 	tier_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tier_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nv.add_child(tier_l)
 
 	# 5. Pil Statistik Kanan
-	var cap := StatCapsule.new(row_col, 12)
+	var cap := _make_stat_box(border_col)
 	hb.add_child(cap)
 	var sv := VBoxContainer.new()
 	sv.alignment = BoxContainer.ALIGNMENT_CENTER
 	sv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sv.add_theme_constant_override("separation", 0)
+	sv.add_theme_constant_override("separation", 1)
 	cap.add_child(sv)
 
-	var rp_l := UiTheme.label("%d PTS" % rp, 14, GOLD, 3)
-	LobbyKit.slant(rp_l)
+	var rp_l := UiTheme.label("%d PTS" % rp, 15, Color(1.0, 0.88, 0.30), 3)
+	rp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sv.add_child(rp_l)
 	var rchg: int = int(d.get("rank_change", 0))
-	var chg_txt: String = ("  ·  ▲+%d" % rchg) if rchg > 0 else (("  ·  ▼%d" % absi(rchg)) if rchg < 0 else "")
-	var sub_col: Color = EMERALD if rchg > 0 else (CRIMSON.lightened(0.15) if rchg < 0 else Color(0.72, 0.92, 1.0))
+	var chg_txt: String = ("  ·  +%d" % rchg) if rchg > 0 else (("  ·  -%d" % absi(rchg)) if rchg < 0 else "")
+	var sub_col: Color = Color(0.55, 1.0, 0.68) if rchg > 0 else (Color(1.0, 0.56, 0.62) if rchg < 0 else ToonStyle.TEXT_SOFT)
 	var sub_l := UiTheme.label("%dW/%dM · %d XP%s" % [w, m_cnt, xp, chg_txt], 11, sub_col, 2)
+	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sv.add_child(sub_l)
 
@@ -794,7 +491,7 @@ func _render_leaderboard() -> void:
 	var me_found: bool = false
 
 	if _last_lb_rows.is_empty():
-		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, Color(0.65, 0.76, 0.92), 3)
+		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, ToonStyle.TEXT_SOFT, 3)
 		empty_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list_box.add_child(empty_l)
 	else:
@@ -810,10 +507,9 @@ func _render_leaderboard() -> void:
 				me_found = true
 			_add_leaderboard_row(d, rank_num, is_me)
 
-	# Jika peringkat pemain sendiri belum tampil di daftar atas (mis. Unranked atau di bawah batas tampil), tampilkan di paling bawah
 	if not me_found and rc_me != null:
 		if not _last_lb_rows.is_empty():
-			var div_l := UiTheme.label("· · ·  POSISI KAMU  · · ·", 11, GOLD.lightened(0.15), 2)
+			var div_l := UiTheme.label("· · ·  POSISI KAMU  · · ·", 12, Color(1.0, 0.90, 0.36), 3)
 			div_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			div_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_list_box.add_child(div_l)
@@ -840,7 +536,7 @@ func _render_leaderboard() -> void:
 
 func _render_missions() -> void:
 	if _last_missions.is_empty():
-		var empty_l := UiTheme.label("Belum ada misi harian untuk hari ini.", 14, Color(0.65, 0.76, 0.92), 3)
+		var empty_l := UiTheme.label("Belum ada misi harian untuk hari ini.", 14, ToonStyle.TEXT_SOFT, 3)
 		_list_box.add_child(empty_l)
 		return
 	for m in _last_missions:
@@ -857,14 +553,20 @@ func _render_missions() -> void:
 		var done: bool = prog >= tgt
 		var ready: bool = done and not claimed
 
-		var card := CyberRowFrame.new(EMERALD if ready else NEON, ready, 72.0)
+		var border_col: Color = EMERALD if ready else (GOLD if done else ToonStyle.PANEL_LIGHT)
+		var card := _make_row_card(ToonStyle.PANEL_DEEP, border_col, 74.0, ready)
 		_list_box.add_child(card)
+
 		var hb := HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 12)
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(hb)
 
-		hb.add_child(HexIconBadge.new("clipboard", EMERALD if done else NEON, Vector2(46, 46)))
+		var tag_col: Color = EMERALD if done else ToonStyle.kind_color("blue")
+		var tag_txt: String = "SIAP" if ready else ("OK" if claimed else "MISI")
+		var tag_pill := ToonKit.ToonPill.new(tag_txt, tag_col, Color(1.0, 1.0, 1.0), 12)
+		tag_pill.custom_minimum_size = Vector2(58, 34)
+		hb.add_child(tag_pill)
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -876,32 +578,25 @@ func _render_missions() -> void:
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		vb.add_child(tl)
 
-		var m_bar := CyberUiKit.NeonProgressBar.new(11.0, AQUA if done else NEON, NEON)
+		var m_bar := ToonProgressBar.new(12.0, EMERALD if done else ToonStyle.PANEL_LIGHT)
 		m_bar.set_progress(float(mini(prog, tgt)), float(tgt))
 		vb.add_child(m_bar)
 
-		# Chip hadiah koin bintang
-		var rew_cap := StatCapsule.new(NEON, 10)
+		var rew_cap := _make_stat_box(GOLD)
 		hb.add_child(rew_cap)
-		var rhb := HBoxContainer.new()
-		rhb.alignment = BoxContainer.ALIGNMENT_CENTER
-		rhb.add_theme_constant_override("separation", 6)
-		rew_cap.add_child(rhb)
-		rhb.add_child(CyberUiKit.VectorIcon.new("coin_star", GOLD, Vector2(24, 24)))
 		var rtv := VBoxContainer.new()
-		rtv.add_theme_constant_override("separation", -1)
-		rhb.add_child(rtv)
-		rtv.add_child(UiTheme.label("+%d XP" % rxp, 12, Color(1.0, 1.0, 1.0), 2))
+		rtv.alignment = BoxContainer.ALIGNMENT_CENTER
+		rtv.add_theme_constant_override("separation", 0)
+		rew_cap.add_child(rtv)
+		rtv.add_child(UiTheme.label("+%d XP" % rxp, 13, Color(1.0, 0.90, 0.36), 3))
 		if rrp > 0:
-			rtv.add_child(UiTheme.label("+%d PTS" % rrp, 10, Color(0.58, 0.94, 1.0), 2))
+			rtv.add_child(UiTheme.label("+%d PTS" % rrp, 11, ToonStyle.TEXT_SOFT, 2))
 
 		if claimed:
-			var cl_b := CyberUiKit.CyberActionBtn.new("DIKLAIM", Color(0.24, 0.44, 0.70), "check", Vector2(114, 42), 13, true)
-			cl_b.disabled = true
-			hb.add_child(cl_b)
+			hb.add_child(ToonKit.done_btn("DIKLAIM", 14, Vector2(120, 44)))
 		elif done:
 			var mid_cap: String = mid
-			var claim_b := CyberUiKit.CyberActionBtn.new("KLAIM", EMERALD, "check", Vector2(114, 42), 13, false)
+			var claim_b: Button = ToonKit.btn("KLAIM", "green", 14, Vector2(120, 44))
 			claim_b.pressed.connect(func():
 				var rc: Node = get_node_or_null("/root/RankingClient")
 				if rc != null and rc.has_method("claim_mission"):
@@ -909,13 +604,13 @@ func _render_missions() -> void:
 			)
 			hb.add_child(claim_b)
 		else:
-			var pr_b := CyberUiKit.CyberActionBtn.new("%d / %d" % [prog, tgt], Color(0.24, 0.44, 0.70), "", Vector2(114, 42), 13, true)
+			var pr_b: Button = ToonKit.btn("%d / %d" % [prog, tgt], "slate", 14, Vector2(120, 44))
 			pr_b.disabled = true
 			hb.add_child(pr_b)
 
 func _render_rivals() -> void:
 	if _last_rivals.is_empty():
-		var empty_l := UiTheme.label("Belum ada rekam jejak pertemuan (head-to-head) dengan player lain.", 14, Color(0.65, 0.76, 0.92), 3)
+		var empty_l := UiTheme.label("Belum ada rekam jejak pertemuan (head-to-head) dengan player lain.", 14, ToonStyle.TEXT_SOFT, 3)
 		_list_box.add_child(empty_l)
 		return
 	for rv in _last_rivals:
@@ -928,23 +623,25 @@ func _render_rivals() -> void:
 		var k_on: int = int(d.get("kills_on_opp", 0))
 		var d_by: int = int(d.get("deaths_by_opp", 0))
 
-		var card := CyberRowFrame.new(BRONZE, w > l, 64.0)
+		var card := _make_row_card(ToonStyle.PANEL_DEEP, BRONZE if w >= l else CRIMSON, 64.0, w > l)
 		_list_box.add_child(card)
 		var hb := HBoxContainer.new()
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_theme_constant_override("separation", 12)
 		card.add_child(hb)
 
-		hb.add_child(HexIconBadge.new("swords", BRONZE, Vector2(46, 46)))
+		var vs_pill := ToonKit.ToonPill.new("H2H", ToonStyle.kind_color("orange"), Color(1.0, 1.0, 1.0), 13)
+		vs_pill.custom_minimum_size = Vector2(58, 34)
+		hb.add_child(vs_pill)
 
-		var nm_l := UiTheme.label("vs %s" % opp_nm, 16, Color(0.98, 0.99, 1.0), 4)
+		var nm_l := UiTheme.label("vs %s" % opp_nm, 16, Color(1.0, 1.0, 1.0), 4)
 		nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		nm_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(nm_l)
 
-		var cap := StatCapsule.new(GOLD if w >= l else CRIMSON, 12)
+		var cap := _make_stat_box(GOLD if w >= l else CRIMSON)
 		hb.add_child(cap)
-		var rec_l := UiTheme.label("W %d - L %d  ·  Tendang %d / %d" % [w, l, k_on, d_by], 13, GOLD, 3)
+		var rec_l := UiTheme.label("W %d - L %d  ·  Tendang %d / %d" % [w, l, k_on, d_by], 13, Color(1.0, 0.90, 0.36), 3)
 		cap.add_child(rec_l)
 
 func _render_history() -> void:
@@ -952,7 +649,7 @@ func _render_history() -> void:
 	if rc != null and "match_history_local" in rc and rc.match_history_local is Array:
 		_last_history = rc.match_history_local
 	if _last_history.is_empty():
-		var empty_l := UiTheme.label("Belum ada riwayat pertandingan tercatat.", 14, Color(0.65, 0.76, 0.92), 3)
+		var empty_l := UiTheme.label("Belum ada riwayat pertandingan tercatat.", 14, ToonStyle.TEXT_SOFT, 3)
 		_list_box.add_child(empty_l)
 		return
 	for item in _last_history:
@@ -970,14 +667,16 @@ func _render_history() -> void:
 		var is_mvp: bool = bool(d.get("mvp", false))
 
 		var res_col: Color = EMERALD if won else CRIMSON
-		var card := CyberRowFrame.new(res_col, won, 66.0)
+		var card := _make_row_card(ToonStyle.PANEL_DEEP, res_col, 68.0, won)
 		_list_box.add_child(card)
 		var hb := HBoxContainer.new()
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_theme_constant_override("separation", 12)
 		card.add_child(hb)
 
-		hb.add_child(HexRankBadge.new(0, "WIN" if won else "LOSS", res_col))
+		var res_pill := ToonKit.ToonPill.new("WIN" if won else "LOSS", res_col, Color(1.0, 1.0, 1.0), 13)
+		res_pill.custom_minimum_size = Vector2(64, 34)
+		hb.add_child(res_pill)
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -985,20 +684,27 @@ func _render_history() -> void:
 		vb.add_theme_constant_override("separation", 2)
 		hb.add_child(vb)
 
-		var title_s: String = "%s · %s%s" % [mode_s, map_s, "  ★ MVP" if is_mvp else ""]
-		var tl := UiTheme.label(title_s, 15, Color(1.0, 1.0, 1.0), 4)
+		var title_row := HBoxContainer.new()
+		title_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		title_row.add_theme_constant_override("separation", 8)
+		vb.add_child(title_row)
+
+		var tl := UiTheme.label("%s · %s" % [mode_s, map_s], 15, Color(1.0, 1.0, 1.0), 4)
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		vb.add_child(tl)
+		title_row.add_child(tl)
+
+		if is_mvp:
+			title_row.add_child(ToonKit.ToonPill.new("MVP", GOLD, ToonStyle.INK_BLUE, 11))
 
 		var sub_s: String = "Tendang %d · Finish %d" % [k_n, b_n]
-		var sl := UiTheme.label(sub_s, 12, Color(0.74, 0.88, 1.0), 2)
+		var sl := UiTheme.label(sub_s, 12, ToonStyle.TEXT_SOFT, 2)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		vb.add_child(sl)
 
-		var cap := StatCapsule.new(GOLD if won else CRIMSON, 12)
+		var cap := _make_stat_box(GOLD if won else CRIMSON)
 		hb.add_child(cap)
 		var delta_s: String = "+%d XP · %s%d PTS · +%d VP" % [xp_d, "+" if rp_d >= 0 else "", rp_d, vp_d]
-		cap.add_child(UiTheme.label(delta_s, 12, GOLD, 2))
+		cap.add_child(UiTheme.label(delta_s, 12, Color(1.0, 0.90, 0.36), 2))
 
 func open_missions_tab() -> void:
 	_set_tab("missions")
