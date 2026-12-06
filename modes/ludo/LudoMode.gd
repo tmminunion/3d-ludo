@@ -966,6 +966,7 @@ func _setup_players_and_pawns() -> void:
 			"stars": 0,
 			"finished": 0,
 			"captures": 0,
+			"deaths": 0,
 		}
 		var plist: Array = []
 		var tc: Color = _team_colors[ti] as Color
@@ -2222,6 +2223,8 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 							rtw.tween_property(onode, "rotation:y", atan2(-home_p.x, -home_p.z), 0.14)
 							pd["stars"] = int(pd["stars"]) + 10
 							pd["captures"] = int(pd["captures"]) + 1
+							var vpd: Dictionary = _players[other_t] as Dictionary
+							vpd["deaths"] = int(vpd.get("deaths", 0)) + 1
 							_play_sfx("ludo_kill", 2.0)
 							var cap_em: String = "taunt" if (bool(pd.get("is_ai", false)) and randf() < 0.45) else "spin"
 							_trigger_pawn_emote(team_idx, pawn_idx, cap_em)
@@ -2571,6 +2574,7 @@ func _record_ranking_once() -> void:
 				"won": ai_won,
 				"placement": ai_place,
 				"kills": int(apd.get("captures", 0)),
+				"deaths": int(apd.get("deaths", 0)),
 				"bases_destroyed": int(apd.get("finished", 0)),
 			})
 			rivals_arr.append({
@@ -2589,9 +2593,11 @@ func _record_ranking_once() -> void:
 			if _sync.is_guest() and _sync.remote_end_placements.size() == _active_teams.size():
 				ordered = _sync.remote_end_placements.duplicate()
 			var caps: Dictionary = {}
+			var dths: Dictionary = {}
 			for t in _active_teams:
 				caps[int(t)] = int((_players.get(t, {}) as Dictionary).get("captures", 0))
-			room_rep = _sync.room_report(ordered, caps)
+				dths[int(t)] = int((_players.get(t, {}) as Dictionary).get("deaths", 0))
+			room_rep = _sync.room_report(ordered, caps, dths)
 		var res_v: Variant = rc.call("record_match_result", {
 			"ludo_room": room_rep if not room_rep.is_empty() else null,
 			"match_id": m_id,
@@ -2600,6 +2606,7 @@ func _record_ranking_once() -> void:
 			"map_id": _board_id,
 			"difficulty": _difficulty,
 			"kills": int(hpd["captures"]),
+			"deaths": int(hpd.get("deaths", 0)),
 			"bases_destroyed": int(hpd["finished"]),
 			"objectives": int(hpd["finished"]),
 			"placement": human_place,

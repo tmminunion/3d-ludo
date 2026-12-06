@@ -217,7 +217,7 @@ func mark_team_quit(team_idx: int) -> void:
 	_quit_teams[team_idx] = true
 
 # Laporan hasil room untuk rank: urutan juara, pemain manusia saja, yang keluar paling bawah
-func room_report(ordered_teams: Array, captures: Dictionary) -> Dictionary:
+func room_report(ordered_teams: Array, captures: Dictionary, deaths: Dictionary = {}) -> Dictionary:
 	if not (is_online() or _host_left) or not _shared_token:
 		return {}
 	var stayed: Array = []
@@ -227,7 +227,7 @@ func room_report(ordered_teams: Array, captures: Dictionary) -> Dictionary:
 		if not _team_uid.has(t):
 			continue
 		var gone: bool = _quit_teams.has(t)
-		var row: Dictionary = {"player_id": _team_uid[t], "captures": int(captures.get(t, 0)), "quit": gone}
+		var row: Dictionary = {"player_id": _team_uid[t], "captures": int(captures.get(t, 0)), "deaths": int(deaths.get(t, 0)), "quit": gone}
 		if gone:
 			quit.append(row)
 		else:

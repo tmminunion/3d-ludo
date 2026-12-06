@@ -605,7 +605,18 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	var rp_before_human: int = rank_points
 	var tier_before: String = normalize_tier(tier, rank_points)
 	var rp_delta: int = 0
-	if not is_short_match:
+	if not is_short_match and mode_s == "ludo" and placement > 0:
+		# Perkiraan lokal; angka resmi dari server (urutan finis + kill*10 - dimakan*5, batas -100..+300)
+		var n_seats: int = clampi(int(report.get("seat_count", (report.get("ai_participants", []) as Array).size() + 1)), 2, 4)
+		var place_tbl: Dictionary = {2: [20, -14], 3: [24, 4, -16], 4: [30, 12, -8, -18]}
+		var base_pts: int = int((place_tbl[n_seats] as Array)[clampi(placement, 1, n_seats) - 1])
+		rp_delta = base_pts + kills * 10 - maxi(0, int(report.get("deaths", 0))) * 5
+		rp_delta = clampi(rp_delta, -100, 300)
+		if rp_delta > 0:
+			rp_delta = int(round(float(rp_delta) * diff_mult))
+		elif rank_points < 700:
+			rp_delta = int(ceil(float(rp_delta) / 2.0))
+	elif not is_short_match:
 		if won:
 			rp_delta = maxi(15, int(round(25.0 * diff_mult)))
 			if bool(report.get("mvp", false)):
