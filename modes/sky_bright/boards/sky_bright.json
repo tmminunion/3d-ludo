@@ -1,7 +1,7 @@
 {
  "id": "sky_bright",
  "title": "Sky Bright",
- "subtitle": "Out of the Box: jalur luar melayang mengelilingi 4 markas + 4 gerbang pertemuan",
+ "subtitle": "Out of the Box: jalur luar Lantai 1 -> Tangga Naik -> Lantai 2 Battle Ring -> Puncak",
  "version": 1,
  "environment": {
   "sky_top": "#050914",
@@ -40,8 +40,8 @@
   "lounge_enabled": true,
   "yard_deco": "sky_tower",
   "elevation": {
-   "style": "rolling",
-   "amp": 0.65
+   "style": "flat",
+   "amp": 0.0
   }
  },
  "rules": {

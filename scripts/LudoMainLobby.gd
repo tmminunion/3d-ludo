@@ -902,18 +902,9 @@ func _load_all_boards() -> Array:
 			"rules": rules,
 		})
 	out.append({
-		"id": "sky_spiral_temple",
-		"title": "Sky Spiral 3 Lantai",
-		"subtitle": "Prototype papan 3 lantai (Development) dengan Trampolin & Perosotan",
-		"category": "DEVELOPMENT · 3 LANTAI",
-		"accent": Color(0.95, 0.68, 0.18),
-		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
-		"rules": {},
-	})
-	out.append({
 		"id": "sky_bright",
 		"title": "Sky Bright",
-		"subtitle": "Mode Development berbasis Ludo Classic 3D (sandbox inovasi)",
+		"subtitle": "Jalur Luar -> Tangga Naik -> Lantai 2 Battle Ring -> Puncak Mahkota",
 		"category": "DEVELOPMENT · SKY BRIGHT",
 		"accent": Color(0.24, 0.78, 1.0),
 		"lock": {"unlocked": true, "unlock_type": "free", "badge": "DEVELOPMENT", "hint": "", "min_level": 1, "cost_vp": 0, "can_buy": false, "buy_id": ""},
