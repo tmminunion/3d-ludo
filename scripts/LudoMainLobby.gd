@@ -14,6 +14,8 @@ const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const Loc = preload("res://scripts/Loc.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
 
 const NEON: Color = Color(0.18, 0.88, 1.0)
 const CARD_W: float = 310.0
@@ -1841,7 +1843,8 @@ func _open_daily_reward_modal() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.03, 0.10, 0.78)
+	dim.color = Color(0.01, 0.04, 0.14, 0.78)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.z_index = 60
 	add_child(dim)
 	_daily_modal = dim
@@ -1850,37 +1853,29 @@ func _open_daily_reward_modal() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.add_child(cc)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(680, 440)
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.04, 0.09, 0.22, 0.97)
-	csb.border_color = Color(1.0, 0.80, 0.20, 0.95)
-	csb.set_border_width_all(3)
-	csb.set_corner_radius_all(22)
-	csb.content_margin_left = 24; csb.content_margin_right = 24
-	csb.content_margin_top = 18; csb.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", csb)
-	cc.add_child(card)
+	var panel := ToonKit.ToonPanel.new("LOGIN BONUS 7 HARI")
+	panel.custom_minimum_size = Vector2(720, 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cc.add_child(panel)
 
-	var vb := VBoxContainer.new()
+	var vb: VBoxContainer = panel.body
 	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
 
-	var ttl := UiTheme.label("🎁 LOGIN BONUS 7 HARI", 24, Color(1.0, 0.84, 0.22), 5)
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(ttl)
-
-	var sub := UiTheme.label("Masuk tiap hari untuk klaim VP gratis & bonus Dadu Cyber Neon di Hari ke-7!", 13, Color(0.84, 0.94, 1.0), 2)
+	var sub := UiTheme.label("Masuk tiap hari untuk klaim VP gratis & bonus Dadu Cyber Neon di Hari ke-7!", 14, ToonStyle.TEXT_SOFT, 2)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb.add_child(sub)
 
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	vb.add_child(grid)
+	var row1 := HBoxContainer.new()
+	row1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row1.add_theme_constant_override("separation", 10)
+	vb.add_child(row1)
+
+	var row2 := HBoxContainer.new()
+	row2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_theme_constant_override("separation", 10)
+	vb.add_child(row2)
 
 	for i in range(7):
 		var vp_val: int = int(PlayerProfile.DAILY_REWARDS[i])
@@ -1890,42 +1885,52 @@ func _open_daily_reward_modal() -> void:
 
 		var cell := PanelContainer.new()
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cell.custom_minimum_size = Vector2(0, 102)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.14, 0.11, 0.04, 0.96) if is_d7 else (Color(0.06, 0.18, 0.34, 0.96) if is_today else Color(0.03, 0.07, 0.18, 0.90))
-		sb.border_color = Color(0.16, 0.96, 0.60) if is_done else (Color(1.0, 0.82, 0.20) if (is_today or is_d7) else Color(0.24, 0.44, 0.68, 0.65))
-		sb.set_border_width_all(3 if (is_today or is_done) else 1)
-		sb.set_corner_radius_all(14)
-		sb.content_margin_left = 8; sb.content_margin_right = 8
-		sb.content_margin_top = 8; sb.content_margin_bottom = 8
+		cell.size_flags_stretch_ratio = 2.0 if is_d7 else 1.0
+		cell.custom_minimum_size = Vector2(0, 108)
+
+		var bg_c: Color = Color(0.24, 0.16, 0.04, 0.96) if is_d7 else (ToonStyle.PANEL_LIGHT if is_today else (Color(0.06, 0.24, 0.26, 0.95) if is_done else ToonStyle.PANEL_DEEP))
+		var bd_c: Color = ToonStyle.kind_color("green") if is_done else (ToonStyle.GOLD if (is_today or is_d7) else Color(0.32, 0.60, 0.98, 0.70))
+		var bw: int = 3 if (is_today or is_done or is_d7) else 2
+		var sb := ToonStyle.with_margins(ToonStyle.sbox(bg_c, 16, bd_c, bw, bw + 3, 4 if (is_today or is_d7) else 0), 10.0, 10.0, 10.0, 10.0)
 		cell.add_theme_stylebox_override("panel", sb)
-		grid.add_child(cell)
+		if i < 4:
+			row1.add_child(cell)
+		else:
+			row2.add_child(cell)
 
 		var cv := VBoxContainer.new()
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
-		cv.add_theme_constant_override("separation", 4)
+		cv.add_theme_constant_override("separation", 5)
 		cell.add_child(cv)
-		cv.add_child(UiTheme.label("HARI %d" % (i + 1), 12, Color(0.76, 0.90, 1.0), 2))
-		cv.add_child(UiTheme.label("+%d VP" % vp_val, 18, Color(1.0, 0.84, 0.22), 4))
+
+		var day_lbl := UiTheme.label("HARI %d" % (i + 1), 13, Color(1.0, 0.96, 0.82) if is_d7 else Color(0.84, 0.94, 1.0), 3)
+		day_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(day_lbl)
+
+		var vp_lbl := UiTheme.label("+%d VP" % vp_val, 21 if is_d7 else 19, ToonStyle.GOLD, 5)
+		vp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(vp_lbl)
+
 		if is_d7:
-			cv.add_child(UiTheme.label("+ Dadu Neon", 10, Color(0.32, 0.96, 1.0), 2))
-		var st_txt: String = "✓ DIKLAIM" if is_done else ("★ HARI INI" if is_today else "TERKUNCI")
-		var st_col: Color = Color(0.16, 0.96, 0.60) if is_done else (Color(1.0, 0.84, 0.22) if is_today else Color(0.55, 0.66, 0.82))
-		cv.add_child(UiTheme.label(st_txt, 11, st_col, 2))
+			var d7_lbl := UiTheme.label("+ BONUS DADU CYBER NEON", 11, Color(0.45, 0.98, 1.0), 3)
+			d7_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(d7_lbl)
+
+		var pill_txt: String = "DIKLAIM" if is_done else ("HARI INI" if is_today else "TERKUNCI")
+		var pill_bg: Color = ToonStyle.kind_color("green") if is_done else (ToonStyle.GOLD if is_today else Color(0.10, 0.24, 0.56, 0.95))
+		var pill_fg: Color = ToonStyle.contrast_text(pill_bg) if is_today else (Color(1, 1, 1) if is_done else Color(0.72, 0.84, 1.0))
+		var st_pill := ToonKit.ToonPill.new(pill_txt, pill_bg, pill_fg, 11)
+		st_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(st_pill)
 
 	var btn_row := HBoxContainer.new()
 	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	btn_row.add_theme_constant_override("separation", 14)
 	vb.add_child(btn_row)
 
-	var claim_b := Button.new()
-	claim_b.focus_mode = Control.FOCUS_NONE
-	claim_b.custom_minimum_size = Vector2(280, 54)
-	claim_b.add_theme_font_size_override("font_size", 17)
-	claim_b.text = ("KLAIM +%d VP" % int(st["today_vp"])) if can_claim else "SUDAH DIKLAIM HARI INI"
+	var claim_txt: String = ("KLAIM +%d VP >>" % int(st["today_vp"])) if can_claim else "SUDAH DIKLAIM HARI INI"
+	var claim_b := ToonKit.btn(claim_txt, "gold" if can_claim else "slate", 19 if can_claim else 16, Vector2(300, 56))
 	claim_b.disabled = not can_claim
-	LobbyKit.style_segment(claim_b, true, Color(0.16, 0.96, 0.60) if can_claim else Color(0.35, 0.45, 0.60))
 	claim_b.pressed.connect(func():
 		var res: Dictionary = PlayerProfile.claim_daily_reward()
 		if bool(res.get("ok", false)):
@@ -1948,12 +1953,7 @@ func _open_daily_reward_modal() -> void:
 	)
 	btn_row.add_child(claim_b)
 
-	var close_b := Button.new()
-	close_b.text = "TUTUP"
-	close_b.focus_mode = Control.FOCUS_NONE
-	close_b.custom_minimum_size = Vector2(150, 54)
-	close_b.add_theme_font_size_override("font_size", 16)
-	LobbyKit.style_segment(close_b, true, Color(0.24, 0.62, 0.96))
+	var close_b := ToonKit.btn("TUTUP", "blue", 18, Vector2(160, 56))
 	close_b.pressed.connect(func():
 		if _daily_modal != null and is_instance_valid(_daily_modal):
 			_daily_modal.queue_free()
