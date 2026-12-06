@@ -1877,9 +1877,12 @@ static func load_dice_def(dice_id: String) -> Dictionary:
 		var ip: String = "%s/%s.%s" % [DLC_DICE_DIR, did, ext]
 		var tex: Texture2D = load_image_texture_from_file(ip)
 		if tex != null:
-			return {
+			var tsz: Vector2 = tex.get_size()
+			var is_atlas_tex: bool = tsz.y > 1.0 and (tsz.x / tsz.y) >= 1.32
+			return _apply_dice_meta({
 				"id": did,
 				"title": get_dice_title(did),
+				"atlas": is_atlas_tex,
 				"base_color": "#ffffff",
 				"pip_color": "#111b36",
 				"metallic": 0.18,
@@ -1888,7 +1891,7 @@ static func load_dice_def(dice_id: String) -> Dictionary:
 				"pip_emission": 0.30,
 				"show_pips": true,
 				"texture": tex,
-			}
+			}, did)
 
 	var fb: Dictionary = (BUILTIN_DICE[DEFAULT_DICE_ID] as Dictionary).duplicate(true)
 	fb["id"] = DEFAULT_DICE_ID

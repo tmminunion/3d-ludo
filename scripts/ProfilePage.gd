@@ -2451,6 +2451,12 @@ func _on_pick_dice(did: String, li: Dictionary) -> void:
 		return
 	_sel_dice = did
 	PlayerProfile.set_dice_id(did)
+	if LudoCatalog.is_dlc_dice(did):
+		var dlc_d: Node = get_node_or_null("/root/DlcManager")
+		if dlc_d != null and dlc_d.has_method("get_installed_path") and dlc_d.has_method("download_package"):
+			var inst_p: String = String(dlc_d.call("get_installed_path", did))
+			if inst_p == "" or not FileAccess.file_exists(inst_p):
+				dlc_d.call("download_package", did)
 	_rebuild_dice_cards()
 	if _dice_status_lbl != null:
 		_dice_status_lbl.text = "Dadu default aktif: %s" % LudoCatalog.get_dice_title(did)
