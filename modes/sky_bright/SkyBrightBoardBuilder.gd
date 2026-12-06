@@ -128,6 +128,22 @@ const TRACK_GRID: Array = [
 
 const START_TRACK_INDEX: Array = [0, 13, 26, 39]
 
+const OUTER_TRACK_GRID: Array = [
+	Vector2(-1.35, 4.60), Vector2(-1.35, 3.30), Vector2(-1.35, 2.00), Vector2(-1.35, 0.70),
+	Vector2(-1.15, -0.45), Vector2(-0.45, -1.15), Vector2(0.70, -1.35), Vector2(2.00, -1.35),
+	Vector2(3.30, -1.35), Vector2(4.60, -1.35), Vector2(5.80, -1.35), Vector2(7.00, -1.35),
+	Vector2(8.20, -1.35), Vector2(9.40, -1.35), Vector2(10.70, -1.35), Vector2(12.00, -1.35),
+	Vector2(13.30, -1.35), Vector2(14.45, -1.15), Vector2(15.15, -0.45), Vector2(15.35, 0.70),
+	Vector2(15.35, 2.00), Vector2(15.35, 3.30), Vector2(15.35, 4.60), Vector2(15.35, 5.80),
+	Vector2(15.35, 7.00), Vector2(15.35, 8.20), Vector2(15.35, 9.40), Vector2(15.35, 10.70),
+	Vector2(15.35, 12.00), Vector2(15.35, 13.30), Vector2(15.15, 14.45), Vector2(14.45, 15.15),
+	Vector2(13.30, 15.35), Vector2(12.00, 15.35), Vector2(10.70, 15.35), Vector2(9.40, 15.35),
+	Vector2(8.20, 15.35), Vector2(7.00, 15.35), Vector2(5.80, 15.35), Vector2(4.60, 15.35),
+	Vector2(3.30, 15.35), Vector2(2.00, 15.35), Vector2(0.70, 15.35), Vector2(-0.45, 15.15),
+	Vector2(-1.15, 14.45), Vector2(-1.35, 13.30), Vector2(-1.35, 12.00), Vector2(-1.35, 10.70),
+	Vector2(-1.35, 9.40), Vector2(-1.35, 8.20), Vector2(-1.35, 7.00), Vector2(-1.35, 5.80),
+]
+
 # 5 petak jalur pulang per tim menuju Mahkota Tengah (7, 7)
 const HOME_LANES: Array = [
 	[Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)],     # 0: Merah
@@ -201,6 +217,14 @@ static func grid_to_world(cell: Vector2i, y: float = 0.24) -> Vector3:
 		(float(cell.y) - BOARD_ORIGIN_OFFSET) * TILE_STEP
 	)
 
+static func track_cell_world(idx: int, y: float = 0.24) -> Vector3:
+	var c: Vector2 = OUTER_TRACK_GRID[posmod(idx, OUTER_TRACK_GRID.size())] as Vector2
+	return Vector3(
+		(c.x - BOARD_ORIGIN_OFFSET) * TILE_STEP,
+		y,
+		(c.y - BOARD_ORIGIN_OFFSET) * TILE_STEP
+	)
+
 # --- Jalur naik-turun (base_style): hanya mengubah tinggi (Y) petak jalur; urutan petak & aturan tidak berubah ---
 # Diatur per map lewat JSON: "board": { "elevation": { "style": "flat|rolling", "amp": 0.34 } }
 static var elev_style: String = "flat"
@@ -221,11 +245,11 @@ static func lounge_seat_pos(team_idx: int, pawn_idx: int, tile_h: float = 0.24) 
 	var z_bot: Array = [2.70, 4.05, 5.40, 6.75]
 	var seat_y: float = tile_h + 0.14
 	match ti:
-		0: return Vector3(-10.15, seat_y, float(z_top[pi]))
-		1: return Vector3(10.15, seat_y, float(z_top[pi]))
-		2: return Vector3(10.15, seat_y, float(z_bot[pi]))
-		3: return Vector3(-10.15, seat_y, float(z_bot[pi]))
-	return Vector3(-10.15, seat_y, float(z_top[pi]))
+		0: return Vector3(-11.95, seat_y, float(z_top[pi]))
+		1: return Vector3(11.95, seat_y, float(z_top[pi]))
+		2: return Vector3(11.95, seat_y, float(z_bot[pi]))
+		3: return Vector3(-11.95, seat_y, float(z_bot[pi]))
+	return Vector3(-11.95, seat_y, float(z_top[pi]))
 
 static func lounge_seat_yaw(team_idx: int) -> float:
 	var ti: int = clampi(team_idx, 0, 3)
@@ -242,7 +266,7 @@ static func pawn_world_pos(team_idx: int, pawn_idx: int, steps: int, tile_h: flo
 		return yard_slot_world(ti, pi, tile_h, yard_elev)
 	if steps <= 50:
 		var g_idx: int = (int(START_TRACK_INDEX[ti]) + steps) % 52
-		return grid_to_world(TRACK_GRID[g_idx], tile_h + 0.02 + track_elev(g_idx))
+		return track_cell_world(g_idx, tile_h + 0.02 + track_elev(g_idx))
 	if steps <= 55:
 		var lane: Array = HOME_LANES[ti] as Array
 		var step_i: int = steps - 51
@@ -2457,36 +2481,70 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	var arrow_m := _mat(Color(1.0, 1.0, 1.0), 0.22, 0.15, 0.55)
 	var track_tiles: Dictionary = {}
 
-	for idx in range(TRACK_GRID.size()):
-		var cell: Vector2i = TRACK_GRID[idx]
+	var gate_indices: Array = [50, 11, 24, 37] # Gerbang masuk Home Lane (Merah, Biru, Hijau, Kuning)
+	var pillar_m := _mat(trim_col, 0.32, 0.65, 0.0)
+	for idx in range(OUTER_TRACK_GRID.size()):
+		var cell: Vector2 = OUTER_TRACK_GRID[idx] as Vector2
 		var t_elev: float = track_elev(idx)
 		var tmi := MeshInstance3D.new()
 		var tbm := BoxMesh.new()
-		tbm.size = Vector3(TILE_STEP * 0.88, tile_h + t_elev, TILE_STEP * 0.88)
+		tbm.size = Vector3(TILE_STEP * 0.96, tile_h, TILE_STEP * 0.96)
 		tmi.mesh = tbm
-		tmi.position = grid_to_world(cell, (tile_h + t_elev) * 0.5)
+		tmi.position = track_cell_world(idx, tile_h * 0.5 + t_elev)
 		var start_team: int = START_TRACK_INDEX.find(idx)
+		var gate_team: int = gate_indices.find(idx)
 		if start_team >= 0:
-			tmi.material_override = _create_tile_mat(tile_style, team_cols[start_team] as Color, Color(1.0, 1.0, 1.0), 0.36, 0.12, 0.08)
+			tmi.material_override = _create_tile_mat(tile_style, team_cols[start_team] as Color, Color(1.0, 1.0, 1.0), 0.36, 0.12, 0.0)
+		elif gate_team >= 0:
+			tmi.material_override = _create_tile_mat(tile_style, (team_cols[gate_team] as Color).lightened(0.28), trim_col, 0.32, 0.18, 0.0)
 		else:
 			tmi.material_override = tile_m_a if (idx % 2 == 0) else tile_m_b
 		root.add_child(tmi)
 		track_tiles[idx] = tmi
 
+		# Pilar penyangga emas ramping di bawah jembatan luar melayang
+		if idx % 3 == 0 or gate_team >= 0:
+			var pil := MeshInstance3D.new()
+			var pcm := CylinderMesh.new()
+			pcm.top_radius = 0.14
+			pcm.bottom_radius = 0.18
+			pcm.height = maxf(0.45, t_elev + 0.85)
+			pcm.radial_segments = 10
+			pil.mesh = pcm
+			pil.position = track_cell_world(idx, t_elev - pcm.height * 0.5 + 0.02)
+			pil.material_override = pillar_m
+			root.add_child(pil)
+
+		# Jembatan penghubung dari 4 Gerbang Luar (idx 50, 11, 24, 37) masuk ke Home Lane
+		if gate_team >= 0:
+			var first_home: Vector2i = (HOME_LANES[gate_team] as Array)[0] as Vector2i
+			var p_gate: Vector3 = track_cell_world(idx, tile_h * 0.5 + t_elev)
+			var p_home: Vector3 = grid_to_world(first_home, tile_h * 0.5)
+			var conn := MeshInstance3D.new()
+			var cbm := BoxMesh.new()
+			var span_len: float = p_gate.distance_to(p_home)
+			cbm.size = Vector3(TILE_STEP * 0.78, tile_h * 0.86, span_len)
+			conn.mesh = cbm
+			conn.position = (p_gate + p_home) * 0.5
+			conn.material_override = _create_tile_mat(tile_style, (team_cols[gate_team] as Color).lightened(0.22), trim_col, 0.34, 0.14, 0.0)
+			root.add_child(conn)
+			if span_len > 0.05:
+				conn.look_at(p_home, Vector3.UP)
+
 		# Panah 3D penunjuk arah di petak START tiap tim
 		if start_team >= 0:
-			var next_cell: Vector2i = TRACK_GRID[(idx + 1) % TRACK_GRID.size()]
-			var dir_v := Vector2(float(next_cell.x - cell.x), float(next_cell.y - cell.y))
+			var next_cell: Vector2 = OUTER_TRACK_GRID[(idx + 1) % OUTER_TRACK_GRID.size()] as Vector2
+			var dir_v := Vector2(next_cell.x - cell.x, next_cell.y - cell.y)
 			var arr := MeshInstance3D.new()
 			var acm := PrismMesh.new()
 			acm.size = Vector3(0.36, 0.44, 0.06)
 			arr.mesh = acm
-			arr.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
+			arr.position = track_cell_world(idx, tile_h + 0.035 + t_elev)
 			arr.rotation = Vector3(PI * 0.5, atan2(dir_v.x, dir_v.y), 0.0)
 			arr.material_override = arrow_m
 			root.add_child(arr)
 
-		# Penanda Bintang Aman 3D + bingkai neon lembut
+		# Penanda Bintang Aman 3D
 		if safe_stars.has(idx):
 			var st := MeshInstance3D.new()
 			var stm := CylinderMesh.new()
@@ -2495,7 +2553,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			stm.height = 0.07
 			stm.radial_segments = 5
 			st.mesh = stm
-			st.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
+			st.position = track_cell_world(idx, tile_h + 0.035 + t_elev)
 			st.material_override = star_m
 			root.add_child(st)
 

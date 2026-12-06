@@ -1,7 +1,7 @@
 {
  "id": "sky_bright",
  "title": "Sky Bright",
- "subtitle": "Mode pengembangan Sky Bright berbasis Ludo Classic 3D",
+ "subtitle": "Out of the Box: jalur luar melayang mengelilingi 4 markas + 4 gerbang pertemuan",
  "version": 1,
  "environment": {
   "sky_top": "#050914",
@@ -38,7 +38,11 @@
   "yard_elevation": 0.42,
   "center_style": "sky_tower",
   "lounge_enabled": true,
-  "yard_deco": "sky_tower"
+  "yard_deco": "sky_tower",
+  "elevation": {
+   "style": "rolling",
+   "amp": 0.65
+  }
  },
  "rules": {
   "bonus_on_six": false,
