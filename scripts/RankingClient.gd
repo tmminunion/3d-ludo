@@ -385,7 +385,7 @@ func _simulate_local_background_ai_matches(exclude_ids: Dictionary, match_count:
 			acc["total_xp"] = maxi(0, int(acc.get("total_xp", 0)) + int(delta["xp_delta"]))
 			ai_accounts[idx] = acc
 
-func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, kills_ai: int, bases_ai: int, diff_mult: float, is_short: bool, deaths_ai: int = 0, n_seats: int = 4) -> Dictionary:
+func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, kills_ai: int, bases_ai: int, diff_mult: float, is_short: bool, deaths_ai: int = 0, n_seats: int = 4, map_bonus: int = 0) -> Dictionary:
 	if is_short:
 		return {"rp_delta": 0, "xp_delta": 0}
 	var pos: int = clampi(placement_ai, 1, 4)
@@ -397,6 +397,8 @@ func _compute_ai_match_delta(mode_s: String, won_ai: bool, placement_ai: int, ki
 		var place_tbl: Dictionary = {2: [20, -10], 3: [25, 5, -15], 4: [25, 10, -5, -15]}
 		var sc: int = int((place_tbl[n_s] as Array)[clampi(pos, 1, n_s) - 1]) + k * 10 - clampi(deaths_ai, 0, 96) * 5
 		var rp_ludo: int = clampi(int(signf(float(sc)) * roundf(absf(float(sc)) / 10.0)), -10, 30)
+		if rp_ludo > 0:
+			rp_ludo = int(round(float(rp_ludo) * diff_mult)) + maxi(0, map_bonus)
 		var xp_ludo: int = int(round(float((65 + k * 12 + b * 25) if is_win else (20 + k * 8 + b * 15)) * diff_mult))
 		return {"rp_delta": rp_ludo, "xp_delta": xp_ludo}
 	if is_win:
@@ -796,7 +798,8 @@ func record_match_result(report: Dictionary) -> Dictionary:
 			var ai_place: int = clampi(int(aid_d.get("placement", 4)), 1, 4)
 			var ai_won: bool = bool(aid_d.get("won", ai_place == 1)) or ai_place == 1
 			var n_seats_ai: int = clampi(int(report.get("seat_count", (report.get("ai_participants", []) as Array).size() + 1)), 2, 4)
-			var ai_delta: Dictionary = _compute_ai_match_delta(mode_s, ai_won, ai_place, ai_kills, ai_bases, diff_mult, is_short_match, ai_deaths, n_seats_ai)
+			var map_bonus_ai: int = LudoCatalog.get_board_rank_bonus(map_s) if mode_s == "ludo" else 0
+			var ai_delta: Dictionary = _compute_ai_match_delta(mode_s, ai_won, ai_place, ai_kills, ai_bases, diff_mult, is_short_match, ai_deaths, n_seats_ai, map_bonus_ai)
 			var ai_rp_d: int = int(ai_delta["rp_delta"])
 			var ai_xp_d: int = int(ai_delta["xp_delta"])
 
@@ -845,7 +848,7 @@ func record_match_result(report: Dictionary) -> Dictionary:
 				"bases_destroyed": ai_bases,
 				"rp_before": ai_rp_before,
 				"rp_after": ai_rp_after,
-				"rp_delta": ai_rp_d,
+				"rp_delta": ai_rp_after - ai_rp_before,
 				"tier": ai_tier_after,
 				"tier_up": ai_tier_after != ai_tier_before and _tier_rank(ai_tier_after) > _tier_rank(ai_tier_before),
 			})

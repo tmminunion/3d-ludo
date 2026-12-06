@@ -102,6 +102,7 @@
 - [x] **9.1 Katalog 144 Bot AI Ludo (`scripts/AiAccountsCatalog.gd`, `scripts/RankingClient.gd`):** Samakan 144 bot lokal (`ai-bot-l001`..`ai-bot-l144`) dengan `LUDO_AI` di `api/_ludo_ai.js`, terima guest bot dari matchmaking server, teruskan field `deaths` AI ke `/api/match`, dan samakan rumus `_compute_ai_match_delta` untuk Ludo.
 - [x] **9.2 Header Lobi Utama (`scripts/LudoMainLobby.gd`, `scripts/RankingClient.gd`):** Perbaiki signature handler signal (`mission_claimed`, `item_purchased`), hubungkan `leaderboard_loaded` & `sync_completed`, perbaiki typo `claimable_missions_count()`, dan tambah `level_progress_ratio()` untuk mini XP bar.
 - [x] **9.3 Konsistensi Hadiah Misi & Status Unranked (`api/_ludo_rank.js`, `MissionsPage.gd`, `RankingPanel.gd`, `PlayerProfile.gd`, `SeasonProgressPage.gd`, `LudoMode.gd`):** Kunci `reward_rp = 0` pada misi Ludo agar UI tidak menampilkan `+PTS` semu, kenali status `"Belum Berperingkat"` di Leaderboard & Season Progress, ubah default tier ke `"Prajurit"`, serta tampilkan delta PTS lokal langsung di modal akhir pertandingan.
+- [x] **9.4 Sinkronisasi Total 16 Map Bonus Rank & Rumus AI Lokal (`api/_ludo_rank.js`, `api/match.js`, `RankingClient.gd`, `RANK_RULES.md`):** Tambah 6 map baru (`istana_langit`, `kastil_penyihir`, `hutan_naga`, `sawah_aurora`, `monas_jakarta`, `gurun_malam`) ke `DEFAULT_MAP_RANK_BONUS` server, perbarui `match_history.rp_delta` Ludo setelah `applyLudoSolo`/`submitLudoReport`, dan samakan `_compute_ai_match_delta` lokal dengan `aiDeltaFor` server (`diff_mult` + `map_bonus` + lantai 0).
 
 ---
 
