@@ -22,7 +22,7 @@ Dikerjakan satu per satu. Tiap fitur: kode, cek parse, build, tes di HP.
   - [ ] Buat achievement & leaderboard di Play Console, isi ID di `scripts/PlayGamesClient.gd`
   - [ ] Tes dari instalasi Play Store
 - [x] 2. Sawah hidup
-- [ ] 3. Gift khas desa
+- [x] 3. Gift khas desa
 - [ ] 4. Event Panen Raya
 - [ ] 5. Cuaca & waktu
 - [ ] 6. Seri map Nusantara

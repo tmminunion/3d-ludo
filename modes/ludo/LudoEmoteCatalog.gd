@@ -347,6 +347,33 @@ const BUILTIN_EMOTES: Array = [
 		"pawn_anim": "cheer",
 		"color": "#ff6ec7",
 	},
+	{
+		"id": "mud",
+		"icon": "💩",
+		"title": "Lumpur",
+		"msg": "Melempar lumpur sawah ke %s!",
+		"category": "throw",
+		"pawn_anim": "taunt",
+		"color": "#9a5b28",
+	},
+	{
+		"id": "duck",
+		"icon": "🦆",
+		"title": "Bebek",
+		"msg": "Melepas bebek sawah ke %s!",
+		"category": "throw",
+		"pawn_anim": "dance",
+		"color": "#f59e0b",
+	},
+	{
+		"id": "tumpeng",
+		"icon": "🍛",
+		"title": "Tumpeng",
+		"msg": "Mengirim nasi tumpeng selamatan ke %s!",
+		"category": "throw",
+		"pawn_anim": "cheer",
+		"color": "#facc15",
+	},
 ]
 
 static func _get_singleton(node_name: String) -> Node:

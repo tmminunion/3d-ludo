@@ -3308,7 +3308,7 @@ func _launch_throwable_3d(from_team: int, to_team: int, kind: String, icon_txt: 
 	var end_p: Vector3 = _yard_dice_center(to_team) + Vector3(0.0, 0.9, 0.0)
 	LudoVfx.launch_throwable_3d(self, start_p, end_p, kind, icon_txt, col, func():
 		_spawn_emote_bubble(to_team, icon_txt, "BOOM!" if kind == "rocket" else "KENA!", col, "boom" if kind == "rocket" else kind)
-		_trigger_team_emote(to_team, "dizzy" if kind != "flower" else "cheer")
+		_trigger_team_emote(to_team, "cheer" if (kind == "flower" or kind == "tumpeng") else "dizzy")
 		_play_sfx("ludo_kill" if kind == "rocket" or kind == "bolt" else "dice_hit", 1.0)
 		if to_team == _human_team and from_team != _human_team:
 			_show_retaliate_btn(from_team, kind)
