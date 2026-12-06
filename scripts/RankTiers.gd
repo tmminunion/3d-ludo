@@ -2,11 +2,11 @@ class_name RankTiers
 extends RefCounted
 # Batas tier rank 3D Ludo. Lebar tiap tier dua kali lipat: batas bawah = top x [0,1,3,7,15,31] / 31.
 # `top` (RP minimum Raja) diatur dari Admin Panel dan dikirim server lewat app_config.ludo_rank.
-# Nilai bawaan 1550 = hasil kalibrasi simulasi (Prajurit 0, Ksatria 50, Tumenggung 150, Adipati 350, Patih 750, Raja 1550).
+# Nilai bawaan 2480 = hasil kalibrasi simulasi + bonus map (Prajurit 0, Ksatria 80, Tumenggung 240, Adipati 560, Patih 1200, Raja 2480).
 
 const NAMES: Array = ["Prajurit", "Ksatria", "Tumenggung", "Adipati", "Patih", "Raja"]
 const UNITS: Array = [0, 1, 3, 7, 15, 31]
-const DEFAULT_TOP: int = 1550
+const DEFAULT_TOP: int = 2480
 
 static var top: int = DEFAULT_TOP
 

@@ -60,7 +60,7 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
 ## 4. Strategi Backend DLC & User Rank
 - **Keputusan Arsitektur:** Menggunakan **satu backend gabungan** (`thecuptip.nufat.id` di `server/ranking-vercel` + database Turso/libSQL) untuk manajemen DLC (`/api/dlc`) dan data user/rank/VP/misi/shop (`/api/leaderboard`, `/api/match`, `/api/missions`, `/api/shop`, `/api/profile`, `/api/bootstrap`), sambil memakai filter/identitas `ludo3d` (`?game=ludo3d` & `X-Game-Id: ludo3d`) serta pemisahan aset biner/media ke CDN/Drive proxy.
 - **Kontrak Sistem Rank `ludo3d` (`RankTiers.gd` ↔ `api/_ludo_rank.js` & `api/_ludo_ai.js`):**
-  - 6 Tier (`Prajurit`, `Ksatria`, `Tumenggung`, `Adipati`, `Patih`, `Raja`) dengan batas dinamis `top * [0, 1, 3, 7, 15, 31] / 31` (`DEFAULT_TOP = 1550`, dikendalikan dari Admin Panel via `app_config.ludo_rank`).
+  - 6 Tier (`Prajurit`, `Ksatria`, `Tumenggung`, `Adipati`, `Patih`, `Raja`) dengan batas dinamis `top * [0, 1, 3, 7, 15, 31] / 31` (`DEFAULT_TOP = 2480` → `0, 80, 240, 560, 1200, 2480`, dikendalikan dari Admin Panel via `app_config.ludo_rank`).
   - Rumus skor pertandingan: poin posisi finis (`{2: [20,-10], 3: [25,5,-15], 4: [25,10,-5,-15]}`) `+ 10 * captures - 5 * deaths`, delta PTS `= clamp(round_sym(score / 10), -10, 30)` dikalikan kesulitan (`easy: 0.5`, `normal: 1.0`, `hard: 1.25` bila positif), durasi valid `>= 60s`, dan `RP >= 0`.
   - Pool lawan solo menggunakan 144 bot `ai-bot-l001`..`ai-bot-l144` (`AiAccountsCatalog.gd`) ditambah guest tidak aktif dari server; klaim misi harian khusus `ludo3d` memberi XP (`reward_rp = 0`).
 
