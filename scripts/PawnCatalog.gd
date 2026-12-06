@@ -577,7 +577,7 @@ const CORE_PAWNS: Array = [
 		"source": "core",
 		"glb_path": "res://assets/pawns/black_peach_americano.glb",
 		"thumb_path": "res://assets/pawns/thumbs/black_peach_americano.jpg",
-		"scale": 1.03,
+		"scale": 1.32,
 		"rot_y": 0.0,
 		"is_buddy": false,
 	},

@@ -1,16 +1,16 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-05T11:27:10.272376+00:00",
+  "generated_at": "2026-12-06T06:17:29.371439+00:00",
   "project": "3D Ludo",
   "summary": {
     "total_pawns": 48,
     "total_glbs_on_disk": 48,
     "unregistered_glbs": [],
     "total_glb_mb": 6.87,
-    "qa_ok": 28,
-    "qa_warn": 20,
+    "qa_ok": 27,
+    "qa_warn": 21,
     "total_avatars": 50,
-    "total_dlc": 7,
+    "total_dlc": 9,
     "lightest_pawn": "ondel_mini",
     "heaviest_pawn": "buddy_barong",
     "target_height": 1.35
@@ -1613,7 +1613,7 @@
       "desc": "Pion gelas es kopi Black Peach Americano chibi berlapis espresso, sirup peach, buah peach segar, dan sedotan hitam miring.",
       "rarity": "EPIC",
       "source": "core",
-      "scale": 1.03,
+      "scale": 1.32,
       "rot_y": 0.0,
       "is_buddy": false,
       "glb_rel": "assets/pawns/black_peach_americano.glb",
@@ -1632,13 +1632,15 @@
         "ymax": 1.305
       },
       "bbox_effective": {
-        "w": 0.865,
-        "h": 1.344,
-        "d": 0.641,
+        "w": 1.109,
+        "h": 1.723,
+        "d": 0.821,
         "ymin": 0.0
       },
-      "qa_status": "OK",
-      "qa_notes": []
+      "qa_status": "WARN",
+      "qa_notes": [
+        "Tinggi efektif 1.723 (target 1.35)"
+      ]
     }
   ],
   "dlc": [
@@ -1715,6 +1717,18 @@
       "status": "BUILTIN_BOARD"
     },
     {
+      "id": "sawah_padi",
+      "name": "Sawah Padi Nusantara",
+      "category": "ludo_board",
+      "desc": "Saung bambu di tengah petak sawah bertingkat dengan padi menguning",
+      "version": "1",
+      "size_kb": 1.9,
+      "source_file": "modes/ludo/boards/sawah_padi.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "BUILTIN_BOARD"
+    },
+    {
       "id": "sky_island",
       "name": "Cyber Sky Island",
       "category": "ludo_board",
@@ -1725,6 +1739,18 @@
       "glb_url": "",
       "thumb_url": "",
       "status": "BUILTIN_BOARD"
+    },
+    {
+      "id": "monas_jakarta",
+      "name": "Monas Jakarta",
+      "category": "board_dlc",
+      "desc": "",
+      "version": "3",
+      "size_kb": 9.0,
+      "source_file": "dlc/ludo/monas_jakarta.json",
+      "glb_url": "",
+      "thumb_url": "",
+      "status": "MANIFEST"
     }
   ],
   "avatars": [
