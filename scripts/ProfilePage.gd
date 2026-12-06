@@ -2109,9 +2109,22 @@ func _rebuild_avatar_grid() -> void:
 				_sync_profile_online()
 			)
 		else:
+			var cap_aid: String = aid
+			var cap_aname: String = aname
+			var cap_gtag: String = gtag
 			tile.tapped.connect(func():
+				var li: Dictionary = AvatarCatalog.get_lock_info(cap_aid)
+				if bool(li.get("can_buy", false)):
+					var rc: Node = get_node_or_null("/root/RankingClient")
+					if rc != null and rc.has_method("purchase_item"):
+						rc.call("purchase_item", String(li.get("buy_id", "dlc_avatar_" + cap_aid)))
+						if _save_status != null:
+							_save_status.text = "Membeli avatar %s..." % cap_aname
+							_save_status.add_theme_color_override("font_color", GOLD)
+						return
 				if _save_status != null:
-					_save_status.text = "%s terkunci (%s) — dapatkan dari Hadiah / Gift!" % [aname, gtag]
+					var h_txt: String = String(li.get("hint", "")).strip_edges()
+					_save_status.text = h_txt if h_txt != "" else ("%s terkunci (%s) — atur/buka dari Studio atau Rank!" % [cap_aname, cap_gtag])
 					_save_status.add_theme_color_override("font_color", GOLD)
 			)
 		_avatar_grid.add_child(tile)
@@ -2496,6 +2509,22 @@ func _on_pawn_tapped(pid: String) -> void:
 	var info: Dictionary = PawnCatalog.find_pawn(pid)
 	var clean_id: String = String(info.get("id", PawnCatalog.DEFAULT_PAWN_ID))
 	var pname: String = String(info.get("name", clean_id))
+	if bool(info.get("locked", false)):
+		if bool(info.get("can_buy", false)):
+			var rc: Node = get_node_or_null("/root/RankingClient")
+			if rc != null and rc.has_method("purchase_item"):
+				var is_core: bool = String(info.get("source", "core")) != "dlc"
+				var buy_key: String = "dlc_pawn_" + clean_id if is_core else "dlc_" + clean_id
+				rc.call("purchase_item", buy_key)
+				if _save_status != null:
+					_save_status.text = "Membeli karakter pion %s..." % pname
+					_save_status.add_theme_color_override("font_color", GOLD)
+				return
+		if _save_status != null:
+			var hint_p: String = String(info.get("unlock_hint", "")).strip_edges()
+			_save_status.text = hint_p if hint_p != "" else ("Karakter pion '%s' masih terkunci." % pname)
+			_save_status.add_theme_color_override("font_color", GOLD)
+		return
 	_sel_pawn = clean_id
 	if bool(info.get("installed", false)):
 		PlayerProfile.set_pawn_id(clean_id)

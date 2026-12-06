@@ -142,29 +142,55 @@ static func load_avatar(avatar_id: String) -> Texture2D:
 	return null
 
 
+static func _get_dlc_manager() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("DlcManager")
+	return null
+
+static func get_lock_info(avatar_id: String) -> Dictionary:
+	var aid: String = avatar_id.strip_edges().to_lower()
+	var dlc: Node = _get_dlc_manager()
+	if dlc != null and dlc.has_method("get_package") and dlc.has_method("get_lock_info"):
+		for cand_id in ["avatar_" + aid, aid]:
+			var ov_pkg: Dictionary = dlc.call("get_package", cand_id) as Dictionary
+			if not ov_pkg.is_empty():
+				var ov_info: Dictionary = (dlc.call("get_lock_info", cand_id) as Dictionary).duplicate()
+				ov_info["buy_id"] = "dlc_" + cand_id
+				return ov_info
+	return {"unlocked": true, "unlock_type": "free", "badge": "", "hint": "", "cost_vp": 0, "can_buy": false, "buy_id": ""}
+
 static func _apply_live_meta(raw: Dictionary) -> Dictionary:
 	var out: Dictionary = raw.duplicate(true)
-	var ml: MainLoop = Engine.get_main_loop()
-	if not (ml is SceneTree):
-		return out
-	var dlc: Node = (ml as SceneTree).root.get_node_or_null("DlcManager")
-	if dlc == null or not dlc.has_method("get_item_meta"):
+	var dlc: Node = _get_dlc_manager()
+	if dlc == null:
 		return out
 	var aid: String = String(out.get("id", "")).strip_edges().to_lower()
-	var meta: Dictionary = dlc.call("get_item_meta", "avatar_" + aid) as Dictionary
-	if meta.is_empty():
-		return out
-	var ov_name: String = String(meta.get("name", meta.get("title", ""))).strip_edges()
-	if ov_name != "":
-		out["name"] = ov_name
-		out["title"] = ov_name
-	var ov_rar: String = String(meta.get("rarity", "")).strip_edges().to_upper()
-	if ov_rar != "":
-		out["rarity"] = ov_rar
-	if meta.has("scale"):
-		out["scale"] = clampf(float(meta["scale"]), 0.25, 3.0)
-	if meta.has("hidden"):
-		out["hidden"] = bool(meta["hidden"])
+	if dlc.has_method("get_item_meta"):
+		var meta: Dictionary = dlc.call("get_item_meta", "avatar_" + aid) as Dictionary
+		if not meta.is_empty():
+			var ov_name: String = String(meta.get("name", meta.get("title", ""))).strip_edges()
+			if ov_name != "":
+				out["name"] = ov_name
+				out["title"] = ov_name
+			var ov_rar: String = String(meta.get("rarity", "")).strip_edges().to_upper()
+			if ov_rar != "":
+				out["rarity"] = ov_rar
+			if meta.has("scale"):
+				out["scale"] = clampf(float(meta["scale"]), 0.25, 3.0)
+			if meta.has("hidden"):
+				out["hidden"] = bool(meta["hidden"])
+	var li: Dictionary = get_lock_info(aid)
+	if not bool(li.get("unlocked", true)):
+		out["locked"] = true
+		out["unlock_hint"] = String(li.get("hint", ""))
+		out["can_buy"] = bool(li.get("can_buy", false))
+		out["buy_id"] = String(li.get("buy_id", "dlc_avatar_" + aid))
+		var bdg: String = String(li.get("badge", "")).strip_edges()
+		if bdg != "":
+			out["gift_tag"] = bdg
+	else:
+		out["locked"] = false
 	return out
 
 static func get_info(avatar_id: String) -> Dictionary:
@@ -200,8 +226,9 @@ static func find_tab_index(avatar_id: String) -> int:
 static func default_unlocked_ids() -> Array:
 	var out: Array = []
 	for a in AVATARS:
-		if not bool(a.get("locked", false)):
-			out.append(String(a["id"]))
+		var aid: String = String(a["id"])
+		if not is_default_locked(aid):
+			out.append(aid)
 	return out
 
 static func rarity_color(rarity: String) -> Color:
