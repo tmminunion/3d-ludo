@@ -135,6 +135,9 @@ const RING2_ELEV: float = 1.75
 const START_TRACK_INDEX: Array = [0, 16, 32, 48]
 const RING2_START_INDEX: Array = [0, 4, 8, 12]
 const RING2_SAFE_INDICES: Array = [0, 4, 8, 12]
+const SPEED_BOOST_TILES: Array = [6, 22, 38, 54]
+const SPEED_BOOST_DELTA: int = 4
+const TIER2_FALL_STEP: int = 48
 
 const RING2_GRID: Array = [
 	Vector2i(5, 7), Vector2i(5, 6), Vector2i(5, 5), Vector2i(6, 5),
@@ -2487,8 +2490,11 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		tmi.mesh = tbm
 		tmi.position = grid_to_world(cell, (tile_h + t_elev) * 0.5)
 		var start_team: int = START_TRACK_INDEX.find(idx)
+		var is_boost: bool = SPEED_BOOST_TILES.has(idx)
 		if start_team >= 0:
-			tmi.material_override = _create_tile_mat(tile_style, team_cols[start_team] as Color, Color(1.0, 1.0, 1.0), 0.36, 0.12, 0.08)
+			tmi.material_override = _create_tile_mat(tile_style, team_cols[start_team] as Color, Color(1.0, 1.0, 1.0), 0.36, 0.12, 0.0)
+		elif is_boost:
+			tmi.material_override = _mat(Color(0.14, 0.80, 0.56), 0.24, 0.16, 0.0)
 		else:
 			tmi.material_override = tile_m_a if (idx % 2 == 0) else tile_m_b
 		root.add_child(tmi)
@@ -2519,6 +2525,19 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			st.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
 			st.material_override = star_m
 			root.add_child(st)
+
+		# Penanda Speed Boost (+4) di 4 sudut luar Lantai 1
+		if is_boost:
+			var bnext: Vector2i = TRACK_GRID[(idx + 1) % TRACK_GRID.size()]
+			var bdir := Vector2(float(bnext.x - cell.x), float(bnext.y - cell.y))
+			var barr := MeshInstance3D.new()
+			var bpm := PrismMesh.new()
+			bpm.size = Vector3(0.40, 0.48, 0.08)
+			barr.mesh = bpm
+			barr.position = grid_to_world(cell, tile_h + 0.04 + t_elev)
+			barr.rotation = Vector3(PI * 0.5, atan2(bdir.x, bdir.y), 0.0)
+			barr.material_override = _mat(Color(0.98, 0.84, 0.28), 0.24, 0.72, 0.0)
+			root.add_child(barr)
 
 	# 4. 4x5 Anak Tangga Menanjak dari Jalur Luar Lantai 1 menuju Lantai 2 Battle Ring
 	var home_tiles: Dictionary = {}

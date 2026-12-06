@@ -1935,6 +1935,8 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 		# 4. Evaluasi posisi tujuan di jalur keliling (aman vs terancam vs memburu)
 		if nxt >= 0 and nxt <= 62:
 			var dst_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + nxt) % 64
+			if LudoBoardBuilder.SPEED_BOOST_TILES.has(dst_g) and nxt + LudoBoardBuilder.SPEED_BOOST_DELTA <= 62:
+				score += 40.0
 			if _safe_stars.has(dst_g):
 				score += 40.0
 			else:
@@ -2231,9 +2233,33 @@ func _execute_move(team_idx: int, pawn_idx: int, roll: int) -> void:
 			_after_move_landed(team_idx, pawn_idx, final_st, roll)
 	)
 
-func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) -> void:
+func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int, allow_boost: bool = true) -> void:
 	var pd: Dictionary = _players[team_idx] as Dictionary
 	var bonus_turn: bool = (_bonus_on_six and roll == 6 and (_max_six_chain <= 0 or _consec_six < _max_six_chain))
+
+	# Tuning #2: 4 Petak Speed Boost (+4) di sudut luar Lantai 1 untuk mempercepat menuju Lantai 2
+	if allow_boost and final_st >= 0 and final_st <= LudoBoardBuilder.OUTER_MAX_STEP:
+		var bg_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + final_st) % LudoBoardBuilder.OUTER_RING_LEN
+		if LudoBoardBuilder.SPEED_BOOST_TILES.has(bg_idx):
+			var boost_st: int = mini(LudoBoardBuilder.OUTER_MAX_STEP, final_st + LudoBoardBuilder.SPEED_BOOST_DELTA)
+			if boost_st > final_st:
+				var bpw: Dictionary = (_pawns[team_idx] as Array)[pawn_idx] as Dictionary
+				bpw["steps"] = boost_st
+				var bnode: Node3D = bpw["node"] as Node3D
+				var bdest: Vector3 = LudoBoardBuilder.pawn_world_pos(team_idx, pawn_idx, boost_st, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+				var bmid: Vector3 = bnode.position.lerp(bdest, 0.5) + Vector3(0.0, 2.2, 0.0)
+				_spawn_shockwave(bnode.position, Color(0.16, 0.86, 0.58), 2.0)
+				_spawn_vfx_burst(bnode.position + Vector3(0.0, 0.5, 0.0), Color(0.16, 0.86, 0.58), 14, 1.4, 1.6)
+				_play_sfx("ludo_dice_bounce", 1.5)
+				_set_chat("SPEED BOOST +4! %s melesat maju di sudut luar!" % String(pd["name"]))
+				var btw := create_tween()
+				btw.tween_property(bnode, "position", bmid, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				btw.tween_property(bnode, "position", bdest, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				btw.finished.connect(func():
+					if is_inside_tree():
+						_after_move_landed(team_idx, pawn_idx, boost_st, roll, false)
+				)
+				return
 
 	# Cek makan pion lawan di petak keliling non-bintang
 	if final_st >= 0 and final_st <= 62:
@@ -2294,8 +2320,8 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 					if ost2 >= LudoBoardBuilder.RING2_START_STEP and ost2 <= LudoBoardBuilder.RING2_END_STEP:
 						var og2: int = (int(LudoBoardBuilder.RING2_START_INDEX[int(other_t)]) + (ost2 - LudoBoardBuilder.RING2_START_STEP)) % LudoBoardBuilder.RING2_LEN
 						if og2 == r2_g:
-							opw2["steps"] = -1
-							var home_p2: Vector3 = LudoBoardBuilder.pawn_world_pos(int(other_t), opi2, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+							opw2["steps"] = LudoBoardBuilder.TIER2_FALL_STEP
+							var home_p2: Vector3 = LudoBoardBuilder.pawn_world_pos(int(other_t), opi2, LudoBoardBuilder.TIER2_FALL_STEP, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
 							var onode2: Node3D = opw2["node"] as Node3D
 							onode2.rotation.x = 0.0
 							onode2.rotation.z = 0.0
@@ -2318,7 +2344,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 							_spawn_vfx_burst(onode2.position + Vector3(0.0, 0.6, 0.0), GOLD, 16, 1.6, 1.8)
 							if _bonus_on_capture:
 								bonus_turn = true
-							_set_chat("BATTLE LANTAI 2! %s menyingkirkan pion %s! (+15 Bintang)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"])])
+							_set_chat("BATTLE LANTAI 2! %s menjatuhkan pion %s ke Lantai 1! (+15 Bintang)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"])])
 
 	# Cek pion masuk Mahkota Emas Tengah
 	if final_st >= 84:
