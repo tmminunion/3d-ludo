@@ -569,6 +569,20 @@ func get_item_meta(pkg_id: String) -> Dictionary:
 			return (parsed as Dictionary).duplicate(true)
 	return {}
 
+func get_gameplay_config() -> Dictionary:
+	var m: Dictionary = get_item_meta("config_gameplay")
+	var turn_t: float = clampf(float(m.get("turn_timeout_s", 20.0)), 8.0, 60.0)
+	var hop_spd: float = clampf(float(m.get("pawn_hop_speed", 1.0)), 0.5, 2.5)
+	var dice_spd: float = clampf(float(m.get("dice_roll_speed", 1.0)), 0.5, 2.5)
+	var cam_fov: float = clampf(float(m.get("camera_fov", 42.0)), 34.0, 62.0)
+	return {
+		"turn_timeout_s": turn_t,
+		"pawn_hop_speed": hop_spd,
+		"dice_roll_speed": dice_spd,
+		"camera_fov": cam_fov,
+		"has_override": not m.is_empty(),
+	}
+
 func get_package(pkg_id: String) -> Dictionary:
 	var sid: String = _safe_id(pkg_id)
 	for item in packages:

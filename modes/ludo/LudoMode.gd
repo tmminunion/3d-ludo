@@ -722,6 +722,11 @@ func _exit_tree() -> void:
 func _setup_camera() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 42.0
+	var dlc_cfg: Node = get_node_or_null("/root/DlcManager")
+	if dlc_cfg != null and dlc_cfg.has_method("get_gameplay_config"):
+		var gcfg: Dictionary = dlc_cfg.call("get_gameplay_config") as Dictionary
+		if bool(gcfg.get("has_override", false)):
+			_cam.fov = clampf(float(gcfg.get("camera_fov", 42.0)), 34.0, 62.0)
 	_cam.far = 260.0
 	_cam.current = true
 	add_child(_cam)
