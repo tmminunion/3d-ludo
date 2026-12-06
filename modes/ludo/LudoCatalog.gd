@@ -1101,7 +1101,7 @@ const BUILTIN_DICE: Dictionary = {
 		"thumb": "res://assets/ludo/dice/dice_amethyst_king.jpg",
 		"unlock_type": "rank",
 		"cost_vp": 0,
-		"min_rp": 300,
+		"min_rp": 15,
 	},
 	"toxic_volt": {
 		"title": "Volt Hijau",
@@ -1143,7 +1143,7 @@ const BUILTIN_DICE: Dictionary = {
 		"thumb": "res://assets/ludo/dice/dice_dragon_crimson.jpg",
 		"unlock_type": "rank",
 		"cost_vp": 0,
-		"min_rp": 600,
+		"min_rp": 40,
 	},
 	"crystal_ice": {
 		"title": "Kristal Es",
@@ -1171,7 +1171,7 @@ const BUILTIN_DICE: Dictionary = {
 		"thumb": "res://assets/ludo/dice/dice_sapphire_bolt.jpg",
 		"unlock_type": "rank",
 		"cost_vp": 0,
-		"min_rp": 950,
+		"min_rp": 80,
 	},
 	"ruby_emperor": {
 		"title": "Kaisar Rubi",
@@ -1199,7 +1199,7 @@ const BUILTIN_DICE: Dictionary = {
 		"thumb": "res://assets/ludo/dice/dice_cosmic_void.jpg",
 		"unlock_type": "rank",
 		"cost_vp": 0,
-		"min_rp": 1300,
+		"min_rp": 110,
 	},
 	"arctic_nova": {
 		"title": "Nova Arktik",
@@ -1213,7 +1213,7 @@ const BUILTIN_DICE: Dictionary = {
 		"thumb": "res://assets/ludo/dice/dice_arctic_nova.jpg",
 		"unlock_type": "rank",
 		"cost_vp": 0,
-		"min_rp": 1800,
+		"min_rp": 200,
 	},
 }
 

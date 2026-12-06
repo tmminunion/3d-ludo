@@ -240,7 +240,7 @@ func _ensure_ai_accounts() -> void:
 		var pd: Dictionary = preset as Dictionary
 		var pid: String = String(pd["player_id"])
 		var cur: Dictionary = by_id.get(pid, {}) as Dictionary
-		var rp_val: int = maxi(0, int(cur.get("rank_points", int(pd["initial_rp"]))))
+		var rp_val: int = maxi(0, int(cur.get("rank_points", rescale_old_rp(int(pd["initial_rp"])))))
 		normalized.append({
 			"player_id": pid,
 			"nickname": String(cur.get("nickname", String(pd["nickname"]))),
@@ -606,16 +606,15 @@ func record_match_result(report: Dictionary) -> Dictionary:
 	var tier_before: String = normalize_tier(tier, rank_points)
 	var rp_delta: int = 0
 	if not is_short_match and mode_s == "ludo" and placement > 0:
-		# Perkiraan lokal; angka resmi dari server (urutan finis + kill*10 - dimakan*5, batas -100..+300)
+		# Perkiraan lokal; angka resmi dari server. Skor = poin urutan + 10/kill - 5/dimakan, RP = skor/10 (-10..+30)
 		var n_seats: int = clampi(int(report.get("seat_count", (report.get("ai_participants", []) as Array).size() + 1)), 2, 4)
-		var place_tbl: Dictionary = {2: [20, -14], 3: [24, 4, -16], 4: [30, 12, -8, -18]}
-		var base_pts: int = int((place_tbl[n_seats] as Array)[clampi(placement, 1, n_seats) - 1])
-		rp_delta = base_pts + kills * 10 - maxi(0, int(report.get("deaths", 0))) * 5
-		rp_delta = clampi(rp_delta, -100, 300)
+		var place_tbl: Dictionary = {2: [15, -25], 3: [20, 0, -30], 4: [20, 5, -20, -35]}
+		var score: int = int((place_tbl[n_seats] as Array)[clampi(placement, 1, n_seats) - 1]) \
+			+ kills * 10 - maxi(0, int(report.get("deaths", 0))) * 5
+		rp_delta = clampi(int(signf(float(score)) * roundf(absf(float(score)) / 10.0)), -10, 30)
 		if rp_delta > 0:
 			rp_delta = int(round(float(rp_delta) * diff_mult))
-		elif rank_points < 700:
-			rp_delta = int(ceil(float(rp_delta) / 2.0))
+		rp_delta = maxi(rp_delta, -rank_points)
 	elif not is_short_match:
 		if won:
 			rp_delta = maxi(15, int(round(25.0 * diff_mult)))
@@ -1280,7 +1279,24 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
-const LUDO_TIERS: Array = [[0, "Prajurit"], [200, "Ksatria"], [500, "Tumenggung"], [900, "Adipati"], [1400, "Patih"], [2000, "Raja"]]
+# Skala baru: lebar tiap tier dua kali lipat (10, 20, 40, 80, 160) -> Raja di 310 (sinkron dengan server _ludo_rank.js)
+const LUDO_TIERS: Array = [[0, "Prajurit"], [10, "Ksatria"], [30, "Tumenggung"], [70, "Adipati"], [150, "Patih"], [310, "Raja"]]
+const RANK_SCALE_VERSION: int = 2
+const OLD_TIER_MINS: Array = [0, 200, 500, 900, 1400, 2000]
+
+# Konversi RP skala lama (0..2000+) ke skala baru secara linear per tier (untuk seed bot offline)
+static func rescale_old_rp(old_rp: int) -> int:
+	var n: int = OLD_TIER_MINS.size()
+	for i in range(n - 1, -1, -1):
+		var lo_old: int = int(OLD_TIER_MINS[i])
+		if old_rp >= lo_old:
+			var lo_new: int = int((LUDO_TIERS[i] as Array)[0])
+			if i == n - 1:
+				return lo_new + int((old_rp - lo_old) / 40)
+			var hi_old: int = int(OLD_TIER_MINS[i + 1])
+			var hi_new: int = int((LUDO_TIERS[i + 1] as Array)[0])
+			return lo_new + int(float(old_rp - lo_old) / float(hi_old - lo_old) * float(hi_new - lo_new))
+	return 0
 
 static func normalize_tier(raw_tier: String, rp: int) -> String:
 	var clean: String = raw_tier.strip_edges()
@@ -1648,6 +1664,7 @@ func _save_local() -> void:
 		"total_kills": total_kills,
 		"total_deaths": total_deaths,
 		"rank_system": GAME_ID,
+		"rank_scale": RANK_SCALE_VERSION,
 		"rank_points": rank_points,
 		"tier": tier,
 		"active_season": active_season,
@@ -1707,6 +1724,12 @@ func _load_local() -> void:
 	if (raw_saved_tier == "" or raw_saved_tier == UNRANKED_TIER) and rank_points == 500:
 		# Migrasi otomatis dari bug lama START_RP=500 / Belum Berperingkat
 		rank_points = local_wins * 25 if local_matches > 0 else START_RP
+	var scale_reset: bool = false
+	if int(d.get("rank_scale", 1)) < RANK_SCALE_VERSION:
+		# Reset total ke skala baru: pemula mulai dari 0; server mengirim RP resmi saat sinkron
+		rank_points = START_RP
+		raw_saved_tier = DEFAULT_TIER
+		scale_reset = true
 	tier = normalize_tier(raw_saved_tier, rank_points)
 	active_season = String(d.get("active_season", "S1-2026"))
 	active_season_title = String(d.get("active_season_title", ""))
@@ -1730,6 +1753,8 @@ func _load_local() -> void:
 		cached_leaderboard = d["cached_leaderboard"]
 	if d.get("ai_accounts") is Array:
 		ai_accounts = d["ai_accounts"]
+	if scale_reset:
+		ai_accounts = []
 	if d.get("owned_cosmetics") is Array:
 		owned_cosmetics = d["owned_cosmetics"]
 	if d.get("equipped_cosmetics") is Dictionary:
