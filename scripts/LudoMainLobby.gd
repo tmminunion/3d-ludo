@@ -1809,21 +1809,24 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	info_btn.pressed.connect(func(): _open_rules_modal(bd_cap))
 	rule_row.add_child(info_btn)
 
-	# Tombol 3D emboss ToonKit
-	var cta_txt: String = Loc.t("ludo.play", "MAIN >>")
-	var cta_kind: String = "green"
-	var cta_fs: int = 19
+	# Tombol HexBulletButton menyala sesuai warna signature kartu
+	var cta_txt: String = Loc.t("ludo.play", "MAIN ▶")
+	var cta_bg: Color = accent.darkened(0.14)
+	var cta_rim: Color = accent.lightened(0.48)
+	var cta_fs: int = 20
 	if not unlocked:
 		if bool(li.get("can_buy", false)):
 			cta_txt = Loc.f("ludo.unlock_vp", [int(li.get("cost_vp", 0))], "BUKA (%d VP)")
-			cta_kind = "gold"
+			cta_bg = Color(0.62, 0.44, 0.08)
+			cta_rim = Color(1.0, 0.88, 0.36)
 			cta_fs = 16
 		else:
 			cta_txt = Loc.t("ludo.locked", "TERKUNCI")
-			cta_kind = "slate"
+			cta_bg = Color(0.12, 0.15, 0.24)
+			cta_rim = Color(0.42, 0.48, 0.62)
 			cta_fs = 16
 
-	var cta_btn: Button = ToonKit.btn(cta_txt, cta_kind, cta_fs, Vector2(228, 48))
+	var cta_btn := HexBulletButton.new(cta_txt, cta_bg, cta_fs, Vector2(232, 50), cta_rim)
 	cta_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cta_btn.pressed.connect(func():
 		_select_board_by_index(idx, true)
