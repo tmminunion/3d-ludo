@@ -63,7 +63,9 @@ var _lobby_mission_btn: Control = null
 var _daily_btn: CyberNavBtn = null
 var _daily_modal: Control = null
 var _rules_modal: Control = null
+var _exit_modal: Control = null
 var _settings_layer: Control = null
+var _lang_btns: Dictionary = {}
 var _settings_acct_lbl: Label = null
 var _lang_btn: Button = null
 var _bgm_btn: Button = null
@@ -761,7 +763,7 @@ class DynamicBgAtmosphere extends Control:
 		var s: String = bid.strip_edges().to_lower()
 		if s in ["candi_nusantara", "rumah_adat", "pulau_senja", "sawah_padi"]:
 			_style = "firefly"
-		elif s in ["candy_lollipop"]:
+		elif s in ["candy_lollipop", "samudra_karang"]:
 			_style = "bubbles"
 		elif s in ["copper_lab", "royal_gold"]:
 			_style = "embers"
@@ -952,6 +954,10 @@ func _board_category(bid: String, li: Dictionary) -> String:
 	if LudoCatalog.is_dlc_board(bid):
 		return "★ DLC MAP · PAPAN 3D"
 	match bid:
+		"samudra_karang":
+			return "SAMUDRA · PAPAN 3D"
+		"kutub_kristal":
+			return "AURORA ES · PAPAN 3D"
 		"sky_island":
 			return "KLASIK · PAPAN 3D"
 		"candi_nusantara":
@@ -972,6 +978,10 @@ func _board_category(bid: String, li: Dictionary) -> String:
 
 func _board_accent(bid: String) -> Color:
 	match bid:
+		"samudra_karang":
+			return Color(0.14, 0.94, 0.86)
+		"kutub_kristal":
+			return Color(0.42, 0.94, 1.0)
 		"sky_island":
 			return Color(0.18, 0.88, 1.0)
 		"candi_nusantara":
@@ -1276,6 +1286,11 @@ func _build_ui() -> void:
 	right_pills.add_child(_currency_pill("coin", PlayerProfile.vp_total()))
 	right_pills.add_child(_currency_pill("gem", PlayerProfile.rank_points()))
 
+	var exit_hdr_btn: Button = ToonKit.btn("EXIT", "red", 13, Vector2(64, 42))
+	exit_hdr_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	exit_hdr_btn.pressed.connect(_open_exit_modal)
+	right_pills.add_child(exit_hdr_btn)
+
 	# 2. CAROUSEL KARTU MAP CHAMFERED NEON
 	var car_row := HBoxContainer.new()
 	car_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1352,48 +1367,106 @@ func _build_settings_popover() -> void:
 
 	var bg_dim := ColorRect.new()
 	bg_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg_dim.color = Color(0.01, 0.02, 0.07, 0.55)
+	bg_dim.color = Color(0.01, 0.03, 0.10, 0.72)
+	bg_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg_dim.gui_input.connect(func(ev: InputEvent):
 		var mb := ev as InputEventMouseButton
-		if mb != null and mb.pressed:
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			_settings_layer.visible = false
 	)
 	_settings_layer.add_child(bg_dim)
 
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_settings_layer.add_child(center)
+
 	var pop := PanelContainer.new()
-	pop.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pop.offset_left = -340
-	pop.offset_right = -18
-	pop.offset_top = 74
-	pop.offset_bottom = 446
-	var psb: StyleBoxFlat = _neon_box(Color(0.03, 0.08, 0.20, 0.96), 16, NEON, 2, 0.45)
-	psb.content_margin_left = 18; psb.content_margin_right = 18
-	psb.content_margin_top = 14; psb.content_margin_bottom = 14
-	pop.add_theme_stylebox_override("panel", psb)
-	_settings_layer.add_child(pop)
+	pop.custom_minimum_size = Vector2(470, 0)
+	pop.mouse_filter = Control.MOUSE_FILTER_STOP
+	pop.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 22.0, 18.0, 22.0, 20.0))
+	center.add_child(pop)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 11)
 	pop.add_child(vb)
 
-	var ttl := UiTheme.label("PENGATURAN & AKUN", 15, UiTheme.COL_GOLD, 4)
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	vb.add_child(ttl)
+	# Header pop-up
+	var hdr := HBoxContainer.new()
+	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
 
-	_settings_acct_lbl = UiTheme.label("Mode: Tamu", 13, Color(0.84, 0.94, 1.0), 2)
+	var title_pill := ToonKit.ToonPill.new("PENGATURAN & BAHASA", ToonStyle.GOLD, ToonStyle.INK_BLUE, 15)
+	hdr.add_child(title_pill)
+
+	var hdr_sp := Control.new()
+	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(hdr_sp)
+
+	var x_btn: Button = ToonKit.btn("X", "red", 14, Vector2(38, 36))
+	x_btn.pressed.connect(func(): _settings_layer.visible = false)
+	hdr.add_child(x_btn)
+
+	# Kartu info akun
+	var acct_box := PanelContainer.new()
+	acct_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, ToonStyle.PANEL_LIGHT, 2, 4, 3), 12.0, 8.0, 12.0, 8.0))
+	vb.add_child(acct_box)
+
+	_settings_acct_lbl = UiTheme.label("Mode: Tamu", 13, Color(0.92, 0.96, 1.0), 2)
 	_settings_acct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_settings_acct_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vb.add_child(_settings_acct_lbl)
+	acct_box.add_child(_settings_acct_lbl)
 
-	_lang_btn = HexBulletButton.new(Loc.lang_label(), Color(0.08, 0.34, 0.54), 14, Vector2(0, 38), UiTheme.COL_GOLD)
-	_lang_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lang_btn.pressed.connect(func():
-		Loc.cycle_lang()
-		_apply_language()
-	)
-	vb.add_child(_lang_btn)
+	# Pemilihan Bahasa (8 bahasa dalam grid 4x2 tombol 3D ToonKit)
+	var lang_hdr := UiTheme.label("PILIH BAHASA", 12, Color(1.0, 0.90, 0.36), 3)
+	lang_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vb.add_child(lang_hdr)
 
-	_bgm_btn = HexBulletButton.new("🎵 MUSIK : ON", Color(0.08, 0.42, 0.36), 14, Vector2(0, 38), Color(0.24, 0.94, 0.68))
+	var lang_grid := GridContainer.new()
+	lang_grid.columns = 4
+	lang_grid.add_theme_constant_override("h_separation", 8)
+	lang_grid.add_theme_constant_override("v_separation", 8)
+	vb.add_child(lang_grid)
+
+	_lang_btns.clear()
+	var lang_specs: Array = [
+		["id", "ID · Indo"],
+		["en", "EN · Eng"],
+		["ms", "MS · Malay"],
+		["es", "ES · Esp"],
+		["pt", "PT · Port"],
+		["fr", "FR · Fran"],
+		["de", "DE · Deu"],
+		["vi", "VI · Viet"],
+	]
+	for ls in lang_specs:
+		var code: String = String(ls[0])
+		var lb_btn := Button.new()
+		lb_btn.text = String(ls[1])
+		lb_btn.focus_mode = Control.FOCUS_NONE
+		lb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb_btn.custom_minimum_size = Vector2(0, 40)
+		lb_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		lb_btn.pressed.connect(func():
+			Loc.set_lang(code)
+			_apply_language()
+		)
+		lang_grid.add_child(lb_btn)
+		_lang_btns[code] = lb_btn
+
+	# Audio (Musik & SFX)
+	var audio_hdr := UiTheme.label("AUDIO & MUSIK", 12, Color(1.0, 0.90, 0.36), 3)
+	audio_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vb.add_child(audio_hdr)
+
+	var audio_row := HBoxContainer.new()
+	audio_row.add_theme_constant_override("separation", 10)
+	vb.add_child(audio_row)
+
+	_bgm_btn = ToonKit.btn("MUSIK : ON", "green", 14, Vector2(0, 44))
 	_bgm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bgm_btn.pressed.connect(func():
 		var sfx: Node = get_node_or_null("/root/Sfx")
@@ -1401,9 +1474,9 @@ func _build_settings_popover() -> void:
 			sfx.call("toggle_bgm_mute_auto")
 		_refresh_audio_btns()
 	)
-	vb.add_child(_bgm_btn)
+	audio_row.add_child(_bgm_btn)
 
-	_sfx_btn = HexBulletButton.new("🔊 SFX : ON", Color(0.08, 0.42, 0.36), 14, Vector2(0, 38), Color(0.24, 0.94, 0.68))
+	_sfx_btn = ToonKit.btn("SFX : ON", "green", 14, Vector2(0, 44))
 	_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sfx_btn.pressed.connect(func():
 		var sfx: Node = get_node_or_null("/root/Sfx")
@@ -1411,31 +1484,35 @@ func _build_settings_popover() -> void:
 			sfx.call("toggle_sfx_mute")
 		_refresh_audio_btns()
 	)
-	vb.add_child(_sfx_btn)
+	audio_row.add_child(_sfx_btn)
 
-	_bgm_track_btn = HexBulletButton.new("🎼 LAGU : Bawaan", Color(0.14, 0.24, 0.54), 13, Vector2(0, 38), Color(0.56, 0.78, 1.0))
+	_bgm_track_btn = ToonKit.btn("LAGU : Bawaan", "blue", 13, Vector2(0, 42))
 	_bgm_track_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bgm_track_btn.pressed.connect(func():
 		var sfx: Node = get_node_or_null("/root/Sfx")
 		if sfx != null and sfx.has_method("cycle_bgm"):
 			var res: Dictionary = sfx.call("cycle_bgm") as Dictionary
 			if bool(res.get("downloading", false)) and _bgm_track_btn != null:
-				_bgm_track_btn.text = "⬇ UNDUH: %s..." % String(res.get("title", "BGM"))
-				_bgm_track_btn.queue_redraw()
+				_bgm_track_btn.text = "UNDUH: %s..." % String(res.get("title", "BGM"))
 				return
 		_refresh_audio_btns()
 	)
 	vb.add_child(_bgm_track_btn)
 
-	var prof_b := HexBulletButton.new("BUKA PROFIL", Color(0.10, 0.42, 0.72), 14, Vector2(0, 38), NEON)
+	# Aksi Profil & Ganti Akun
+	var act_row := HBoxContainer.new()
+	act_row.add_theme_constant_override("separation", 10)
+	vb.add_child(act_row)
+
+	var prof_b: Button = ToonKit.btn("BUKA PROFIL", "blue", 14, Vector2(0, 44))
 	prof_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prof_b.pressed.connect(func():
 		_settings_layer.visible = false
 		profile_requested.emit()
 	)
-	vb.add_child(prof_b)
+	act_row.add_child(prof_b)
 
-	var out_b := HexBulletButton.new("GANTI AKUN / KELUAR", Color(0.56, 0.16, 0.20), 13, Vector2(0, 36), Color(1.0, 0.45, 0.45))
+	var out_b: Button = ToonKit.btn("GANTI AKUN", "orange", 14, Vector2(0, 44))
 	out_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	out_b.pressed.connect(func():
 		_settings_layer.visible = false
@@ -1443,8 +1520,36 @@ func _build_settings_popover() -> void:
 		if ga != null and ga.has_method("sign_out"):
 			ga.call("sign_out", true)
 	)
-	vb.add_child(out_b)
+	act_row.add_child(out_b)
+
+	# Baris bawah: KELUAR GAME (EXIT) & TUTUP
+	var bot_row := HBoxContainer.new()
+	bot_row.add_theme_constant_override("separation", 10)
+	vb.add_child(bot_row)
+
+	var exit_b: Button = ToonKit.btn("KELUAR GAME", "red", 14, Vector2(0, 46))
+	exit_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exit_b.pressed.connect(func():
+		_settings_layer.visible = false
+		_open_exit_modal()
+	)
+	bot_row.add_child(exit_b)
+
+	var close_b: Button = ToonKit.btn("TUTUP", "slate", 14, Vector2(0, 46))
+	close_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close_b.pressed.connect(func(): _settings_layer.visible = false)
+	bot_row.add_child(close_b)
+
 	_refresh_settings_acct()
+	_refresh_lang_btns()
+	_refresh_audio_btns()
+
+func _refresh_lang_btns() -> void:
+	var cur: String = Loc.get_lang()
+	for k in _lang_btns.keys():
+		var b: Button = _lang_btns[k] as Button
+		if b != null:
+			ToonKit.style_tab(b, ToonStyle.kind_color("gold"), String(k) == cur, 12)
 
 func _refresh_settings_acct() -> void:
 	if _settings_acct_lbl == null:
@@ -1460,38 +1565,107 @@ func _apply_language() -> void:
 	_rebuild_cards()
 	_select_board_by_index(_find_board_idx(_selected_board), false)
 	Loc.translate_tree(self)
-	if _lang_btn != null:
-		_lang_btn.text = Loc.lang_label()
-		_lang_btn.queue_redraw()
+	_refresh_lang_btns()
 
 func _refresh_audio_btns() -> void:
 	var sfx: Node = get_node_or_null("/root/Sfx")
 	var bgm_off: bool = bool(sfx.get("bgm_muted")) if (sfx != null and "bgm_muted" in sfx) else false
 	var sfx_off: bool = bool(sfx.get("muted")) if (sfx != null and "muted" in sfx) else false
 	if _bgm_btn != null:
-		_bgm_btn.text = "🔇 MUSIK : OFF" if bgm_off else "🎵 MUSIK : ON"
-		if _bgm_btn.has_method("set_palette"):
-			_bgm_btn.call("set_palette", Color(0.36, 0.16, 0.22) if bgm_off else Color(0.08, 0.42, 0.36), Color(0.96, 0.48, 0.52) if bgm_off else Color(0.24, 0.94, 0.68), not bgm_off)
-		_bgm_btn.queue_redraw()
+		_bgm_btn.text = "MUSIK : OFF" if bgm_off else "MUSIK : ON"
+		ToonStyle.style_button(_bgm_btn, ToonStyle.kind_color("red" if bgm_off else "green"), 14, 18)
 	if _sfx_btn != null:
-		_sfx_btn.text = "🔇 SFX : OFF" if sfx_off else "🔊 SFX : ON"
-		if _sfx_btn.has_method("set_palette"):
-			_sfx_btn.call("set_palette", Color(0.36, 0.16, 0.22) if sfx_off else Color(0.08, 0.42, 0.36), Color(0.96, 0.48, 0.52) if sfx_off else Color(0.24, 0.94, 0.68), not sfx_off)
-		_sfx_btn.queue_redraw()
+		_sfx_btn.text = "SFX : OFF" if sfx_off else "SFX : ON"
+		ToonStyle.style_button(_sfx_btn, ToonStyle.kind_color("red" if sfx_off else "green"), 14, 18)
 	if _bgm_track_btn != null and sfx != null and sfx.has_method("get_active_bgm_title"):
 		var t_nm: String = String(sfx.call("get_active_bgm_title"))
 		var total_bgm: int = (sfx.call("list_available_bgms") as Array).size() if sfx.has_method("list_available_bgms") else 1
-		_bgm_track_btn.text = "🎼 LAGU : %s (%d)" % [t_nm.substr(0, 16), total_bgm]
-		_bgm_track_btn.queue_redraw()
+		_bgm_track_btn.text = "LAGU : %s (%d)" % [t_nm.substr(0, 18), total_bgm]
 
 func _toggle_settings() -> void:
 	if _settings_layer != null:
 		_refresh_settings_acct()
+		_refresh_lang_btns()
 		_refresh_audio_btns()
-		if _lang_btn != null:
-			_lang_btn.text = Loc.lang_label()
-			_lang_btn.queue_redraw()
 		_settings_layer.visible = not _settings_layer.visible
+
+func _open_exit_modal() -> void:
+	if _exit_modal != null and is_instance_valid(_exit_modal):
+		_exit_modal.queue_free()
+		_exit_modal = null
+
+	var is_id: bool = Loc.get_lang() in ["id", "ms"]
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.03, 0.10, 0.76)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(dim)
+	_exit_modal = dim
+
+	var close_fn := func():
+		if _exit_modal != null and is_instance_valid(_exit_modal):
+			_exit_modal.queue_free()
+			_exit_modal = null
+
+	dim.gui_input.connect(func(ev: InputEvent):
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			close_fn.call()
+	)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(400, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 24.0, 20.0, 24.0, 22.0))
+	center.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 14)
+	panel.add_child(vb)
+
+	var pill := ToonKit.ToonPill.new("KELUAR GAME" if is_id else "EXIT GAME", ToonStyle.GOLD, ToonStyle.INK_BLUE, 15)
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(pill)
+
+	var msg_l := UiTheme.label(
+		"Yakin ingin keluar dari 3D Ludo?" if is_id else "Are you sure you want to exit 3D Ludo?",
+		16, Color(1.0, 1.0, 1.0), 4
+	)
+	msg_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vb.add_child(msg_l)
+
+	var web_hint := UiTheme.label("", 12, Color(1.0, 0.90, 0.42), 2)
+	web_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	web_hint.visible = false
+	vb.add_child(web_hint)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vb.add_child(btn_row)
+
+	var cancel_b: Button = ToonKit.btn("BATAL" if is_id else "CANCEL", "blue", 15, Vector2(0, 48))
+	cancel_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel_b.pressed.connect(close_fn)
+	btn_row.add_child(cancel_b)
+
+	var quit_b: Button = ToonKit.btn("YA, KELUAR" if is_id else "YES, EXIT", "red", 15, Vector2(0, 48))
+	quit_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quit_b.pressed.connect(func():
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.close()")
+			web_hint.text = "Silakan tutup tab browser ini untuk keluar dari permainan." if is_id else "Please close this browser tab to exit the game."
+			web_hint.visible = true
+		else:
+			get_tree().quit()
+	)
+	btn_row.add_child(quit_b)
 
 
 # ---------------------------------------------------------------- CAROUSEL KARTU MAP
@@ -1971,7 +2145,7 @@ func _open_daily_reward_modal() -> void:
 	)
 	btn_row.add_child(close_b)
 
-# ---------------------------------------------------------------- POPUP LEGENDA ATURAN ARENA (ⓘ)
+# ---------------------------------------------------------------- POPUP LEGENDA ATURAN ARENA (INFO)
 func _open_rules_modal(bd: Dictionary) -> void:
 	if _rules_modal != null and is_instance_valid(_rules_modal):
 		_rules_modal.queue_free()
@@ -1987,7 +2161,7 @@ func _open_rules_modal(bd: Dictionary) -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.02, 0.06, 0.74)
+	dim.color = Color(0.01, 0.03, 0.10, 0.74)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 	_rules_modal = dim
@@ -2009,95 +2183,95 @@ func _open_rules_modal(bd: Dictionary) -> void:
 	dim.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(420, 0)
+	panel.custom_minimum_size = Vector2(450, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", _neon_box(Color(0.04, 0.08, 0.18, 0.97), 18, Color(0.22, 0.84, 1.0, 0.85), 2, 0.35))
+	panel.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 28, ToonStyle.GOLD, 5, 7, 12), 20.0, 18.0, 20.0, 20.0))
 	center.add_child(panel)
-
-	var mc := MarginContainer.new()
-	mc.add_theme_constant_override("margin_left", 18)
-	mc.add_theme_constant_override("margin_right", 18)
-	mc.add_theme_constant_override("margin_top", 16)
-	mc.add_theme_constant_override("margin_bottom", 16)
-	panel.add_child(mc)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
-	mc.add_child(vb)
+	panel.add_child(vb)
 
 	var hdr := HBoxContainer.new()
+	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	hdr.add_theme_constant_override("separation", 10)
 	vb.add_child(hdr)
-	var ttl := UiTheme.label(("ⓘ  %s" % btitle), 17, Color(0.95, 0.98, 1.0), 4)
-	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(ttl)
 
-	var xbtn := Button.new()
-	xbtn.text = "✕"
-	xbtn.focus_mode = Control.FOCUS_NONE
-	xbtn.custom_minimum_size = Vector2(34, 30)
-	xbtn.add_theme_font_size_override("font_size", 14)
-	xbtn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.76))
-	var xsb := _neon_box(Color(0.24, 0.07, 0.12, 0.90), 10, Color(1.0, 0.38, 0.46, 0.75), 1, 0.12)
-	for st in ["normal", "hover", "pressed"]:
-		xbtn.add_theme_stylebox_override(st, xsb)
+	var title_pill := ToonKit.ToonPill.new(btitle, ToonStyle.GOLD, ToonStyle.INK_BLUE, 15)
+	hdr.add_child(title_pill)
+
+	var hsp := Control.new()
+	hsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(hsp)
+
+	var xbtn: Button = ToonKit.btn("X", "red", 14, Vector2(38, 36))
 	xbtn.pressed.connect(close_fn)
 	hdr.add_child(xbtn)
 
-	var six_badge: String = "🎲 6×0"
+	var six_badge: String = "6x0"
 	var six_desc: String = "Angka 6 tidak memberi lemparan tambahan." if is_id else "Rolling 6 gives no extra turn."
-	var six_bg: Color = Color(0.32, 0.08, 0.12, 0.92)
-	var six_fg: Color = Color(1.0, 0.64, 0.68)
+	var six_bg: Color = ToonStyle.kind_color("red")
+	var six_fg: Color = Color(1.0, 1.0, 1.0)
 	if bonus_six:
 		if max_six == 2:
-			six_badge = "🎲 6×2"
-			six_desc = "Bonus lempar maks 1× (6 kedua tidak menambah giliran)." if is_id else "Bonus roll once (2nd consecutive 6 ends bonus)."
-			six_bg = Color(0.30, 0.19, 0.04, 0.92)
-			six_fg = Color(1.0, 0.86, 0.36)
+			six_badge = "6x2"
+			six_desc = "Bonus lempar maks 1x (6 kedua tidak menambah giliran)." if is_id else "Bonus roll once (2nd consecutive 6 ends bonus)."
+			six_bg = ToonStyle.GOLD
+			six_fg = ToonStyle.INK_BLUE
 		elif max_six >= 3:
-			six_badge = "🎲 6×%d" % max_six
+			six_badge = "6x%d" % max_six
 			six_desc = ("Dadu 6 dapat bonus lempar (6 ke-%d berturut hangus)." % max_six) if is_id else ("Rolling 6 grants extra roll (%dth in a row forfeits turn)." % max_six)
-			six_bg = Color(0.05, 0.24, 0.16, 0.92)
-			six_fg = Color(0.45, 1.0, 0.72)
+			six_bg = ToonStyle.kind_color("green")
 		else:
-			six_badge = "🎲 6×∞"
+			six_badge = "6xINF"
 			six_desc = "Dadu 6 selalu memberi bonus lempar." if is_id else "Rolling 6 always grants an extra roll."
-			six_bg = Color(0.05, 0.24, 0.16, 0.92)
-			six_fg = Color(0.45, 1.0, 0.72)
+			six_bg = ToonStyle.kind_color("green")
 
 	var rows: Array = [
 		[six_badge, six_bg, six_fg, six_desc],
 		[
-			"⚔ +1" if bonus_cap else "⚔ +0",
-			Color(0.06, 0.18, 0.32, 0.92) if bonus_cap else Color(0.28, 0.10, 0.12, 0.92),
-			Color(0.60, 0.92, 1.0) if bonus_cap else Color(1.0, 0.68, 0.68),
+			"KO +1" if bonus_cap else "KO +0",
+			ToonStyle.kind_color("blue") if bonus_cap else ToonStyle.kind_color("red"),
+			Color(1.0, 1.0, 1.0),
 			("Makan pion lawan memberi bonus lempar dadu (+1)." if bonus_cap else "Pion lawan tetap bisa dimakan, tanpa bonus lempar.") if is_id else ("Capturing an opponent pawn grants +1 bonus roll." if bonus_cap else "Opponents can still be captured, with no bonus roll."),
 		],
 		[
-			"🛡 ×2",
-			Color(0.22, 0.10, 0.34, 0.92) if has_blockade else Color(0.10, 0.13, 0.20, 0.85),
-			Color(0.86, 0.70, 1.0) if has_blockade else Color(0.58, 0.66, 0.78),
+			"BLOK x2",
+			ToonStyle.kind_color("orange") if has_blockade else ToonStyle.kind_color("slate"),
+			Color(1.0, 1.0, 1.0),
 			("Aktif: 2 pion senada memblok petak dari lawan." if has_blockade else "Nonaktif di arena ini.") if is_id else ("Active: 2 friendly pawns block opponents from landing." if has_blockade else "Inactive on this arena."),
 		],
 		[
-			"★",
-			Color(0.28, 0.22, 0.05, 0.92),
-			Color(1.0, 0.90, 0.42),
+			"AMAN",
+			ToonStyle.GOLD,
+			ToonStyle.INK_BLUE,
 			"Petak bintang aman dari makan pion lawan." if is_id else "Star tiles are safe from opponent captures.",
 		],
 	]
 
 	for r in rows:
+		var row_card := PanelContainer.new()
+		row_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, ToonStyle.PANEL_LIGHT, 2, 3, 2), 10.0, 7.0, 10.0, 8.0))
+		vb.add_child(row_card)
+
 		var h := HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		h.add_theme_constant_override("separation", 10)
-		vb.add_child(h)
-		var bp := UiTheme.pill(String(r[0]), r[1] as Color, r[2] as Color)
-		bp.custom_minimum_size = Vector2(76, 28)
-		bp.add_theme_font_size_override("font_size", 12)
+		row_card.add_child(h)
+
+		var bp := ToonKit.ToonPill.new(String(r[0]), r[1] as Color, r[2] as Color, 12)
+		bp.custom_minimum_size = Vector2(78, 30)
 		h.add_child(bp)
-		var dl := UiTheme.label(String(r[3]), 13, Color(0.88, 0.94, 1.0), 2)
+
+		var dl := UiTheme.label(String(r[3]), 13, Color(0.95, 0.98, 1.0), 2)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(dl)
 
+	var ok_b: Button = ToonKit.btn("MENGERTI" if is_id else "GOT IT", "blue", 15, Vector2(0, 44))
+	ok_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ok_b.pressed.connect(close_fn)
+	vb.add_child(ok_b)
