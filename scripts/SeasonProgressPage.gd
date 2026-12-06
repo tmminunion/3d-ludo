@@ -44,12 +44,12 @@ var _cached_rp: int = 0
 var _cached_tier: String = "Prajurit"
 
 const MAJOR_TIERS: Array = [
-	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 10},
-	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [10], "cap": 30},
-	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [30], "cap": 70},
-	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [70], "cap": 150},
-	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [150], "cap": 310},
-	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [310], "cap": 310},
+	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 50},
+	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [50], "cap": 150},
+	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [150], "cap": 350},
+	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [350], "cap": 750},
+	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [750], "cap": 1550},
+	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [1550], "cap": 1550},
 ]
 
 
