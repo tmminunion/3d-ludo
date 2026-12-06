@@ -1893,7 +1893,7 @@ func _build_ui() -> void:
 		col_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col_pill.custom_minimum_size = Vector2(0, 26)
 		col_pill.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(b_col.darkened(0.18), b_col.lightened(0.32), 10, 2, 3), 6.0, 2.0, 6.0, 4.0))
+			ToonStyle.sbox(b_col.darkened(0.18), 10, b_col.lightened(0.32), 2, 3), 6.0, 2.0, 6.0, 4.0))
 		var col_lbl := UiTheme.label(b_name, 11, Color(1, 1, 1), 2)
 		col_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
