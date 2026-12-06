@@ -10,6 +10,9 @@ const LudoNetScript = preload("res://scripts/LudoNet.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const ToonSkin = preload("res://scripts/ToonSkin.gd")
 
 signal closed
 signal start_match_requested
@@ -132,25 +135,28 @@ func _build() -> void:
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/ludo/bg_neon_nexus.jpg"):
-		bg_tex.texture = load("res://assets/ludo/bg_neon_nexus.jpg") as Texture2D
+	if ResourceLoader.exists("res://assets/ui/toon/bg.jpg"):
+		bg_tex.texture = load("res://assets/ui/toon/bg.jpg") as Texture2D
+	elif ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+		bg_tex.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
 	add_child(bg_tex)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.04, 0.12, 0.66)
+	dim.color = Color(0.12, 0.34, 0.78, 0.20)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 32)
-	margin.add_theme_constant_override("margin_right", 32)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	add_child(margin)
 
-	var card := LobbyKit.hud_panel("MABAR ONLINE · 3D LUDO (MATCHMAKING & ROOM)", NEON)
+	var card := ToonKit.ToonPanel.new("MABAR ONLINE · 3D LUDO")
+	ToonSkin.panel(card)
 	margin.add_child(card)
 	var vb: VBoxContainer = card.body
 	vb.add_theme_constant_override("separation", 10)
@@ -162,7 +168,7 @@ func _build() -> void:
 
 	_header_avatar_frame = PanelContainer.new()
 	_header_avatar_frame.custom_minimum_size = Vector2(40, 40)
-	_header_avatar_frame.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.10, 0.24, 0.96), 20, AvatarCatalog.frame_color(PlayerProfile.frame_id()), 2, 0.30, 3))
+	_header_avatar_frame.add_theme_stylebox_override("panel", ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, ToonStyle.GOLD, 2, 3, 4))
 	top.add_child(_header_avatar_frame)
 
 	_header_avatar = TextureRect.new()
@@ -178,19 +184,29 @@ func _build() -> void:
 	_name_in.max_length = 16
 	_name_in.custom_minimum_size = Vector2(170, 40)
 	_name_in.add_theme_font_size_override("font_size", 15)
-	LobbyKit.style_input(_name_in, NEON)
+	_name_in.add_theme_stylebox_override("normal", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, ToonStyle.PANEL_LIGHT, 2), 12.0, 4.0, 12.0, 4.0))
+	_name_in.add_theme_stylebox_override("focus", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, ToonStyle.GOLD, 2), 12.0, 4.0, 12.0, 4.0))
+	_name_in.add_theme_color_override("font_color", Color(1, 1, 1))
 	top.add_child(_name_in)
 
-	_status = UiTheme.label("Siap mabar — pilih Main Cepat atau Room Teman", 13, UiTheme.COL_CYAN, 3)
+	_status = UiTheme.label("Siap mabar — pilih Main Cepat atau Room Teman", 13, Color(0.92, 0.97, 1.0), 3)
 	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status.clip_text = true
 	top.add_child(_status)
 
-	var ref_b := LobbyKit.btn("↻ REFRESH", Color(0.12, 0.44, 0.78), 13, Vector2(110, 40))
+	var ref_b := Button.new()
+	ref_b.text = "REFRESH"
+	ref_b.focus_mode = Control.FOCUS_NONE
+	ref_b.custom_minimum_size = Vector2(106, 40)
+	ToonStyle.style_button(ref_b, ToonStyle.kind_color("blue"), 13, 14)
 	ref_b.pressed.connect(func(): MabarNet.fetch_open_rooms())
 	top.add_child(ref_b)
 
-	var close_b := LobbyKit.btn("✕ TUTUP", Color(0.32, 0.36, 0.48), 13, Vector2(96, 40))
+	var close_b := Button.new()
+	close_b.text = "TUTUP"
+	close_b.focus_mode = Control.FOCUS_NONE
+	close_b.custom_minimum_size = Vector2(94, 40)
+	ToonStyle.style_button(close_b, ToonStyle.kind_color("red"), 13, 14)
 	close_b.pressed.connect(close)
 	top.add_child(close_b)
 
@@ -209,7 +225,7 @@ func _build() -> void:
 	# KARTU 1: MAIN CEPAT (AUTO-MATCHMAKING)
 	var mm_card := PanelContainer.new()
 	mm_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mm_card.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.12, 0.22, 0.94), 16, EMERALD, 2, 0.28, 14))
+	mm_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.06, 0.22, 0.60, 0.94), 20, Color(0.45, 0.88, 1.0, 0.80), 3, 5, 8), 16.0, 14.0, 16.0, 14.0))
 	mode_row.add_child(mm_card)
 
 	var mm_vb := VBoxContainer.new()
@@ -219,7 +235,7 @@ func _build() -> void:
 	var mm_top := HBoxContainer.new()
 	mm_top.add_theme_constant_override("separation", 8)
 	mm_vb.add_child(mm_top)
-	mm_top.add_child(LobbyKit.pill("⚡ AUTO-MATCH", EMERALD, Color(0.02, 0.12, 0.08)))
+	mm_top.add_child(ToonKit.ToonPill.new("AUTO-MATCH", ToonStyle.kind_color("green"), 12))
 	var mm_title := UiTheme.label("MAIN CEPAT ONLINE", 17, Color(1, 1, 1), 3)
 	mm_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mm_top.add_child(mm_title)
@@ -228,7 +244,11 @@ func _build() -> void:
 	mm_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mm_vb.add_child(mm_desc)
 
-	_mm_btn = LobbyKit.cta("⚡ CARI LAWAN SEKARANG", EMERALD, 46.0, 15)
+	_mm_btn = Button.new()
+	_mm_btn.text = "CARI LAWAN SEKARANG"
+	_mm_btn.focus_mode = Control.FOCUS_NONE
+	_mm_btn.custom_minimum_size = Vector2(0, 48)
+	ToonStyle.style_button(_mm_btn, ToonStyle.kind_color("green"), 15, 18)
 	_mm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mm_btn.pressed.connect(_on_quick_match_pressed)
 	mm_vb.add_child(_mm_btn)
@@ -236,7 +256,7 @@ func _build() -> void:
 	# KARTU 2: ROOM BARENG TEMAN (BUAT / GABUNG KODE)
 	var rm_card := PanelContainer.new()
 	rm_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rm_card.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.07, 0.09, 0.22, 0.94), 16, GOLD, 2, 0.25, 14))
+	rm_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.06, 0.22, 0.60, 0.94), 20, ToonStyle.GOLD, 3, 5, 8), 16.0, 14.0, 16.0, 14.0))
 	mode_row.add_child(rm_card)
 
 	var rm_vb := VBoxContainer.new()
@@ -246,7 +266,7 @@ func _build() -> void:
 	var rm_top := HBoxContainer.new()
 	rm_top.add_theme_constant_override("separation", 8)
 	rm_vb.add_child(rm_top)
-	rm_top.add_child(LobbyKit.pill("🏠 ROOM TEMAN", GOLD, Color(0.14, 0.09, 0.02)))
+	rm_top.add_child(ToonKit.ToonPill.new("ROOM TEMAN", ToonStyle.kind_color("orange"), 12))
 	var rm_title := UiTheme.label("BUAT / GABUNG KODE", 17, Color(1, 1, 1), 3)
 	rm_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rm_top.add_child(rm_title)
@@ -263,10 +283,16 @@ func _build() -> void:
 	_code_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_code_in.custom_minimum_size = Vector2(0, 42)
 	_code_in.add_theme_font_size_override("font_size", 15)
-	LobbyKit.style_input(_code_in, GOLD)
+	_code_in.add_theme_stylebox_override("normal", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, ToonStyle.PANEL_LIGHT, 2), 12.0, 4.0, 12.0, 4.0))
+	_code_in.add_theme_stylebox_override("focus", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, ToonStyle.GOLD, 2), 12.0, 4.0, 12.0, 4.0))
+	_code_in.add_theme_color_override("font_color", Color(1, 1, 1))
 	code_row.add_child(_code_in)
 
-	var join_b := LobbyKit.btn("GABUNG", Color(0.12, 0.56, 0.92), 14, Vector2(96, 42))
+	var join_b := Button.new()
+	join_b.text = "GABUNG"
+	join_b.focus_mode = Control.FOCUS_NONE
+	join_b.custom_minimum_size = Vector2(98, 42)
+	ToonStyle.style_button(join_b, ToonStyle.kind_color("blue"), 14, 14)
 	join_b.pressed.connect(func():
 		var code: String = _code_in.text.strip_edges()
 		if not LudoNetScript.is_valid_code(code):
@@ -277,7 +303,11 @@ func _build() -> void:
 	)
 	code_row.add_child(join_b)
 
-	var create_b := LobbyKit.cta("+ BUAT ROOM BARU", GOLD, 44.0, 14)
+	var create_b := Button.new()
+	create_b.text = "+ BUAT ROOM BARU"
+	create_b.focus_mode = Control.FOCUS_NONE
+	create_b.custom_minimum_size = Vector2(0, 46)
+	ToonStyle.style_button(create_b, ToonStyle.kind_color("gold"), 15, 18, Color(1, 1, 1), ToonStyle.GOLD_DK)
 	create_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	create_b.pressed.connect(func():
 		_quick_match_searching = false
@@ -291,7 +321,7 @@ func _build() -> void:
 	rm_vb.add_child(create_b)
 
 	# DAFTAR ROOM TERBUKA (GRID KARTU 2 KOLOM)
-	var list_hdr := UiTheme.label("MEJA LUDO TERBUKA (KLIK KARTU UNTUK GABUNG)", 13, NEON, 3)
+	var list_hdr := UiTheme.label("MEJA LUDO TERBUKA (KLIK KARTU UNTUK GABUNG)", 13, ToonStyle.GOLD, 3)
 	_hub_view.add_child(list_hdr)
 
 	var scroll := ScrollContainer.new()
@@ -311,7 +341,7 @@ func _build() -> void:
 	_rooms_grid.add_theme_constant_override("v_separation", 10)
 	list_wrap.add_child(_rooms_grid)
 
-	_empty_rooms_lbl = UiTheme.label("Belum ada meja Ludo terbuka. Klik '⚡ CARI LAWAN SEKARANG' atau '+ BUAT ROOM BARU'!", 14, UiTheme.COL_MUTED, 3)
+	_empty_rooms_lbl = UiTheme.label("Belum ada meja Ludo terbuka. Klik 'CARI LAWAN SEKARANG' atau '+ BUAT ROOM BARU'!", 14, Color(0.86, 0.94, 1.0), 3)
 	_empty_rooms_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	list_wrap.add_child(_empty_rooms_lbl)
 
@@ -326,7 +356,7 @@ func _build() -> void:
 	# Banner Kode Room Besar
 	var banner := PanelContainer.new()
 	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	banner.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.04, 0.11, 0.26, 0.96), 16, NEON, 2, 0.30, 12))
+	banner.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, ToonStyle.GOLD, 3, 5, 8), 16.0, 12.0, 16.0, 12.0))
 	_wait_view.add_child(banner)
 
 	var b_hb := HBoxContainer.new()
@@ -347,7 +377,11 @@ func _build() -> void:
 	_room_role_lbl = UiTheme.label("HOST", 14, EMERALD, 3)
 	b_hb.add_child(_room_role_lbl)
 
-	var copy_b := LobbyKit.btn("📋 SALIN KODE", Color(0.14, 0.52, 0.88), 14, Vector2(138, 44))
+	var copy_b := Button.new()
+	copy_b.text = "SALIN KODE"
+	copy_b.focus_mode = Control.FOCUS_NONE
+	copy_b.custom_minimum_size = Vector2(132, 44)
+	ToonStyle.style_button(copy_b, ToonStyle.kind_color("blue"), 14, 14)
 	copy_b.pressed.connect(func():
 		if MabarNet.room_code != "":
 			DisplayServer.clipboard_set(MabarNet.room_code)
@@ -368,7 +402,7 @@ func _build() -> void:
 		var sc := PanelContainer.new()
 		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		sc.add_theme_stylebox_override("panel", LobbyKit.neon_box(Color(0.03, 0.08, 0.18, 0.92), 18, Color(tc.r, tc.g, tc.b, 0.45), 2, 0.18, 12))
+		sc.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.06, 0.22, 0.60, 0.94), 20, tc.lightened(0.15), 3, 5, 8), 12.0, 12.0, 12.0, 12.0))
 		seats_row.add_child(sc)
 
 		var sv := VBoxContainer.new()
