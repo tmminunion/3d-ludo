@@ -33,12 +33,12 @@
 - [x] `chibi_mecha_nova` — **Mecha Nova** (`LEGEND`): Ksatria mecha wanita berarmor putih-magenta dengan sayap energi neon cyan. (`.glb` + thumbnail `256×256`)
 
 ## Batch 4 — Fantasi, Elemen & Kasual Imut (6 Karakter)
-- [ ] `chibi_putri_sakura` — **Putri Sakura** (`EPIC`): Chibi berkimono merah muda bermotif bunga sakura & hiasan rambut bunga mekar. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_ratu_es` — **Ratu Es** (`LEGEND`): Ratu salju bermahkota kristal es berkilau, gaun biru kristal, kepang perak. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_peri_hutan` — **Peri Hutan** (`RARE`): Peri imut bersayap kupu-kupu hijau-emas & mahkota bunga. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_barista_kopi` — **Barista Chibi** (`RARE`): Barista manis bercelemek cokelat kopi, topi beret, membawa cangkir latte art. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_bajak_putri` — **Kapten Ruby** (`EPIC`): Kapten bajak laut wanita bertopi trikorn bulu merah, mantel merah-emas, kompas emas. (`.glb` + thumbnail `256×256`)
-- [ ] `chibi_penyihir_bulan` — **Penyihir Bulan** (`LEGEND`): Penyihir malam bertopi sabit emas, jubah galaksi biru-ungu, lentera bintang. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_putri_sakura` — **Putri Sakura** (`EPIC`): Chibi berkimono merah muda bermotif bunga sakura & hiasan rambut bunga mekar. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_ratu_es` — **Ratu Es** (`LEGEND`): Ratu salju bermahkota kristal es berkilau, gaun biru kristal, kepang perak. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_peri_hutan` — **Peri Hutan** (`RARE`): Peri imut bersayap kupu-kupu hijau-emas & mahkota bunga. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_barista_kopi` — **Barista Chibi** (`RARE`): Barista manis bercelemek cokelat kopi, topi beret, membawa cangkir latte art. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_bajak_putri` — **Kapten Ruby** (`EPIC`): Kapten bajak laut wanita bertopi trikorn bulu merah, mantel merah-emas, kompas emas. (`.glb` + thumbnail `256×256`)
+- [x] `chibi_penyihir_bulan` — **Penyihir Bulan** (`LEGEND`): Penyihir malam bertopi sabit emas, jubah galaksi biru-ungu, lentera bintang. (`.glb` + thumbnail `256×256`)
 
 ## Standar Teknis Setiap Batch
 - [ ] Semua `.glb` memakai silinder/torus sumbu-Y datar (`H = 1.350`, `Ymin = 0.000`, ukuran `< 250 KB`, valid header `glTF`).
