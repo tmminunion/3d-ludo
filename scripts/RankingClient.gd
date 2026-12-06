@@ -1033,6 +1033,9 @@ func _on_leaderboard_done(result: int, code: int, _headers: PackedStringArray, b
 			var lgm: String = String((d["app_config"] as Dictionary).get("login_gate_mode", "")).strip_edges().to_lower()
 			if lgm == "open" or lgm == "login":
 				login_gate_mode = lgm
+			var lr_v: Variant = (d["app_config"] as Dictionary).get("ludo_rank", null)
+			if lr_v is Dictionary and (lr_v as Dictionary).has("top"):
+				RankTiers.apply_top(int((lr_v as Dictionary).get("top", RankTiers.DEFAULT_TOP)))
 		if d.has("season") and d["season"] is Dictionary:
 			var s_dict: Dictionary = d["season"] as Dictionary
 			active_season = String(s_dict.get("season_id", active_season))
@@ -1279,22 +1282,22 @@ static func _placement_bonus_vp(mode_s: String, placement: int) -> int:
 		return 0
 	return 0
 
-# Skala baru: lebar tiap tier dua kali lipat (50, 100, 200, 400, 800) -> Raja di 1550 (sinkron dengan server _ludo_rank.js)
-const LUDO_TIERS: Array = [[0, "Prajurit"], [50, "Ksatria"], [150, "Tumenggung"], [350, "Adipati"], [750, "Patih"], [1550, "Raja"]]
+# Batas tier ada di RankTiers.gd (diatur server lewat Admin Panel)
 const RANK_SCALE_VERSION: int = 3
 const OLD_TIER_MINS: Array = [0, 200, 500, 900, 1400, 2000]
 
 # Konversi RP skala lama (0..2000+) ke skala baru secara linear per tier (untuk seed bot offline)
 static func rescale_old_rp(old_rp: int) -> int:
+	var tiers_now: Array = RankTiers.tiers()
 	var n: int = OLD_TIER_MINS.size()
 	for i in range(n - 1, -1, -1):
 		var lo_old: int = int(OLD_TIER_MINS[i])
 		if old_rp >= lo_old:
-			var lo_new: int = int((LUDO_TIERS[i] as Array)[0])
+			var lo_new: int = int((tiers_now[i] as Array)[0])
 			if i == n - 1:
 				return lo_new + int((old_rp - lo_old) / 2)
 			var hi_old: int = int(OLD_TIER_MINS[i + 1])
-			var hi_new: int = int((LUDO_TIERS[i + 1] as Array)[0])
+			var hi_new: int = int((tiers_now[i + 1] as Array)[0])
 			return lo_new + int(float(old_rp - lo_old) / float(hi_old - lo_old) * float(hi_new - lo_new))
 	return 0
 
@@ -1302,14 +1305,14 @@ static func normalize_tier(raw_tier: String, rp: int) -> String:
 	var clean: String = raw_tier.strip_edges()
 	if clean == "" or clean == UNRANKED_TIER:
 		return _compute_tier(rp)
-	for row in LUDO_TIERS:
+	for row in RankTiers.tiers():
 		if String(row[1]).to_lower() == clean.to_lower():
 			return String(row[1])
 	return _compute_tier(rp)
 
 static func _compute_tier(rp: int) -> String:
 	var out: String = "Prajurit"
-	for row in LUDO_TIERS:
+	for row in RankTiers.tiers():
 		if rp >= int(row[0]):
 			out = String(row[1])
 	return out
@@ -1347,7 +1350,7 @@ static func _compute_level(xp: int) -> int:
 
 static func next_tier_info(rp: int) -> Dictionary:
 	var pts: int = maxi(0, rp)
-	var thresholds: Array = LUDO_TIERS
+	var thresholds: Array = RankTiers.tiers()
 	var cur_min: int = 0
 	var cur_tier: String = "Prajurit"
 	for i in range(thresholds.size()):
@@ -1665,6 +1668,7 @@ func _save_local() -> void:
 		"total_deaths": total_deaths,
 		"rank_system": GAME_ID,
 		"rank_scale": RANK_SCALE_VERSION,
+		"rank_top": RankTiers.top,
 		"rank_points": rank_points,
 		"tier": tier,
 		"active_season": active_season,
@@ -1724,6 +1728,7 @@ func _load_local() -> void:
 	if (raw_saved_tier == "" or raw_saved_tier == UNRANKED_TIER) and rank_points == 500:
 		# Migrasi otomatis dari bug lama START_RP=500 / Belum Berperingkat
 		rank_points = local_wins * 25 if local_matches > 0 else START_RP
+	RankTiers.apply_top(int(d.get("rank_top", RankTiers.DEFAULT_TOP)))
 	var scale_reset: bool = false
 	if int(d.get("rank_scale", 1)) < RANK_SCALE_VERSION:
 		# Reset total ke skala baru: pemula mulai dari 0; server mengirim RP resmi saat sinkron

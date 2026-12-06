@@ -43,14 +43,25 @@ var _selected_major_idx: int = -1
 var _cached_rp: int = 0
 var _cached_tier: String = "Prajurit"
 
-const MAJOR_TIERS: Array = [
-	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24), "sub_mins": [0], "cap": 50},
-	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30), "sub_mins": [50], "cap": 150},
-	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96), "sub_mins": [150], "cap": 350},
-	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22), "sub_mins": [350], "cap": 750},
-	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0), "sub_mins": [750], "cap": 1550},
-	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0), "sub_mins": [1550], "cap": 1550},
+const MAJOR_TIER_STYLE: Array = [
+	{"key": "Prajurit", "title": "PRAJURIT", "stars": 1, "col": Color(0.92, 0.58, 0.24)},
+	{"key": "Ksatria", "title": "KSATRIA", "stars": 2, "col": Color(0.86, 0.56, 0.30)},
+	{"key": "Tumenggung", "title": "TUMENGGUNG", "stars": 3, "col": Color(0.68, 0.82, 0.96)},
+	{"key": "Adipati", "title": "ADIPATI", "stars": 4, "col": Color(1.0, 0.80, 0.22)},
+	{"key": "Patih", "title": "PATIH", "stars": 5, "col": Color(0.18, 0.90, 1.0)},
+	{"key": "Raja", "title": "RAJA", "stars": 6, "col": Color(0.94, 0.36, 1.0)},
 ]
+
+# Batas RP tiap tier mengikuti RankTiers (diatur dari Admin Panel)
+func _major_tiers() -> Array:
+	var mins: Array = RankTiers.mins()
+	var out: Array = []
+	for i in range(MAJOR_TIER_STYLE.size()):
+		var td: Dictionary = (MAJOR_TIER_STYLE[i] as Dictionary).duplicate()
+		td["sub_mins"] = [int(mins[i])]
+		td["cap"] = int(mins[i + 1]) if i + 1 < mins.size() else int(mins[i])
+		out.append(td)
+	return out
 
 
 class Gfx:
@@ -856,7 +867,7 @@ func refresh_all() -> void:
 	refresh()
 
 func _select_major(idx: int) -> void:
-	_selected_major_idx = clampi(idx, 0, MAJOR_TIERS.size() - 1)
+	_selected_major_idx = clampi(idx, 0, _major_tiers().size() - 1)
 	_render_ladder_and_subs()
 
 func _render_state(reset_selection: bool) -> void:
@@ -894,7 +905,7 @@ func _render_state(reset_selection: bool) -> void:
 	if _vp_pill != null:
 		_vp_pill.text = "%d VP" % vp
 
-	var cur_td: Dictionary = MAJOR_TIERS[cur_major_idx]
+	var cur_td: Dictionary = _major_tiers()[cur_major_idx]
 	var cur_col: Color = cur_td["col"]
 	if _hero_panel != null:
 		_hero_panel.set_accent(cur_col)
@@ -939,14 +950,14 @@ func _render_ladder_and_subs() -> void:
 	var rp: int = _cached_rp
 	var tier_s: String = _cached_tier
 	var cur_major_idx: int = _major_index_for_rp(rp)
-	var sel_idx: int = clampi(_selected_major_idx, 0, MAJOR_TIERS.size() - 1)
+	var sel_idx: int = clampi(_selected_major_idx, 0, _major_tiers().size() - 1)
 
 	# 1. JALUR TEMBUSAN RANK (7 kartu chamfered seragam)
 	if _ladder_row != null:
 		for ch in _ladder_row.get_children():
 			ch.queue_free()
-		for i in range(MAJOR_TIERS.size()):
-			var td: Dictionary = MAJOR_TIERS[i]
+		for i in range(_major_tiers().size()):
+			var td: Dictionary = _major_tiers()[i]
 			var subs: Array = td["sub_mins"]
 			var base_rp: int = int(subs[0])
 			var tile := RankLadderTile.new(
@@ -961,7 +972,7 @@ func _render_ladder_and_subs() -> void:
 			_ladder_row.add_child(tile)
 
 	# 2. DESKRIPSI RANK (3 Kartu STAGE I / II / III atau 1 Kartu Agung Legendary)
-	var sel_td: Dictionary = MAJOR_TIERS[sel_idx]
+	var sel_td: Dictionary = _major_tiers()[sel_idx]
 	var sel_subs: Array = sel_td["sub_mins"]
 	var sel_col: Color = sel_td["col"]
 

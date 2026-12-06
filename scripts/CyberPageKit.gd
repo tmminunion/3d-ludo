@@ -23,7 +23,6 @@ const RANK_EMBLEMS: Array = [
 	preload("res://assets/ranks/rank_6.png"),
 ]
 
-const MAJOR_THRESHOLDS: Array = [0, 200, 500, 900, 1400, 2000]
 const MAJOR_COLORS: Array = [
 	Color(0.86, 0.56, 0.30), # Rookie
 	Color(0.68, 0.82, 0.96), # Veteran
@@ -36,8 +35,9 @@ const MAJOR_COLORS: Array = [
 
 static func major_index_for_rp(rp: int) -> int:
 	var idx: int = 0
-	for i in range(MAJOR_THRESHOLDS.size()):
-		if rp >= int(MAJOR_THRESHOLDS[i]):
+	var mins: Array = RankTiers.mins()
+	for i in range(mins.size()):
+		if rp >= int(mins[i]):
 			idx = i
 	return idx
 
