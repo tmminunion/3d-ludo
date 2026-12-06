@@ -4,6 +4,8 @@ extends Control
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoEmoteCatalog = preload("res://modes/ludo/LudoEmoteCatalog.gd")
@@ -103,30 +105,54 @@ func _build_ui() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/ludo/bg_copper_lab.jpg"):
-		bg.texture = load("res://assets/ludo/bg_copper_lab.jpg") as Texture2D
+	if ResourceLoader.exists("res://assets/ludo/bg_sky_island.jpg"):
+		bg.texture = load("res://assets/ludo/bg_sky_island.jpg") as Texture2D
 	elif ResourceLoader.exists("res://assets/submenu_bg.jpg"):
 		bg.texture = load("res://assets/submenu_bg.jpg") as Texture2D
 	add_child(bg)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.05, 0.14, 0.52)
+	dim.color = Color(0.14, 0.42, 0.86, 0.24)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
-	var root_v := VBoxContainer.new()
-	root_v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_v.add_theme_constant_override("margin_left", 18)
-	root_v.add_theme_constant_override("margin_right", 18)
-	root_v.add_theme_constant_override("margin_top", 10)
-	root_v.add_theme_constant_override("margin_bottom", 10)
-	root_v.add_theme_constant_override("separation", 10)
-	add_child(root_v)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	add_child(margin)
 
-	_vp_lbl = LobbyKit.pill("VP 0", GOLD, Color(0.12, 0.08, 0.02))
-	var head := LobbyKit.sub_header("ludo", "SHOP · 3D LUDO", 26, [_vp_lbl], func(): back_requested.emit())
+	var root_v := VBoxContainer.new()
+	root_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_v.add_theme_constant_override("separation", 10)
+	margin.add_child(root_v)
+
+	var head := HBoxContainer.new()
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 12)
 	root_v.add_child(head)
+
+	var back_b: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(138, 48))
+	back_b.pressed.connect(func(): back_requested.emit())
+	head.add_child(back_b)
+
+	var title_wrap := CenterContainer.new()
+	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_wrap.add_child(ToonKit.title_plate("SHOP · 3D LUDO", 24))
+	head.add_child(title_wrap)
+
+	var vp_box := PanelContainer.new()
+	vp_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vp_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
+		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, ToonStyle.GOLD, 3, 5, 4), 16.0, 6.0, 16.0, 8.0))
+	_vp_lbl = UiTheme.label("VP 0", 16, Color(1.0, 0.90, 0.36), 4)
+	vp_box.add_child(_vp_lbl)
+	head.add_child(vp_box)
 
 	# Baris 5 Tab Kategori Besar Ramah Jempol (tinggi 56px, lebar penuh merata)
 	var top_ctl := HBoxContainer.new()
@@ -158,16 +184,16 @@ func _build_ui() -> void:
 	_pager_box.add_theme_constant_override("separation", 8)
 	top_ctl.add_child(_pager_box)
 
-	var prev_p := LobbyKit.nav_btn("◀", Vector2(56, 56))
+	var prev_p: Button = ToonKit.btn("<", "blue", 18, Vector2(48, 48))
 	prev_p.pressed.connect(func(): _step_page(-1))
 	_pager_box.add_child(prev_p)
 
-	_page_lbl = UiTheme.label("1 / 1", 16, GOLD, 3)
+	_page_lbl = UiTheme.label("1 / 1", 16, Color(1.0, 0.92, 0.42), 4)
 	_page_lbl.custom_minimum_size = Vector2(52, 0)
 	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pager_box.add_child(_page_lbl)
 
-	var next_p := LobbyKit.nav_btn("▶", Vector2(56, 56))
+	var next_p: Button = ToonKit.btn(">", "blue", 18, Vector2(48, 48))
 	next_p.pressed.connect(func(): _step_page(1))
 	_pager_box.add_child(next_p)
 
@@ -180,7 +206,7 @@ func _build_ui() -> void:
 	root_v.add_child(_status_lbl)
 
 func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
-	var panel := LobbyKit.hud_panel("KATALOG ITEM & DLC", ACCENT)
+	var panel := ToonKit.ToonPanel.new("KATALOG ITEM & DLC")
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent_v.add_child(panel)
@@ -202,7 +228,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	parent_v.add_child(_pawn_root)
 
 	# KIRI: Live 3D Studio Preview (38%)
-	var left_panel := LobbyKit.hud_panel("PREVIEW 3D LIVE", GOLD)
+	var left_panel := ToonKit.ToonPanel.new("PREVIEW 3D LIVE")
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 0.38
@@ -218,10 +244,10 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	vp_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vp_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var vpsb := StyleBoxFlat.new()
-	vpsb.bg_color = Color(0.03, 0.07, 0.18, 0.92)
-	vpsb.border_color = Color(0.18, 0.90, 1.0, 0.55)
-	vpsb.set_border_width_all(2)
-	vpsb.set_corner_radius_all(12)
+	vpsb.bg_color = ToonStyle.PANEL_DEEP
+	vpsb.border_color = ToonStyle.GOLD
+	vpsb.set_border_width_all(3)
+	vpsb.set_corner_radius_all(18)
 	vp_frame.add_theme_stylebox_override("panel", vpsb)
 	lv.add_child(vp_frame)
 
@@ -360,12 +386,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 		f_row.add_child(fb)
 		_pawn_filter_btns[fid] = fb
 
-	var sync_b := Button.new()
-	sync_b.text = "SYNC DLC"
-	sync_b.focus_mode = Control.FOCUS_NONE
-	sync_b.custom_minimum_size = Vector2(124, 48)
-	sync_b.add_theme_font_size_override("font_size", 14)
-	LobbyKit.style_segment(sync_b, true, MAGENTA)
+	var sync_b: Button = ToonKit.btn("SYNC DLC", "gold", 14, Vector2(126, 48))
 	sync_b.pressed.connect(func():
 		var dlc: Node = get_node_or_null("/root/DlcManager")
 		if dlc != null and dlc.has_method("begin_startup_sync"):
@@ -375,7 +396,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	)
 	f_row.add_child(sync_b)
 
-	var list_panel := LobbyKit.hud_panel("KOLEKSI KARAKTER PION 3D (.GLB)", ACCENT)
+	var list_panel := ToonKit.ToonPanel.new("KOLEKSI KARAKTER PION 3D (.GLB)")
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_v.add_child(list_panel)
@@ -418,11 +439,11 @@ func _refresh_active_view() -> void:
 func _refresh_tabs() -> void:
 	for k in _cat_btns.keys():
 		var ent: Dictionary = _cat_btns[k] as Dictionary
-		LobbyKit.style_segment(ent["btn"] as Button, String(k) == _active_cat, ent["col"] as Color)
+		ToonKit.style_tab(ent["btn"] as Button, ent["col"] as Color, String(k) == _active_cat, 15)
 
 func _refresh_pawn_filter_tabs() -> void:
 	for k in _pawn_filter_btns.keys():
-		LobbyKit.style_segment(_pawn_filter_btns[k] as Button, String(k) == _pawn_filter, ACCENT)
+		ToonKit.style_tab(_pawn_filter_btns[k] as Button, ToonStyle.kind_color("blue"), String(k) == _pawn_filter, 14)
 
 func _rebuild_pawn_grid() -> void:
 	if _pawn_grid == null:
@@ -454,11 +475,14 @@ func _rebuild_pawn_grid() -> void:
 		card.focus_mode = Control.FOCUS_NONE
 		card.custom_minimum_size = Vector2(0, 156)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var csb := StyleBoxFlat.new()
-		csb.bg_color = Color(0.07, 0.16, 0.34, 0.96) if is_sel else Color(0.03, 0.08, 0.20, 0.90)
-		csb.border_color = GOLD if is_eq else (ACCENT if is_sel else Color(0.24, 0.48, 0.72, 0.65))
-		csb.set_border_width_all(3 if (is_sel or is_eq) else 1)
-		csb.set_corner_radius_all(14)
+		var csb: StyleBoxFlat = ToonStyle.sbox(
+			Color(0.14, 0.36, 0.84) if is_sel else ToonStyle.PANEL_DEEP,
+			16,
+			ToonStyle.GOLD if is_eq else (Color(1, 1, 1) if is_sel else ToonStyle.PANEL_LIGHT),
+			3 if (is_sel or is_eq) else 2,
+			5 if (is_sel or is_eq) else 4,
+			4
+		)
 		card.add_theme_stylebox_override("normal", csb)
 		card.add_theme_stylebox_override("hover", csb)
 		card.add_theme_stylebox_override("pressed", csb)
@@ -492,7 +516,7 @@ func _rebuild_pawn_grid() -> void:
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(nm_l)
 
-		var badge_txt: String = "★ TERPASANG" if is_eq else (("DLC · SIAP" if is_inst else "UNDUH DLC") if is_dlc else "CORE · BAWAAN")
+		var badge_txt: String = "TERPASANG" if is_eq else (("DLC · SIAP" if is_inst else "UNDUH DLC") if is_dlc else "CORE · BAWAAN")
 		var badge_col: Color = EMERALD if is_eq else (MAGENTA if is_dlc else ACCENT)
 		var bg_l := UiTheme.label(badge_txt, 11, badge_col, 2)
 		bg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -514,17 +538,17 @@ func _select_pawn(pid: String) -> void:
 		_pawn_desc_lbl.text = String(info.get("desc", ""))
 	if _pawn_act_btn != null:
 		if is_eq:
-			_pawn_act_btn.text = "✓ SEDANG DIPAKAI"
+			_pawn_act_btn.text = "SEDANG DIPAKAI"
 			_pawn_act_btn.disabled = true
-			LobbyKit.style_segment(_pawn_act_btn, true, EMERALD)
+			ToonStyle.style_button(_pawn_act_btn, ToonStyle.kind_color("green"), 15, 18)
 		elif is_inst:
 			_pawn_act_btn.text = "PAKAI PION INI"
 			_pawn_act_btn.disabled = false
-			LobbyKit.style_segment(_pawn_act_btn, true, GOLD)
+			ToonStyle.style_button(_pawn_act_btn, ToonStyle.kind_color("gold"), 15, 18)
 		else:
 			_pawn_act_btn.text = "UNDUH DLC (.GLB)"
 			_pawn_act_btn.disabled = false
-			LobbyKit.style_segment(_pawn_act_btn, true, MAGENTA)
+			ToonStyle.style_button(_pawn_act_btn, ToonStyle.kind_color("orange"), 15, 18)
 
 	_refresh_pawn_3d_preview()
 	_rebuild_pawn_grid()
@@ -779,14 +803,12 @@ func _make_card(it: Dictionary) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.04, 0.09, 0.22, 0.96)
-	csb.border_color = LobbyKit.GREEN if is_eq else (acc if is_unl else Color(acc.r, acc.g, acc.b, 0.75))
-	csb.set_border_width_all(2)
-	csb.set_corner_radius_all(16)
-	csb.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
-	csb.shadow_size = 8
-	csb.shadow_offset = Vector2(0, 3)
+	var csb: StyleBoxFlat = ToonStyle.sbox(
+		ToonStyle.PANEL_DEEP,
+		20,
+		ToonStyle.GOLD if is_eq else (ToonStyle.kind_color("green") if is_unl else ToonStyle.PANEL_LIGHT),
+		3, 5, 6
+	)
 	card.add_theme_stylebox_override("panel", csb)
 
 	var art := TextureRect.new()
@@ -823,7 +845,7 @@ func _make_card(it: Dictionary) -> Control:
 
 	var top_hb := HBoxContainer.new()
 	vb.add_child(top_hb)
-	top_hb.add_child(LobbyKit.pill(String(it.get("badge", "ITEM")), acc, Color(0.04, 0.06, 0.14, 0.90)))
+	top_hb.add_child(ToonKit.ToonPill.new(String(it.get("badge", "ITEM")), ToonStyle.PANEL_BLUE, Color(1, 1, 1), 11))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_hb.add_child(sp)
@@ -833,7 +855,7 @@ func _make_card(it: Dictionary) -> Control:
 	var is_rank_item: bool = (String(it.get("unlock_type", "")) == "rank" and req_rp > 0)
 	var price_txt: String = ("RANK %d PTS" % req_rp) if is_rank_item else ("GRATIS" if cost_v <= 0 else "%d VP" % cost_v)
 	var price_col: Color = Color(0.84, 0.42, 1.0) if is_rank_item else (LobbyKit.GREEN if cost_v <= 0 else GOLD)
-	top_hb.add_child(LobbyKit.pill(price_txt, price_col, Color(0.04, 0.07, 0.16, 0.90)))
+	top_hb.add_child(ToonKit.ToonPill.new(price_txt, price_col, ToonStyle.INK_BLUE if price_col == GOLD else Color(1, 1, 1), 11))
 
 	var mid_sp := Control.new()
 	mid_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -854,10 +876,9 @@ func _make_card(it: Dictionary) -> Control:
 
 	var act_btn: Button
 	if is_eq:
-		act_btn = LobbyKit.hex_btn("✓ TERPAKAI", LobbyKit.GREEN, 14, Vector2(0, 44))
-		act_btn.disabled = true
+		act_btn = ToonKit.done_btn("TERPAKAI", 14, Vector2(0, 44))
 	elif bool(it.get("can_equip", false)):
-		act_btn = LobbyKit.hex_btn("PAKAI", ACCENT, 14, Vector2(0, 44))
+		act_btn = ToonKit.btn("PAKAI", "blue", 14, Vector2(0, 44))
 		var sl: String = String(it.get("slot", "hat"))
 		var iid: String = String(it.get("id", ""))
 		var raw_eq: String = String(it.get("raw_id", iid))
@@ -874,10 +895,9 @@ func _make_card(it: Dictionary) -> Control:
 			_rebuild_grid()
 		)
 	elif is_unl:
-		act_btn = LobbyKit.hex_btn("✓ TERBUKA", LobbyKit.GREEN, 14, Vector2(0, 44))
-		act_btn.disabled = true
+		act_btn = ToonKit.done_btn("TERBUKA", 14, Vector2(0, 44))
 	elif bool(it.get("can_buy", false)):
-		act_btn = LobbyKit.cta("BUKA (%d VP)" % cost_v, GOLD, 44.0, 14)
+		act_btn = ToonKit.btn("BUKA (%d VP)" % cost_v, "gold", 14, Vector2(0, 44))
 		var bid_buy: String = String(it.get("buy_id", ""))
 		var raw_buy: String = String(it.get("raw_id", ""))
 		var req_cost: int = cost_v
@@ -898,7 +918,7 @@ func _make_card(it: Dictionary) -> Control:
 		)
 	else:
 		var h_txt: String = String(it.get("hint", "")).strip_edges()
-		act_btn = LobbyKit.hex_btn(h_txt if h_txt != "" else "TERKUNCI", Color(0.42, 0.50, 0.64), 13, Vector2(0, 44))
+		act_btn = ToonKit.btn(h_txt if h_txt != "" else "TERKUNCI", "slate", 13, Vector2(0, 44))
 		act_btn.disabled = true
 
 	act_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL

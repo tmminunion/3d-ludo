@@ -155,7 +155,7 @@ func _show_profile_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var pg: Control = ProfilePageScript.new()
-	_mount_themed_page(pg, "res://assets/ludo/bg_neon_nexus.jpg", Color(0.02, 0.06, 0.16, 0.56), Color(0.01, 0.03, 0.10, 0.72))
+	_mount_themed_page(pg, "res://assets/ludo/bg_sky_island.jpg", Color(0.22, 0.58, 0.98, 0.22), Color(0.10, 0.28, 0.68, 0.36))
 	pg.connect("back_requested", Callable(self, "_show_main_lobby"))
 	pg.connect("color_selected", Callable(self, "_on_profile_color"))
 	call_deferred("_translate_ui")
@@ -200,7 +200,7 @@ func _show_battle_pass_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var mp: Control = MissionsPageScript.new()
-	_mount_themed_page(mp, "res://assets/ludo/bg_sky_island.jpg", Color(0.02, 0.06, 0.16, 0.56), Color(0.01, 0.04, 0.12, 0.72))
+	_mount_themed_page(mp, "res://assets/ludo/bg_sky_island.jpg", Color(0.22, 0.58, 0.98, 0.22), Color(0.10, 0.28, 0.68, 0.36))
 	mp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	if mp.has_signal("open_season_requested"):
 		mp.connect("open_season_requested", Callable(self, "_show_season_page"))
@@ -210,7 +210,7 @@ func _show_season_page() -> void:
 	_stop_mode()
 	_clear_ui()
 	var sp: Control = SeasonProgressPageScript.new()
-	_mount_themed_page(sp, "res://assets/ludo/bg_royal_gold.jpg", Color(0.04, 0.05, 0.14, 0.54), Color(0.02, 0.03, 0.10, 0.72))
+	_mount_themed_page(sp, "res://assets/ludo/bg_sky_island.jpg", Color(0.22, 0.58, 0.98, 0.22), Color(0.10, 0.28, 0.68, 0.36))
 	sp.connect("back_requested", Callable(self, "_show_main_lobby"))
 	call_deferred("_translate_ui")
 

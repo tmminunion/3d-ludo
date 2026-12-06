@@ -7,6 +7,8 @@ extends VBoxContainer
 
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
+const ToonKit = preload("res://scripts/ToonKit.gd")
+const ToonStyle = preload("res://scripts/ToonStyle.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
@@ -479,12 +481,15 @@ class CyberActionBtn extends Button:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
+		var base_c: Color = ToonStyle.kind_color("gold") if is_gold_cta else (
+			ToonStyle.kind_color("green") if col == EMERALD else (
+			ToonStyle.kind_color("orange") if col == COPPER else (
+			ToonStyle.kind_color("blue") if (col == NEON or col == AQUA) else col)))
+		add_theme_stylebox_override("normal", ToonStyle.btn_box(base_c, 18, false, 10.0))
+		add_theme_stylebox_override("hover", ToonStyle.btn_box(base_c.lightened(0.08), 18, false, 10.0))
+		add_theme_stylebox_override("pressed", ToonStyle.btn_box(base_c.darkened(0.06), 18, true, 10.0))
+		add_theme_stylebox_override("disabled", ToonStyle.btn_box(ToonStyle.kind_color("slate"), 18, false, 10.0))
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 		var hb := HBoxContainer.new()
 		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -493,170 +498,41 @@ class CyberActionBtn extends Button:
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hb)
 
-		var text_col: Color = Color(0.08, 0.05, 0.02) if is_gold_cta else Color(0.98, 0.99, 1.0)
-		var out_sz: int = 0 if is_gold_cta else 4
+		var text_col: Color = ToonStyle.INK_BLUE if is_gold_cta else Color(1.0, 1.0, 1.0)
+		var out_sz: int = 2 if is_gold_cta else 4
 
 		if left_icon != "":
-			var ic_col: Color = text_col if is_gold_cta else (accent.lightened(0.45) if left_icon == "back" else Color(0.98, 0.99, 1.0))
-			var ic_sz: Vector2 = Vector2(22, 22) if left_icon == "back" else Vector2(17, 17)
+			var ic_col: Color = text_col if is_gold_cta else Color(1.0, 1.0, 1.0)
+			var ic_sz: Vector2 = Vector2(20, 20) if left_icon == "back" else Vector2(16, 16)
 			hb.add_child(VectorIcon.new(left_icon, ic_col, ic_sz))
 
 		_lbl = UiTheme.label(label_text, font_sz, text_col, out_sz)
-		LobbyKit.slant(_lbl)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(_lbl)
 
 		if right_icon != "":
-			hb.add_child(VectorIcon.new(right_icon, text_col, Vector2(18, 18)))
-
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
-		button_down.connect(queue_redraw)
-		button_up.connect(queue_redraw)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 10.0 or h < 10.0:
-			return
-		var hov: bool = is_hovered() and not disabled
-		var prs: bool = button_pressed and not disabled
-		var cut: float = minf(13.0, h * 0.30)
-		var poly := Gfx.chamfer_poly(w, h, cut, 2.0, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-
-		if is_gold_cta:
-			draw_polyline(loop, Color(GOLD.r, GOLD.g, GOLD.b, 0.42 if hov else 0.28), 8.0 if hov else 6.0, true)
-			var base_gold := Color(0.96, 0.68, 0.10, 0.98)
-			var fill_col := base_gold.lightened(0.14 if prs else (0.08 if hov else 0.0))
-			draw_colored_polygon(poly, fill_col)
-			var top_hi := PackedVector2Array([
-				Vector2(2.0 + cut, 3.0),
-				Vector2(w - 2.0 - cut, 3.0),
-				Vector2(w - 4.0, h * 0.48),
-				Vector2(4.0, h * 0.48),
-			])
-			draw_colored_polygon(top_hi, Color(1.0, 0.94, 0.56, 0.42 if hov else 0.32))
-			# Aksen strip diagonal tech di kiri & kanan CTA emas
-			for i in range(3):
-				var ox: float = 16.0 + float(i) * 8.0
-				draw_line(Vector2(ox, h - 8.0), Vector2(ox + 6.0, 8.0), Color(0.28, 0.16, 0.02, 0.22), 2.2, true)
-				draw_line(Vector2(w - ox, h - 8.0), Vector2(w - ox - 6.0, 8.0), Color(0.28, 0.16, 0.02, 0.22), 2.2, true)
-			draw_polyline(loop, Color(1.0, 0.94, 0.58), 2.4, true)
-		else:
-			var base_bg := Color(accent.r * 0.24 + 0.04, accent.g * 0.28 + 0.06, accent.b * 0.36 + 0.10, 0.95)
-			var bg: Color = base_bg.lightened(0.16 if prs else (0.10 if hov else 0.0))
-			var bd: Color = accent.lightened(0.24 if hov else 0.08)
-			draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.38 if hov else 0.22), 7.0 if hov else 5.0, true)
-			draw_colored_polygon(poly, bg)
-			var sheen := PackedVector2Array([
-				Vector2(2.0 + cut, 3.0),
-				Vector2(w - 2.0 - cut, 3.0),
-				Vector2(w - 4.0, h * 0.44),
-				Vector2(4.0, h * 0.44),
-			])
-			draw_colored_polygon(sheen, Color(1.0, 1.0, 1.0, 0.12 if hov else 0.08))
-			draw_polyline(loop, bd, 2.2, true)
+			hb.add_child(VectorIcon.new(right_icon, text_col, Vector2(16, 16)))
 
 
 # =========================================================================
 # BANNER HEADER TENGAH: PROFIL & AVATAR PEMAIN
 # =========================================================================
-class CyberHeaderBanner extends Control:
+class CyberHeaderBanner extends CenterContainer:
 	func _init() -> void:
-		custom_minimum_size = Vector2(400, 60)
+		custom_minimum_size = Vector2(360, 56)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-		var vb := VBoxContainer.new()
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 1)
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(vb)
-
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 8)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(row)
-
-		var l_a := UiTheme.label("PROFIL & AVATAR", 24, Color(0.96, 0.99, 1.0), 6)
-		LobbyKit.slant(l_a)
-		l_a.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l_a)
-
-		var l_b := UiTheme.label("PEMAIN", 24, GOLD, 6)
-		LobbyKit.slant(l_b)
-		l_b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l_b)
-
-		var sub := UiTheme.label("CUSTOMIZE YOUR IDENTITY", 11, Color(0.84, 0.94, 1.0), 3)
-		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(sub)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 140.0 or h < 34.0:
-			return
-		var cx: float = w * 0.5
-		var half_top: float = minf(w * 0.48, 290.0)
-		var half_bot: float = half_top - 32.0
-		var wing := PackedVector2Array([
-			Vector2(cx - half_top, 3.0),
-			Vector2(cx + half_top, 3.0),
-			Vector2(cx + half_bot, h - 3.0),
-			Vector2(cx - half_bot, h - 3.0),
-		])
-		draw_colored_polygon(wing, Color(0.03, 0.08, 0.22, 0.88))
-		var top_glaze := PackedVector2Array([
-			Vector2(cx - half_top + 6.0, 4.0),
-			Vector2(cx + half_top - 6.0, 4.0),
-			Vector2(cx + half_top - 16.0, h * 0.46),
-			Vector2(cx - half_top + 16.0, h * 0.46),
-		])
-		draw_colored_polygon(top_glaze, Color(0.10, 0.44, 0.88, 0.22))
-
-		var loop := wing.duplicate()
-		loop.append(wing[0])
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.22), 7.0, true)
-		# Sisi kiri cyan, sisi kanan emas
-		draw_line(wing[0], Vector2(cx, 3.0), Color(NEON.r, NEON.g, NEON.b, 0.95), 2.2, true)
-		draw_line(Vector2(cx, 3.0), wing[1], Color(GOLD.r, GOLD.g, GOLD.b, 0.95), 2.2, true)
-		draw_line(wing[0], wing[3], Color(NEON.r, NEON.g, NEON.b, 0.90), 2.2, true)
-		draw_line(wing[1], wing[2], Color(GOLD.r, GOLD.g, GOLD.b, 0.90), 2.2, true)
-		draw_line(wing[3], Vector2(cx, h - 3.0), Color(NEON.r, NEON.g, NEON.b, 0.82), 2.0, true)
-		draw_line(Vector2(cx, h - 3.0), wing[2], Color(GOLD.r, GOLD.g, GOLD.b, 0.82), 2.0, true)
-
-		# Sayap diagonal cyber kiri (cyan) & kanan (emas)
-		for i in range(2):
-			var off: float = float(i) * 11.0
-			draw_line(Vector2(cx - half_top - 12.0 - off, 9.0), Vector2(cx - half_bot - 6.0 - off, h - 7.0), Color(NEON.r, NEON.g, NEON.b, 0.86 - float(i) * 0.28), 3.0 - float(i) * 0.8, true)
-			draw_line(Vector2(cx + half_top + 12.0 + off, 9.0), Vector2(cx + half_bot + 6.0 + off, h - 7.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.86 - float(i) * 0.28), 3.0 - float(i) * 0.8, true)
-
-		# Garis tipis di sisi subtitle
-		var sy: float = h - 14.0
-		draw_line(Vector2(cx - half_bot + 26.0, sy), Vector2(cx - 94.0, sy), Color(NEON.r, NEON.g, NEON.b, 0.50), 1.4, true)
-		draw_line(Vector2(cx + 94.0, sy), Vector2(cx + half_bot - 26.0, sy), Color(GOLD.r, GOLD.g, GOLD.b, 0.50), 1.4, true)
+		add_child(ToonKit.title_plate("PROFIL & AVATAR PEMAIN", 22))
 
 
-# =========================================================================
-# PIL STATUS KANAN HEADER (RANK/LEVEL + KOIN)
-# =========================================================================
 class HeaderStatusPill extends PanelContainer:
 	var _rank_lbl: Label = null
 	var _coin_lbl: Label = null
 
 	func _init() -> void:
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 12
-		emp.content_margin_right = 12
-		emp.content_margin_top = 7
-		emp.content_margin_bottom = 7
-		add_theme_stylebox_override("panel", emp)
+		add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, ToonStyle.GOLD, 3, 5, 4), 14.0, 6.0, 14.0, 8.0))
 
 		var hb := HBoxContainer.new()
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -690,130 +566,46 @@ class HeaderStatusPill extends PanelContainer:
 		if _coin_lbl != null:
 			_coin_lbl.text = coin_txt
 
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 12.0 or h < 12.0:
-			return
-		var poly := Gfx.chamfer_poly(w, h, 10.0, 1.5, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.05, 0.08, 0.22, 0.92))
-		draw_polyline(loop, Color(MAGENTA.r, MAGENTA.g, MAGENTA.b, 0.24), 5.0, true)
-		draw_line(poly[0], poly[1], NEON, 1.8, true)
-		draw_line(poly[1], poly[2], NEON.lerp(MAGENTA, 0.4), 1.8, true)
-		draw_line(poly[2], poly[3], MAGENTA, 1.8, true)
-		draw_line(poly[3], poly[4], MAGENTA, 1.8, true)
-		draw_line(poly[4], poly[5], GOLD.lerp(MAGENTA, 0.4), 1.8, true)
-		draw_line(poly[5], poly[6], NEON, 1.8, true)
-		draw_line(poly[6], poly[7], NEON, 1.8, true)
-		draw_line(poly[7], poly[0], NEON, 1.8, true)
 
 
-# =========================================================================
-# BINGKAI HUD CYBER-GLASS CYAN-KE-MAGENTA + ARMOR SUDUT EMAS
-# =========================================================================
 class GearBtn extends Button:
 	func _init() -> void:
-		custom_minimum_size = Vector2(52, 52)
+		custom_minimum_size = Vector2(50, 50)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var emp := StyleBoxEmpty.new()
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-			add_theme_stylebox_override(st, emp)
+		var n_sb := ToonStyle.sbox(ToonStyle.PANEL_BLUE, 25, ToonStyle.GOLD, 3, 5, 4)
+		var h_sb := ToonStyle.sbox(ToonStyle.PANEL_LIGHT, 25, Color(1, 1, 1), 3, 5, 4)
+		var p_sb := ToonStyle.sbox(ToonStyle.PANEL_DEEP, 25, ToonStyle.GOLD, 3, 3, 2)
+		add_theme_stylebox_override("normal", n_sb)
+		add_theme_stylebox_override("hover", h_sb)
+		add_theme_stylebox_override("pressed", p_sb)
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		add_theme_stylebox_override("disabled", n_sb)
 
 	func _draw() -> void:
 		var w: float = size.x
 		var h: float = size.y
 		if w < 12.0 or h < 12.0:
 			return
-		var poly := Gfx.chamfer_poly(w, h, 10.0, 1.5, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.10, 0.20, 0.44, 0.96) if is_pressed() else Color(0.05, 0.08, 0.22, 0.92))
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.25), 5.0, true)
-		draw_polyline(loop, NEON, 1.8, true)
 		var c: Vector2 = size * 0.5
-		var r: float = minf(w, h) * 0.26
-		var col: Color = NEON.lightened(0.3)
+		var r: float = minf(w, h) * 0.23
+		var col: Color = Color(1.0, 1.0, 1.0)
 		for gi in range(8):
 			var ga: float = TAU * float(gi) / 8.0
-			draw_line(c + Vector2(cos(ga), sin(ga)) * r * 1.0, c + Vector2(cos(ga), sin(ga)) * r * 1.5, col, 3.0, true)
+			draw_line(c + Vector2(cos(ga), sin(ga)) * r * 1.0, c + Vector2(cos(ga), sin(ga)) * r * 1.48, col, 3.0, true)
 		draw_arc(c, r, 0.0, TAU, 24, col, 3.0, true)
 		draw_circle(c, r * 0.36, col)
 
 
 class HudFrame extends PanelContainer:
-	func _init(pad_x: int = 14, pad_y: int = 12) -> void:
+	func _init(pad_x: int = 16, pad_y: int = 14) -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = pad_x
-		emp.content_margin_right = pad_x
-		emp.content_margin_top = pad_y
-		emp.content_margin_bottom = pad_y
-		add_theme_stylebox_override("panel", emp)
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 30.0 or h < 30.0:
-			return
-		var cut: float = 16.0
-		var poly := Gfx.chamfer_poly(w, h, cut, 2.5, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-
-		draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.16), 9.0, true)
-		draw_colored_polygon(poly, Color(0.03, 0.07, 0.16, 0.94))
-
-		# Pendar atas tipis
-		var top_glaze := PackedVector2Array([
-			Vector2(2.5 + cut, 3.0),
-			Vector2(w - 2.5 - cut, 3.0),
-			Vector2(w - 6.0, minf(56.0, h * 0.14)),
-			Vector2(6.0, minf(56.0, h * 0.14)),
-		])
-		draw_colored_polygon(top_glaze, Color(0.10, 0.42, 0.86, 0.12))
-
-		# Bingkai gradasi cyan -> magenta
-		var seg_cols: Array = [
-			NEON,
-			NEON.lerp(AQUA, 0.3),
-			NEON.lerp(MAGENTA, 0.55),
-			MAGENTA,
-			MAGENTA.lerp(NEON, 0.55),
-			NEON,
-			NEON.lerp(AQUA, 0.4),
-			NEON,
-		]
-		for i in range(8):
-			var p_a: Vector2 = poly[i]
-			var p_b: Vector2 = poly[(i + 1) % 8]
-			var c: Color = seg_cols[i]
-			draw_line(p_a, p_b, Color(c.r, c.g, c.b, 0.92), 2.3, true)
-
-		# Armor sudut emas di 4 pojok
-		var arm: float = 18.0
-		var gold_col := Color(GOLD.r, GOLD.g, GOLD.b, 0.92)
-		# Kiri atas
-		draw_line(Vector2(2.5 + cut, 2.5), Vector2(2.5 + cut + arm, 2.5), gold_col, 3.0, true)
-		draw_line(Vector2(2.5, 2.5 + cut), Vector2(2.5, 2.5 + cut + arm), gold_col, 3.0, true)
-		# Kanan atas
-		draw_line(Vector2(w - 2.5 - cut, 2.5), Vector2(w - 2.5 - cut - arm, 2.5), gold_col, 3.0, true)
-		draw_line(Vector2(w - 2.5, 2.5 + cut), Vector2(w - 2.5, 2.5 + cut + arm), gold_col, 3.0, true)
-		# Kiri bawah
-		draw_line(Vector2(2.5 + cut, h - 2.5), Vector2(2.5 + cut + arm, h - 2.5), gold_col, 3.0, true)
-		draw_line(Vector2(2.5, h - 2.5 - cut), Vector2(2.5, h - 2.5 - cut - arm), gold_col, 3.0, true)
-		# Kanan bawah
-		draw_line(Vector2(w - 2.5 - cut, h - 2.5), Vector2(w - 2.5 - cut - arm, h - 2.5), gold_col, 3.0, true)
-		draw_line(Vector2(w - 2.5, h - 2.5 - cut), Vector2(w - 2.5, h - 2.5 - cut - arm), gold_col, 3.0, true)
-
-		# Vent diagonal kanan bawah
-		for i in range(4):
-			var vx: float = w - 26.0 - float(i) * 9.0
-			draw_line(Vector2(vx, h - 6.0), Vector2(vx + 5.0, h - 12.0), Color(NEON.r, NEON.g, NEON.b, 0.55), 1.8, true)
+		add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, ToonStyle.GOLD, 4, 6, 10),
+			float(pad_x), float(pad_y), float(pad_x), float(pad_y) + 2.0
+		))
 
 
 # =========================================================================
@@ -884,46 +676,31 @@ class StatusBadgePill extends PanelContainer:
 	func _init(ico_kind: String, txt: String, col: Color) -> void:
 		accent = col
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 8
-		emp.content_margin_right = 10
-		emp.content_margin_top = 4
-		emp.content_margin_bottom = 4
-		add_theme_stylebox_override("panel", emp)
+		_apply_sb()
 
 		var hb := HBoxContainer.new()
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
 		hb.add_theme_constant_override("separation", 5)
 		add_child(hb)
 
-		_ico = VectorIcon.new(ico_kind, col, Vector2(14, 14))
+		_ico = VectorIcon.new(ico_kind, col.lightened(0.25), Vector2(13, 13))
 		hb.add_child(_ico)
-		_lbl = UiTheme.label(txt, 11, Color(0.95, 0.98, 1.0), 2)
+		_lbl = UiTheme.label(txt, 11, Color(1.0, 1.0, 1.0), 3)
 		hb.add_child(_lbl)
+
+	func _apply_sb() -> void:
+		add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, accent, 2, 3, 2), 9.0, 3.0, 9.0, 4.0))
 
 	func set_badge(txt: String, col: Color) -> void:
 		accent = col
+		if _ico != null:
+			_ico.set_accent(col.lightened(0.25))
 		if _lbl != null:
 			_lbl.text = txt
-		if _ico != null:
-			_ico.set_accent(col)
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 10.0 or h < 10.0:
-			return
-		var poly := Gfx.chamfer_poly(w, h, 7.0, 1.0, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		draw_colored_polygon(poly, Color(accent.r * 0.18 + 0.04, accent.g * 0.18 + 0.06, accent.b * 0.24 + 0.12, 0.92))
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.85), 1.6, true)
+		_apply_sb()
 
 
-# =========================================================================
-# KARTU STATISTIK RINGKAS HUD (4 SEJAJAR)
-# =========================================================================
 class StatHudTile extends PanelContainer:
 	var accent: Color = GOLD
 	var _val_lbl: Label = null
@@ -931,12 +708,8 @@ class StatHudTile extends PanelContainer:
 	func _init(ico_kind: String, title_txt: String, val_txt: String, col: Color) -> void:
 		accent = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var emp := StyleBoxEmpty.new()
-		emp.content_margin_left = 7
-		emp.content_margin_right = 7
-		emp.content_margin_top = 6
-		emp.content_margin_bottom = 6
-		add_theme_stylebox_override("panel", emp)
+		add_theme_stylebox_override("panel", ToonStyle.with_margins(
+			ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, col, 2, 4, 3), 10.0, 7.0, 10.0, 8.0))
 
 		var vb := VBoxContainer.new()
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -945,41 +718,22 @@ class StatHudTile extends PanelContainer:
 
 		var top := HBoxContainer.new()
 		top.alignment = BoxContainer.ALIGNMENT_CENTER
-		top.add_theme_constant_override("separation", 4)
+		top.add_theme_constant_override("separation", 5)
 		vb.add_child(top)
-		top.add_child(VectorIcon.new(ico_kind, col, Vector2(14, 14)))
-		var tl := UiTheme.label(title_txt, 10, Color(0.70, 0.84, 0.98), 2)
+		top.add_child(VectorIcon.new(ico_kind, col.lightened(0.2), Vector2(14, 14)))
+		var tl := UiTheme.label(title_txt, 10, ToonStyle.TEXT_SOFT, 2)
 		top.add_child(tl)
 
-		_val_lbl = UiTheme.label(val_txt, 16, Color(0.98, 0.99, 1.0), 4)
-		_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_val_lbl = UiTheme.label(val_txt, 17, Color(1.0, 0.92, 0.42), 4)
 		vb.add_child(_val_lbl)
 
 	func set_value(v: String) -> void:
 		if _val_lbl != null:
 			_val_lbl.text = v
 
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 12.0 or h < 12.0:
-			return
-		var poly := Gfx.chamfer_poly(w, h, 9.0, 1.5, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		draw_colored_polygon(poly, Color(0.05, 0.11, 0.24, 0.92))
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.22), 4.5, true)
-		draw_polyline(loop, Color(accent.r, accent.g, accent.b, 0.72), 1.6, true)
-		# Strip atas warna aksen
-		draw_line(Vector2(12.0, 2.0), Vector2(w - 12.0, 2.0), accent, 2.0, true)
 
-
-# =========================================================================
-# PELAT PEMILIH WARNA TIM BERSAYAP
-# =========================================================================
 class TeamColorTile extends Button:
 	signal selected(idx: int)
-
 	var team_idx: int = 0
 	var team_col: Color = NEON
 	var is_active: bool = false
@@ -989,76 +743,40 @@ class TeamColorTile extends Button:
 		team_idx = idx
 		team_col = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 60)
+		custom_minimum_size = Vector2(0, 48)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
-
-		var vb := VBoxContainer.new()
+		var vb := HBoxContainer.new()
 		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 2)
+		vb.add_theme_constant_override("separation", 6)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(vb)
 
-		vb.add_child(VectorIcon.new("wings", col.lightened(0.28), Vector2(28, 20)))
-		_lbl = UiTheme.label(nm, 12, Color(0.96, 0.99, 1.0), 3)
-		LobbyKit.slant(_lbl)
+		vb.add_child(VectorIcon.new("crown", Color(1.0, 1.0, 1.0), Vector2(15, 13)))
+		_lbl = UiTheme.label(nm, 13, Color(1.0, 1.0, 1.0), 4)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(_lbl)
 
 		pressed.connect(func(): selected.emit(team_idx))
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
+		set_active(false)
 
 	func set_active(active: bool) -> void:
 		is_active = active
-		if _lbl != null:
-			_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if active else Color(0.84, 0.90, 0.98))
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 12.0 or h < 12.0:
-			return
-		var hov: bool = is_hovered()
-		var poly := Gfx.chamfer_poly(w, h, 10.0, 2.0, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-
-		var bg_alpha: float = 0.46 if is_active else (0.28 if hov else 0.18)
-		var bg := Color(
-			team_col.r * bg_alpha + 0.04,
-			team_col.g * bg_alpha + 0.07,
-			team_col.b * bg_alpha + 0.14,
-			0.95
-		)
-		if is_active:
-			draw_polyline(loop, Color(team_col.r, team_col.g, team_col.b, 0.45), 8.0, true)
-		draw_colored_polygon(poly, bg)
-		if is_active:
-			var hi := PackedVector2Array([
-				Vector2(12.0, 3.0),
-				Vector2(w - 12.0, 3.0),
-				Vector2(w - 5.0, h * 0.45),
-				Vector2(5.0, h * 0.45),
-			])
-			draw_colored_polygon(hi, Color(1.0, 1.0, 1.0, 0.16))
-		var bd: Color = team_col.lightened(0.32) if is_active else Color(team_col.r, team_col.g, team_col.b, 0.65)
-		draw_polyline(loop, bd, 2.8 if is_active else 1.7, true)
+		var base: Color = team_col if active else team_col.darkened(0.28)
+		var sb := ToonStyle.btn_box(base, 16, false, 6.0)
+		if active:
+			sb.border_color = Color(1, 1, 1)
+			sb.set_border_width_all(4)
+			sb.border_width_bottom = 7
+		add_theme_stylebox_override("normal", sb)
+		add_theme_stylebox_override("hover", ToonStyle.btn_box(base.lightened(0.08), 16, false, 6.0))
+		add_theme_stylebox_override("pressed", ToonStyle.btn_box(base.darkened(0.06), 16, true, 6.0))
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
-# =========================================================================
-# TAB KATEGORI HEKSAGONAL (5 TAB AVATAR)
-# =========================================================================
 class HexTabBtn extends Button:
 	var accent: Color = GOLD
 	var is_active: bool = false
@@ -1073,71 +791,41 @@ class HexTabBtn extends Button:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
-
 		var hb := HBoxContainer.new()
 		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 5)
+		hb.add_theme_constant_override("separation", 6)
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hb)
 
-		_crown = VectorIcon.new("crown", GOLD, Vector2(15, 14))
+		_crown = VectorIcon.new("crown", ToonStyle.INK_BLUE, Vector2(16, 14))
 		_crown.visible = false
 		hb.add_child(_crown)
 
-		_lbl = UiTheme.label(txt, 12, Color(0.82, 0.90, 0.98), 3)
-		LobbyKit.slant(_lbl)
+		_lbl = UiTheme.label(txt, 14, Color(1.0, 1.0, 1.0), 3)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(_lbl)
 
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
+		set_active(false)
 
 	func set_active(active: bool) -> void:
 		is_active = active
 		if _crown != null:
 			_crown.visible = active
-			_crown.set_accent(accent.lerp(GOLD, 0.45))
+		var base: Color = ToonStyle.kind_color("gold") if active else Color(0.14, 0.32, 0.70)
+		var sb := ToonStyle.btn_box(base, 18, false, 8.0)
+		if active:
+			sb.border_color = Color(1, 1, 1)
+			sb.set_border_width_all(4)
+			sb.border_width_bottom = 7
+		add_theme_stylebox_override("normal", sb)
+		add_theme_stylebox_override("hover", ToonStyle.btn_box(base.lightened(0.08), 18, false, 8.0))
+		add_theme_stylebox_override("pressed", ToonStyle.btn_box(base.darkened(0.06), 18, true, 8.0))
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		if _lbl != null:
-			_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78) if active else Color(0.74, 0.84, 0.95))
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 12.0 or h < 12.0:
-			return
-		var hov: bool = is_hovered()
-		var cut: float = 11.0
-		var poly := PackedVector2Array([
-			Vector2(cut, 2.0),
-			Vector2(w - cut, 2.0),
-			Vector2(w - 2.0, h - 2.0),
-			Vector2(2.0, h - 2.0),
-		])
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		var glow_col: Color = accent.lerp(GOLD, 0.42)
-		if is_active:
-			draw_polyline(loop, Color(glow_col.r, glow_col.g, glow_col.b, 0.40), 6.5, true)
-			draw_colored_polygon(poly, Color(glow_col.r * 0.34 + 0.08, glow_col.g * 0.28 + 0.06, glow_col.b * 0.16 + 0.05, 0.96))
-			draw_polyline(loop, glow_col.lightened(0.24), 2.3, true)
-			draw_line(Vector2(cut + 4.0, h - 3.5), Vector2(w - cut - 4.0, h - 3.5), GOLD, 2.4, true)
-		else:
-			var bg := Color(0.06, 0.12, 0.25, 0.90) if not hov else Color(0.09, 0.18, 0.36, 0.94)
-			draw_colored_polygon(poly, bg)
-			draw_polyline(loop, Color(NEON.r, NEON.g, NEON.b, 0.56 if hov else 0.34), 1.5, true)
+			_lbl.add_theme_color_override("font_color", ToonStyle.INK_BLUE if active else Color(0.92, 0.96, 1.0))
 
 
-# =========================================================================
-# CHIP PEMILIH BINGKAI NEON (6 WARNA)
-# =========================================================================
 class FrameChipBtn extends Button:
 	var frame_col: Color = NEON
 	var is_active: bool = false
@@ -1146,60 +834,47 @@ class FrameChipBtn extends Button:
 	func _init(txt: String, col: Color) -> void:
 		frame_col = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 38)
+		custom_minimum_size = Vector2(0, 36)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
-		var emp := StyleBoxEmpty.new()
-		add_theme_stylebox_override("normal", emp)
-		add_theme_stylebox_override("hover", emp)
-		add_theme_stylebox_override("pressed", emp)
-		add_theme_stylebox_override("disabled", emp)
-		add_theme_stylebox_override("focus", emp)
-
 		var hb := HBoxContainer.new()
 		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		hb.add_theme_constant_override("separation", 4)
+		hb.add_theme_constant_override("separation", 5)
 		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(hb)
 
-		hb.add_child(VectorIcon.new("dot", col, Vector2(11, 11)))
-		_lbl = UiTheme.label(txt, 10, Color(0.84, 0.92, 1.0), 2)
+		var dot := ColorRect.new()
+		dot.custom_minimum_size = Vector2(10, 10)
+		dot.color = col
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(dot)
+
+		_lbl = UiTheme.label(txt, 11, Color(1.0, 1.0, 1.0), 2)
 		_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(_lbl)
 
-		mouse_entered.connect(queue_redraw)
-		mouse_exited.connect(queue_redraw)
+		set_active(false)
 
 	func set_active(active: bool) -> void:
 		is_active = active
-		if _lbl != null:
-			_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if active else Color(0.76, 0.86, 0.96))
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w < 10.0 or h < 10.0:
-			return
-		var hov: bool = is_hovered()
-		var poly := Gfx.chamfer_poly(w, h, 7.0, 1.2, 0.0)
-		var loop := poly.duplicate()
-		loop.append(poly[0])
-		if is_active:
-			draw_polyline(loop, Color(frame_col.r, frame_col.g, frame_col.b, 0.36), 5.0, true)
-			draw_colored_polygon(poly, Color(frame_col.r * 0.32 + 0.06, frame_col.g * 0.32 + 0.08, frame_col.b * 0.36 + 0.12, 0.96))
-			draw_polyline(loop, frame_col.lightened(0.28), 2.1, true)
-		else:
-			draw_colored_polygon(poly, Color(0.05, 0.10, 0.22, 0.88 if not hov else 0.95))
-			draw_polyline(loop, Color(frame_col.r, frame_col.g, frame_col.b, 0.62 if hov else 0.38), 1.4, true)
+		var sb := ToonStyle.sbox(
+			Color(0.14, 0.36, 0.84) if active else ToonStyle.PANEL_DEEP,
+			12,
+			Color(1, 1, 1) if active else frame_col,
+			3 if active else 2,
+			4 if active else 3,
+			2
+		)
+		add_theme_stylebox_override("normal", sb)
+		add_theme_stylebox_override("hover", sb)
+		add_theme_stylebox_override("pressed", sb)
+		add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
-# =========================================================================
-# OVERLAY KARTU AVATAR (BORDER GLOW + CENTANG EMAS + BINTANG + GEMBOK)
-# =========================================================================
 class AvatarCardOverlay extends Control:
 	var rarity_col: Color = NEON
 	var star_count: int = 1
@@ -2415,9 +2090,10 @@ func _set_right_section(sec: String) -> void:
 		_rebuild_flag_cards()
 
 func _style_cosmetic_card(card: PanelContainer, active: bool, accent: Color, unlocked: bool) -> void:
-	var bg: Color = accent.darkened(0.55) if active else (Color(0.05, 0.10, 0.22, 0.94) if unlocked else Color(0.04, 0.06, 0.13, 0.85))
-	var rim: Color = accent.lightened(0.35) if active else Color(accent.r, accent.g, accent.b, 0.34 if unlocked else 0.16)
-	var sb := LobbyKit.neon_box(bg, 14, rim, 3 if active else 1, 0.30 if active else 0.08, 8)
+	var bg: Color = Color(0.14, 0.36, 0.84) if active else (ToonStyle.PANEL_DEEP if unlocked else Color(0.04, 0.12, 0.34, 0.88))
+	var rim: Color = ToonStyle.GOLD if active else (ToonStyle.PANEL_LIGHT if unlocked else Color(0.24, 0.42, 0.72, 0.55))
+	var sb: StyleBoxFlat = ToonStyle.with_margins(
+		ToonStyle.sbox(bg, 18, rim, 3 if active else 2, 5 if active else 4, 4), 8.0, 8.0, 8.0, 10.0)
 	card.add_theme_stylebox_override("panel", sb)
 
 func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, active: bool, unlocked: bool, is_dlc: bool, badge_txt: String, accent: Color, on_tap: Callable) -> PanelContainer:
@@ -2453,7 +2129,7 @@ func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, act
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(tl)
 
-	var tag_txt: String = "✓ AKTIF" if active else (badge_txt if not unlocked else ("★ DLC" if is_dlc else "GRATIS"))
+	var tag_txt: String = "AKTIF" if active else (badge_txt if not unlocked else ("DLC" if is_dlc else "GRATIS"))
 	var tag_bg: Color = accent.darkened(0.25) if active else (Color(0.26, 0.12, 0.14, 0.90) if not unlocked else Color(0.06, 0.14, 0.28, 0.90))
 	var tag_fg: Color = Color(1, 1, 1) if active else (Color(1.0, 0.72, 0.56) if not unlocked else (GOLD if is_dlc else Color(0.68, 0.88, 1.0)))
 	var pill := UiTheme.pill(tag_txt, tag_bg, tag_fg)
