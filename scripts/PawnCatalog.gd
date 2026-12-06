@@ -817,7 +817,7 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					nm3.albedo_color = pawn_gcol
 					nm3.emission_enabled = true
 					nm3.emission = pawn_gcol
-					nm3.emission_energy_multiplier = 1.35
+					nm3.emission_energy_multiplier = 0.24
 					mi.set_surface_override_material(si, nm3)
 					found_team_slot = true
 				elif mname in ["iceblue", "ice_blue", "crystal"]:
@@ -825,7 +825,7 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					nm4.albedo_color = pawn_soft
 					nm4.emission_enabled = true
 					nm4.emission = pawn_soft
-					nm4.emission_energy_multiplier = 0.35
+					nm4.emission_energy_multiplier = 0.18
 					mi.set_surface_override_material(si, nm4)
 					found_team_slot = true
 
@@ -938,7 +938,55 @@ static func instantiate_pawn(pawn_id: String, team_col: Color) -> Dictionary:
 			node.position.y += off_y
 		if not is_buddy:
 			apply_team_color_to_pawn(node, team_col)
+		var em_scale: float = clampf(float(info.get("emission_scale", 1.0)), 0.0, 2.0)
+		normalize_pawn_materials(node, em_scale)
 	return {"node": node, "is_buddy": is_buddy, "info": info}
+
+# Normalisasi material semua pion (.glb Core & DLC) agar tidak silau/flat saat pertandingan:
+# - Matikan emission pada warna netral/putih (ef=[0.5,0.5,0.5] pada karakter chibi DLC)
+# - Batasi pendaran aksen neon/TeamGlow maks 0.25 agar shading 3D & warna tim tetap jelas
+# - Pastikan shading per-pixel & roughness minimal 0.35
+static func normalize_pawn_materials(root_node: Node, emission_scale: float = 1.0) -> void:
+	if root_node == null:
+		return
+	var stack: Array = [root_node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back() as Node
+		for ch in cur.get_children():
+			stack.append(ch)
+		if not (cur is MeshInstance3D):
+			continue
+		var mi := cur as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(si)
+			if not (mat is StandardMaterial3D):
+				continue
+			var sm := mat as StandardMaterial3D
+			var need_fix: bool = false
+			if sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+				need_fix = true
+			if sm.emission_enabled:
+				need_fix = true
+			if sm.roughness < 0.35:
+				need_fix = true
+			if not need_fix:
+				continue
+			var nm := sm.duplicate() as StandardMaterial3D
+			if nm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+				nm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+			if nm.roughness < 0.35:
+				nm.roughness = 0.35
+			if nm.emission_enabled:
+				var em: Color = nm.emission
+				# Warna netral/putih/abu (mis. kulit/wajah chibi) dimatikan total agar tidak silau datar
+				if em.s < 0.16 or emission_scale <= 0.01:
+					nm.emission_enabled = false
+					nm.emission_energy_multiplier = 0.0
+				else:
+					nm.emission_energy_multiplier = minf(nm.emission_energy_multiplier, 0.25) * emission_scale
+			mi.set_surface_override_material(si, nm)
 
 static func pick_ai_pawn_id(seed_idx: int, exclude_id: String = "") -> String:
 	var pool: Array = []
