@@ -2260,7 +2260,7 @@ func _style_cosmetic_card(card: PanelContainer, active: bool, _accent: Color, un
 func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, active: bool, unlocked: bool, is_dlc: bool, badge_txt: String, accent: Color, on_tap: Callable) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 142)
+	card.custom_minimum_size = Vector2(0, 158)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	_style_cosmetic_card(card, active, accent, unlocked)
 
@@ -2271,18 +2271,30 @@ func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, act
 	card.add_child(vb)
 
 	var pic_wrap := CenterContainer.new()
-	pic_wrap.custom_minimum_size = Vector2(0, img_sz.y + 6)
+	pic_wrap.custom_minimum_size = Vector2(0, img_sz.y + 8)
 	pic_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(pic_wrap)
 
+	var thumb_frame := PanelContainer.new()
+	thumb_frame.custom_minimum_size = img_sz
+	thumb_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	thumb_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tf_sb := StyleBoxFlat.new()
+	tf_sb.bg_color = Color(0.04, 0.08, 0.18, 0.92)
+	tf_sb.set_corner_radius_all(16)
+	tf_sb.border_color = GOLD if active else (Color(0.32, 0.78, 1.0, 0.72) if unlocked else Color(0.32, 0.40, 0.56, 0.50))
+	tf_sb.set_border_width_all(3 if active else 2)
+	thumb_frame.add_theme_stylebox_override("panel", tf_sb)
+	pic_wrap.add_child(thumb_frame)
+
 	var tr := TextureRect.new()
-	tr.custom_minimum_size = img_sz
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tr.texture = tex
 	tr.modulate = Color(1, 1, 1, 1.0 if unlocked else 0.45)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic_wrap.add_child(tr)
+	thumb_frame.add_child(tr)
 
 	var tl := UiTheme.label(title_txt.to_upper(), 12, Color(1, 1, 1) if active else Color(0.88, 0.94, 1.0), 2)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2332,7 +2344,7 @@ func _rebuild_dice_cards() -> void:
 		var card := _make_cosmetic_card(
 			LudoCatalog.get_dice_title(did),
 			dtex,
-			Vector2(76, 76),
+			Vector2(88, 88),
 			did == _sel_dice,
 			unlocked,
 			LudoCatalog.is_dlc_dice(did),
