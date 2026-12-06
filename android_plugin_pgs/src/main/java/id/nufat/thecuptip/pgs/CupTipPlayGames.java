@@ -1,6 +1,7 @@
 package id.nufat.thecuptip.pgs;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -55,6 +56,42 @@ public class CupTipPlayGames extends GodotPlugin {
     @UsedByGodot
     public void signIn() {
         run(true);
+    }
+
+    @UsedByGodot
+    public void unlockAchievement(final String id) {
+        final Activity a = getActivity();
+        if (a != null) a.runOnUiThread(() -> PlayGames.getAchievementsClient(a).unlock(id));
+    }
+
+    @UsedByGodot
+    public void setAchievementSteps(final String id, final int steps) {
+        final Activity a = getActivity();
+        if (a != null && steps > 0) a.runOnUiThread(() -> PlayGames.getAchievementsClient(a).setSteps(id, steps));
+    }
+
+    @UsedByGodot
+    public void submitScore(final String leaderboardId, final int score) {
+        final Activity a = getActivity();
+        if (a != null) a.runOnUiThread(() -> PlayGames.getLeaderboardsClient(a).submitScore(leaderboardId, score));
+    }
+
+    @UsedByGodot
+    public void showAchievements() {
+        final Activity a = getActivity();
+        if (a != null) a.runOnUiThread(() -> PlayGames.getAchievementsClient(a).getAchievementsIntent()
+                .addOnSuccessListener(i -> open(a, i)));
+    }
+
+    @UsedByGodot
+    public void showLeaderboards() {
+        final Activity a = getActivity();
+        if (a != null) a.runOnUiThread(() -> PlayGames.getLeaderboardsClient(a).getAllLeaderboardsIntent()
+                .addOnSuccessListener(i -> open(a, i)));
+    }
+
+    private void open(Activity a, Intent intent) {
+        a.startActivityForResult(intent, 9003);
     }
 
     private void run(final boolean interactive) {

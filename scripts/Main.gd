@@ -169,7 +169,32 @@ func _show_rank_page() -> void:
 	var rp: Control = RankingPanelScript.new()
 	_mount_themed_page(rp, "res://assets/ludo/bg_candi_nusantara.jpg", Color(0.02, 0.05, 0.14, 0.58), Color(0.01, 0.03, 0.09, 0.74))
 	rp.connect("back_requested", Callable(self, "_show_main_lobby"))
+	_add_play_games_buttons(rp)
 	call_deferred("_translate_ui")
+
+# Tombol Layanan game Play (hanya muncul bila plugin tersedia di build Android)
+func _add_play_games_buttons(page: Control) -> void:
+	var pg: Node = get_node_or_null("/root/PlayGamesClient")
+	if pg == null or not bool(pg.call("available")):
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 5
+	page.add_child(layer)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	row.offset_right = -16
+	row.offset_bottom = -12
+	layer.add_child(row)
+	for item in [["🏅 Achievement", "show_achievements"], ["🏆 Leaderboard", "show_leaderboards"]]:
+		var b := Button.new()
+		b.text = String(item[0])
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(200, 58)
+		b.pressed.connect(Callable(pg, String(item[1])))
+		row.add_child(b)
 
 func _show_battle_pass_page() -> void:
 	_stop_mode()

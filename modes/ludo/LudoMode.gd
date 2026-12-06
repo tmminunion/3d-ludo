@@ -2550,6 +2550,9 @@ func _record_ranking_once() -> void:
 	var human_place: int = int(placements_map.get(_human_team, _active_teams.size()))
 	var human_won: bool = (human_place == 1)
 	var hpd: Dictionary = _players[_human_team] as Dictionary
+	var pg: Node = get_node_or_null("/root/PlayGamesClient")
+	if pg != null:
+		pg.call("report_match", human_won, int(hpd.get("captures", 0)))
 	var rc: Node = get_node_or_null("/root/RankingClient")
 	if rc != null and rc.has_method("record_match_result"):
 		var dur_s: int = maxi(1, int((Time.get_ticks_msec() - _match_start_ms) / 1000))
