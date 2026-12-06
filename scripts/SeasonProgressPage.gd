@@ -554,14 +554,16 @@ func _resolve_gift_info(cat: String, item_id: String) -> Dictionary:
 				break
 	elif cat == "pawn":
 		swatch = GOLD
-		var p_def: Dictionary = PawnCatalog.get_pawn(clean_id)
+		var p_def: Dictionary = PawnCatalog.find_pawn(clean_id)
 		if not p_def.is_empty():
 			title = String(p_def.get("name", title))
-		var t_path: String = "res://assets/pawns/thumbs/%s.jpg" % clean_id
-		if ResourceLoader.exists(t_path):
-			tex = load(t_path) as Texture2D
-		elif dlc != null and dlc.has_method("get_thumb_texture"):
-			tex = dlc.call("get_thumb_texture", clean_id) as Texture2D
+			tex = PawnCatalog.load_thumb(p_def)
+		if tex == null:
+			var t_path: String = "res://assets/pawns/thumbs/%s.jpg" % clean_id
+			if ResourceLoader.exists(t_path):
+				tex = load(t_path) as Texture2D
+			elif dlc != null and dlc.has_method("get_thumb_texture"):
+				tex = dlc.call("get_thumb_texture", clean_id) as Texture2D
 	elif cat == "flag":
 		swatch = EMERALD
 		title = LudoCatalog.get_flag_title(clean_id)

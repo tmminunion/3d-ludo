@@ -689,6 +689,9 @@ static func all_pawns() -> Array:
 			seen[pid] = true
 	return out
 
+static func get_pawn(pawn_id: String) -> Dictionary:
+	return find_pawn(pawn_id)
+
 static func find_pawn(pawn_id: String) -> Dictionary:
 	var target: String = pawn_id.strip_edges()
 	for p in all_pawns():
