@@ -252,6 +252,8 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 						var is_req: bool = int(p.get("required", 1)) == 1
 						var is_act: bool = int(p.get("active", 1)) == 1
 						var k_s: String = String(p.get("kind", "")).strip_edges().to_lower()
+						if k_s == "pawn" and _is_core_pawn_id(String(p.get("id", ""))):
+							continue
 						if is_act and (is_req or k_s == "ludo"):
 							_enqueue_pkg_if_needed(p, false)
 						elif is_act and (k_s == "pawn" or k_s == "dice" or k_s == "flag"):
@@ -921,3 +923,12 @@ func get_thumb_texture(pkg_id: String) -> Texture2D:
 	var tex: Texture2D = ImageTexture.create_from_image(img)
 	_thumb_tex_cache[sid] = tex
 	return tex
+
+static func _is_core_pawn_id(pid: String) -> bool:
+	var target: String = pid.strip_edges()
+	if target == "":
+		return false
+	for c in PawnCatalog.CORE_PAWNS:
+		if String((c as Dictionary).get("id", "")) == target:
+			return true
+	return false
