@@ -704,8 +704,10 @@ static func _load_glb_scene_node(glb_path: String) -> Node3D:
 			return null
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
-		var abs_path: String = ProjectSettings.globalize_path(glb_path)
-		var err: int = doc.append_from_file(abs_path, state)
+		var glb_bytes: PackedByteArray = FileAccess.get_file_as_bytes(glb_path)
+		var err: int = ERR_FILE_CANT_READ
+		if glb_bytes.size() >= 12 and glb_bytes[0] == 0x67 and glb_bytes[1] == 0x6C and glb_bytes[2] == 0x54 and glb_bytes[3] == 0x46:
+			err = doc.append_from_buffer(glb_bytes, "", state)
 		if err != OK:
 			push_error("PawnCatalog: gagal parse GLB %s (err=%d)" % [glb_path, err])
 			return null
