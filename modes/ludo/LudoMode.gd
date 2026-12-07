@@ -1153,11 +1153,11 @@ func _build_hud() -> void:
 	exit_b.pressed.connect(func(): _confirm_exit())
 	root.add_child(exit_b)
 
-	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik & SFX) di samping Kamera, panel di kiri minimap ---
+	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik, SFX & Playlist In-Game) di samping Kamera ---
 	var audio_panel := PanelContainer.new()
 	audio_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	audio_panel.offset_left = -364; audio_panel.offset_right = -156
-	audio_panel.offset_top = 76; audio_panel.offset_bottom = 178
+	audio_panel.offset_left = -418; audio_panel.offset_right = -142
+	audio_panel.offset_top = 76; audio_panel.offset_bottom = 368
 	audio_panel.z_index = 50
 	audio_panel.visible = false
 	var ap_sb := StyleBoxFlat.new()
@@ -1174,17 +1174,81 @@ func _build_hud() -> void:
 	ap_vb.add_theme_constant_override("separation", 6)
 	audio_panel.add_child(ap_vb)
 
+	var toggle_row := HBoxContainer.new()
+	toggle_row.add_theme_constant_override("separation", 6)
+	ap_vb.add_child(toggle_row)
+
 	var bgm_b := Button.new()
-	bgm_b.custom_minimum_size = Vector2(0, 38)
+	bgm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bgm_b.custom_minimum_size = Vector2(0, 34)
 	bgm_b.focus_mode = Control.FOCUS_NONE
-	bgm_b.add_theme_font_size_override("font_size", 14)
-	ap_vb.add_child(bgm_b)
+	bgm_b.add_theme_font_size_override("font_size", 12)
+	toggle_row.add_child(bgm_b)
 
 	var sfx_b := Button.new()
-	sfx_b.custom_minimum_size = Vector2(0, 38)
+	sfx_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sfx_b.custom_minimum_size = Vector2(0, 34)
 	sfx_b.focus_mode = Control.FOCUS_NONE
-	sfx_b.add_theme_font_size_override("font_size", 14)
-	ap_vb.add_child(sfx_b)
+	sfx_b.add_theme_font_size_override("font_size", 12)
+	toggle_row.add_child(sfx_b)
+
+	var pl_sep := HSeparator.new()
+	ap_vb.add_child(pl_sep)
+
+	var pl_hdr := HBoxContainer.new()
+	pl_hdr.add_theme_constant_override("separation", 6)
+	ap_vb.add_child(pl_hdr)
+
+	var pl_hdr_lbl := Label.new()
+	pl_hdr_lbl.text = "♪ PLAYLIST GAME"
+	pl_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pl_hdr_lbl.add_theme_font_size_override("font_size", 12)
+	pl_hdr_lbl.add_theme_color_override("font_color", GOLD)
+	pl_hdr.add_child(pl_hdr_lbl)
+
+	var pl_mode_b := Button.new()
+	pl_mode_b.custom_minimum_size = Vector2(92, 26)
+	pl_mode_b.focus_mode = Control.FOCUS_NONE
+	pl_mode_b.add_theme_font_size_override("font_size", 10)
+	pl_hdr.add_child(pl_mode_b)
+
+	var pl_now_lbl := Label.new()
+	pl_now_lbl.text = "Memuat lagu..."
+	pl_now_lbl.clip_text = true
+	pl_now_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pl_now_lbl.add_theme_font_size_override("font_size", 12)
+	pl_now_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
+	ap_vb.add_child(pl_now_lbl)
+
+	var pl_ctrl_row := HBoxContainer.new()
+	pl_ctrl_row.add_theme_constant_override("separation", 6)
+	ap_vb.add_child(pl_ctrl_row)
+
+	var prev_b := Button.new()
+	prev_b.text = "⏮ PREV"
+	prev_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prev_b.custom_minimum_size = Vector2(0, 32)
+	prev_b.focus_mode = Control.FOCUS_NONE
+	prev_b.add_theme_font_size_override("font_size", 12)
+	pl_ctrl_row.add_child(prev_b)
+
+	var next_b := Button.new()
+	next_b.text = "NEXT ⏭"
+	next_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_b.custom_minimum_size = Vector2(0, 32)
+	next_b.focus_mode = Control.FOCUS_NONE
+	next_b.add_theme_font_size_override("font_size", 12)
+	pl_ctrl_row.add_child(next_b)
+
+	var pl_scroll := ScrollContainer.new()
+	pl_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pl_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ap_vb.add_child(pl_scroll)
+
+	var pl_list_vb := VBoxContainer.new()
+	pl_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pl_list_vb.add_theme_constant_override("separation", 4)
+	pl_scroll.add_child(pl_list_vb)
 
 	var audio_b := GlassCircleBtn.new(54.0, GOLD, "audio")
 	audio_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -1202,16 +1266,82 @@ func _build_hud() -> void:
 			b.add_theme_stylebox_override(st, sb_a)
 		b.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 
+	var style_nav_btn := func(b: Button, accent: Color):
+		var sb_n := StyleBoxFlat.new()
+		sb_n.bg_color = Color(0.08, 0.16, 0.34, 0.95)
+		sb_n.border_color = accent
+		sb_n.set_border_width_all(1)
+		sb_n.set_corner_radius_all(9)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, sb_n)
+		b.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+
+	style_nav_btn.call(prev_b, NEON)
+	style_nav_btn.call(next_b, GOLD)
+
+	var refresh_audio_hud_ref: Array = [Callable()]
 	var refresh_audio_hud := func():
+		if not is_instance_valid(audio_panel):
+			return
 		var sfx_n: Node = get_node_or_null("/root/Sfx")
 		var bo: bool = bool(sfx_n.get("bgm_muted")) if (sfx_n != null and "bgm_muted" in sfx_n) else false
 		var so: bool = bool(sfx_n.get("muted")) if (sfx_n != null and "muted" in sfx_n) else false
-		bgm_b.text = "MUSIK : OFF" if bo else "MUSIK : ON"
-		sfx_b.text = "SFX : OFF" if so else "SFX : ON"
+		bgm_b.text = "MUSIK: OFF" if bo else "MUSIK: ON"
+		sfx_b.text = "SFX: OFF" if so else "SFX: ON"
 		style_audio_btn.call(bgm_b, bo)
 		style_audio_btn.call(sfx_b, so)
 		audio_b.icon_kind = "audio_muted" if (bo and so) else "audio"
 		audio_b.queue_redraw()
+
+		var cur_mode: String = String(sfx_n.call("get_bgm_mode")) if (sfx_n != null and sfx_n.has_method("get_bgm_mode")) else "map"
+		pl_mode_b.text = "PLAYLIST" if cur_mode == "playlist" else "MAP BGM"
+		style_nav_btn.call(pl_mode_b, Color(0.24, 0.96, 0.68, 0.9) if cur_mode == "playlist" else Color(0.55, 0.72, 0.95, 0.85))
+
+		var cur_title: String = String(sfx_n.call("get_active_bgm_title")) if (sfx_n != null and sfx_n.has_method("get_active_bgm_title")) else "Bawaan"
+		var items: Array = (sfx_n.call("get_gameplay_playlist_items") as Array) if (sfx_n != null and sfx_n.has_method("get_gameplay_playlist_items")) else []
+		var cur_id: String = String(sfx_n.get("active_bgm_id")) if (sfx_n != null and "active_bgm_id" in sfx_n) else "default"
+		var cur_idx: int = -1
+		for idx_i in range(items.size()):
+			if String((items[idx_i] as Dictionary).get("id", "")) == cur_id:
+				cur_idx = idx_i
+				break
+		var pos_txt: String = " (%d/%d)" % [cur_idx + 1, items.size()] if (cur_idx >= 0 and items.size() > 0) else ""
+		pl_now_lbl.text = "♪ %s%s" % [cur_title, pos_txt]
+
+		for ch in pl_list_vb.get_children():
+			ch.queue_free()
+		for it in items:
+			if not (it is Dictionary):
+				continue
+			var d: Dictionary = it as Dictionary
+			var tid: String = String(d.get("id", ""))
+			var ttitle: String = String(d.get("title", tid))
+			var is_cur: bool = (tid == cur_id)
+			var tb := Button.new()
+			tb.text = ("▶ " if is_cur else "• ") + ttitle
+			tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			tb.clip_text = true
+			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			tb.custom_minimum_size = Vector2(0, 28)
+			tb.focus_mode = Control.FOCUS_NONE
+			tb.add_theme_font_size_override("font_size", 11)
+			var sb_t := StyleBoxFlat.new()
+			sb_t.bg_color = Color(0.08, 0.32, 0.36, 0.92) if is_cur else Color(0.06, 0.11, 0.24, 0.80)
+			sb_t.border_color = Color(0.24, 0.96, 0.78, 0.95) if is_cur else Color(0.18, 0.28, 0.48, 0.65)
+			sb_t.set_border_width_all(1)
+			sb_t.set_corner_radius_all(8)
+			sb_t.content_margin_left = 8; sb_t.content_margin_right = 8
+			for st in ["normal", "hover", "pressed"]:
+				tb.add_theme_stylebox_override(st, sb_t)
+			tb.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if is_cur else Color(0.78, 0.86, 0.96))
+			tb.pressed.connect(func():
+				var sfx2: Node = get_node_or_null("/root/Sfx")
+				if sfx2 != null and sfx2.has_method("play_playlist_track_by_id"):
+					sfx2.call("play_playlist_track_by_id", tid)
+				(refresh_audio_hud_ref[0] as Callable).call()
+			)
+			pl_list_vb.add_child(tb)
+	refresh_audio_hud_ref[0] = refresh_audio_hud
 
 	bgm_b.pressed.connect(func():
 		var sfx_n: Node = get_node_or_null("/root/Sfx")
@@ -1225,10 +1355,37 @@ func _build_hud() -> void:
 			sfx_n.call("toggle_sfx_mute")
 		refresh_audio_hud.call()
 	)
+	pl_mode_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("get_bgm_mode") and sfx_n.has_method("set_bgm_mode"):
+			var nm: String = "map" if String(sfx_n.call("get_bgm_mode")) == "playlist" else "playlist"
+			sfx_n.call("set_bgm_mode", nm)
+			if nm == "map" and sfx_n.has_method("set_ludo_map_bgm"):
+				sfx_n.call("set_ludo_map_bgm", _board_id)
+		refresh_audio_hud.call()
+	)
+	prev_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("play_prev_playlist_track"):
+			sfx_n.call("play_prev_playlist_track")
+		refresh_audio_hud.call()
+	)
+	next_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("play_next_playlist_track"):
+			sfx_n.call("play_next_playlist_track")
+		refresh_audio_hud.call()
+	)
 	audio_b.pressed.connect(func():
 		refresh_audio_hud.call()
 		audio_panel.visible = not audio_panel.visible
 	)
+	var sfx_sig_n: Node = get_node_or_null("/root/Sfx")
+	if sfx_sig_n != null and sfx_sig_n.has_signal("bgm_track_changed"):
+		sfx_sig_n.connect("bgm_track_changed", func(_id: String, _t: String):
+			if is_instance_valid(audio_panel):
+				refresh_audio_hud.call()
+		)
 	refresh_audio_hud.call()
 
 	# --- KANAN ATAS: Pill Bintang (match) & Koin VP (musim) seperti referensi ---

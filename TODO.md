@@ -206,6 +206,7 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [ ] **18.5 Fase 2 (Berikutnya):** DLC Global `.glb` Animation Pack via 3D Ludo Studio + slot *Equipped Victory Dance* di Shop/Profile.
 - [x] **18.6 Tab Musik (BGM DLC) di In-Game Shop (`scripts/WorkshopPage.gd`):** Tambah tab **`MUSIK`** menampilkan seluruh BGM bawaan & BGM DLC dari `Sfx.list_available_bgms()` / `DlcManager`, lengkap dengan thumbnail map otomatis untuk `bgm_<map_id>`, buka/beli VP, serta 1-klik **PAKAI** (otomatis mengunduh & memutar track BGM yang dipilih).
 - [x] **18.7 Playlist Koleksi Lagu Pemain (`scripts/Sfx.gd`, `scripts/WorkshopPage.gd`):** Tambah mode **`Bawaan Map`** vs **`Playlist Saya`** (tersimpan di `settings.cfg`), auto-next saat lagu selesai jika playlist > 1 lagu, tombol **`+ PLAYLIST` / `✓ PLAYLIST`** di setiap kartu lagu yang terbuka, serta tombol **`NEXT LAGU ▶`** di bar Playlist Shop.
+- [x] **18.8 In-Game Playlist Player + Prev/Next (`scripts/Sfx.gd`, `modes/ludo/LudoMode.gd`):** Tambah `play_prev_playlist_track()`, `play_playlist_track_by_id()`, `get_gameplay_playlist_items()`, dan signal `bgm_track_changed` di `Sfx.gd`; upgrade panel Audio di HUD gameplay (`LudoMode.gd`) dengan judul lagu aktif, toggle mode `PLAYLIST`/`MAP BGM`, tombol **`⏮ PREV`** & **`NEXT ⏭`**, serta daftar lagu yang bisa langsung diklik saat bermain.
 
 ---
 

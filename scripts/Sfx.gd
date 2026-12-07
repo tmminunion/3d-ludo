@@ -1,5 +1,7 @@
 extends Node
 
+signal bgm_track_changed(bgm_id: String, title: String)
+
 var muted: bool = false
 var bgm_muted: bool = false
 
@@ -269,6 +271,7 @@ func _apply_map_bgm_pkg(pkg_id: String) -> bool:
 		_ludo_player.stream = st
 		if _ludo_bgm_wanted and not bgm_muted:
 			_ludo_player.play()
+	bgm_track_changed.emit(pkg_id, get_active_bgm_title())
 	return true
 
 func set_ludo_map_bgm(board_id: String) -> void:
@@ -405,12 +408,76 @@ func _play_playlist_current() -> bool:
 	var tid: String = String(bgm_playlist[_playlist_idx])
 	return set_active_bgm(tid)
 
-func play_next_playlist_track() -> Dictionary:
-	if bgm_playlist.is_empty():
+func get_gameplay_playlist_items() -> Array:
+	var all_items: Array = list_available_bgms()
+	var title_by_id: Dictionary = {}
+	var unlocked_items: Array = []
+	for item in all_items:
+		if item is Dictionary:
+			var d: Dictionary = item as Dictionary
+			var iid: String = String(d.get("id", "")).strip_edges()
+			var ititle: String = String(d.get("title", iid))
+			if iid != "":
+				title_by_id[iid] = ititle
+				if bool(d.get("unlocked", false)):
+					unlocked_items.append({"id": iid, "title": ititle, "in_playlist": bgm_playlist.has(iid)})
+	if not bgm_playlist.is_empty():
+		var out: Array = []
+		for raw_id in bgm_playlist:
+			var sid: String = String(raw_id).strip_edges()
+			if sid != "":
+				out.append({
+					"id": sid,
+					"title": String(title_by_id.get(sid, sid)),
+					"in_playlist": true,
+				})
+		if not out.is_empty():
+			return out
+	return unlocked_items
+
+func _step_playlist_track(delta: int) -> Dictionary:
+	var pool: Array = get_gameplay_playlist_items()
+	if pool.is_empty():
 		return {"changed": false, "title": get_active_bgm_title(), "downloading": false}
-	_playlist_idx = (_playlist_idx + 1) % bgm_playlist.size()
-	var nid: String = String(bgm_playlist[_playlist_idx])
+	var cur_id: String = _active_map_bgm_id if (bgm_mode == "map" and _active_map_bgm_id != "") else active_bgm_id
+	var cur_idx: int = -1
+	for i in range(pool.size()):
+		if String((pool[i] as Dictionary).get("id", "")) == cur_id:
+			cur_idx = i
+			break
+	if cur_idx < 0:
+		cur_idx = posmod(_playlist_idx, pool.size())
+	var next_idx: int = posmod(cur_idx + delta, pool.size())
+	_playlist_idx = next_idx
+	var nid: String = String((pool[next_idx] as Dictionary).get("id", ""))
+	if bgm_mode != "playlist":
+		bgm_mode = "playlist"
+		if bgm_playlist.is_empty():
+			for it in pool:
+				var sid: String = String((it as Dictionary).get("id", ""))
+				if sid != "" and not bgm_playlist.has(sid):
+					bgm_playlist.append(sid)
+		_save_audio_settings()
 	var ok: bool = set_active_bgm(nid)
+	return {"changed": ok, "title": get_active_bgm_title(), "downloading": not ok}
+
+func play_next_playlist_track() -> Dictionary:
+	return _step_playlist_track(1)
+
+func play_prev_playlist_track() -> Dictionary:
+	return _step_playlist_track(-1)
+
+func play_playlist_track_by_id(bgm_id: String) -> Dictionary:
+	var clean: String = bgm_id.strip_edges()
+	if clean == "":
+		return {"changed": false, "title": get_active_bgm_title(), "downloading": false}
+	if bgm_mode != "playlist":
+		bgm_mode = "playlist"
+	if not bgm_playlist.has(clean):
+		bgm_playlist.append(clean)
+	_playlist_idx = bgm_playlist.find(clean)
+	_save_audio_settings()
+	var ok: bool = set_active_bgm(clean)
 	return {"changed": ok, "title": get_active_bgm_title(), "downloading": not ok}
 
 func set_active_bgm(bgm_id: String) -> bool:
@@ -476,6 +543,7 @@ func set_active_bgm(bgm_id: String) -> bool:
 	return true
 
 func _restart_active_bgm() -> void:
+	bgm_track_changed.emit(active_bgm_id, get_active_bgm_title())
 	if bgm_muted:
 		return
 	if _ludo_bgm_wanted and _ludo_player != null and _ludo_player.stream != null:
@@ -508,8 +576,9 @@ func list_available_bgms() -> Array:
 	return out
 
 func get_active_bgm_title() -> String:
+	var lookup_id: String = _active_map_bgm_id if (bgm_mode == "map" and _active_map_bgm_id != "") else active_bgm_id
 	for item in list_available_bgms():
-		if item is Dictionary and String((item as Dictionary).get("id", "")) == active_bgm_id:
+		if item is Dictionary and String((item as Dictionary).get("id", "")) == lookup_id:
 			return String((item as Dictionary).get("title", "Bawaan"))
 	return "Bawaan (3D Ludo)"
 
