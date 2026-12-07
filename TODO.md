@@ -199,7 +199,7 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 ---
 
 ## Phase 18: Global Pawn Action & Dance Emotes (`.glb` Hybrid System) (Fase 1 Done)
-- [x] **18.1 Hybrid `.glb` Animator (`modes/ludo/LudoBoardBuilder.gd`):** Upgrade `PawnIdlePivot` agar otomatis mendeteksi & memutar clip `AnimationPlayer` yang cocok di `.glb` (termasuk loader global `res://assets/anims/*.glb` & `user://dlc/anims/*.glb`) lalu kembali ke `Idle`, dengan fallback koreografi prosedural 3D (`disco`, `backflip`, `breakdance`, `wave`, `cheer`, `taunt`, `spin`, `victory`).
+- [x] **18.1 Hybrid `.glb` Animator (`modes/ludo/LudoBoardBuilder.gd`):** Upgrade `PawnIdlePivot` agar otomatis mendeteksi & memutar clip `AnimationPlayer` yang cocok di `.glb` (termasuk loader global `res://assets/anims/*.glb` & `user://dlc/anims/*.glb`) lalu kembali ke `Idle`, dengan fallback koreografi prosedural 3D (`disco`, `backflip`, `breakdance`, `wave`, `cheer`, `taunt`, `spin`, `victory`) serta gerak prosedural `Head`/`ArmL`/`ArmR`/`LegL`/`LegR` untuk `buddy.glb`.
 - [x] **18.2 Katalog Global Action Emote (`modes/ludo/LudoEmoteCatalog.gd`):** Tambah 8 aksi/tarian bawaan gratis (`category: "action"`) lengkap dengan ikon, judul, warna aksen, dan animasi pion.
 - [x] **18.3 VFX Panggung & Aksi 3D (`modes/ludo/LudoVfx.gd`):** Tambah `spawn_action_vfx` (cincin disko, kilau bintang, not musik/efek melayang di atas pion saat menari/salto).
 - [x] **18.4 Panel Emote 3 Tab & Sinkron Mabar (`modes/ludo/LudoMode.gd`):** Upgrade panel emote menjadi 3 tab (`Emoticon` · `Tarian` · `Gift`), flashmob seluruh pion tim saat memicu tarian, + broadcast sinkron ke Mabar.
