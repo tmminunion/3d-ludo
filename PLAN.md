@@ -78,3 +78,10 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
   2. **Lapis 2 — Koreografi Prosedural 3D + VFX (`LudoVfx.spawn_action_vfx`):** Bila model `.glb` tidak memiliki rig/clip tersebut, pion langsung menjalankan koreografi 3D penuh (`disco`, `backflip`, `breakdance`, `wave`, `cheer`, `taunt`, `spin`, `victory`, `dance`, `dizzy`) lengkap dengan efek panggung/not musik/cincin cahaya 3D sehingga 100% pion kompatibel.
 - **UI Panel Emote 3 Tab (`LudoMode.gd`):** Tab **Emoticon** (`emote`), **Tarian** (`action` — flashmob 1 tim di papan), dan **Gift** (`throw` — objek lempar ke lawan), seluruhnya tersinkronisasi Mabar via `_sync.broadcast_my_emote(...)`.
 - **Ekstensi Fase 2 (DLC Animation Pack & Victory Dance):** Paket `.glb` animasi tanpa mesh (`kind = "anim"`, `user://dlc/anims/<id>.glb`) dan slot *Equipped Victory Dance* di Shop/Profile yang diputar saat Cinematic Perayaan Kemenangan.
+
+---
+
+## 8. Firebase Analytics & Firebase Cloud Messaging (FCM)
+- **Plugin Android (`android_plugin_firebase/`):** Satu plugin gabungan `LudoFirebaseAnalytics` (`LudoFirebaseAnalytics.java` + `LudoFirebaseMessagingService.java`) yang membawa `com.google.firebase:firebase-analytics:22.2.0` dan `com.google.firebase:firebase-messaging:24.1.0`, dibuild otomatis di CI (`release-production.yml`) bersama `FIREBASE_GOOGLE_SERVICES_B64` → `android/build/google-services.json`.
+- **Kanal & Izin Notifikasi:** Notification channel default `ludo3d_general` dibuat otomatis di Android 8+, sedangkan izin runtime `POST_NOTIFICATIONS` untuk Android 13+ diminta sekali secara halus melalui `AnalyticsManager.ensure_notification_permission_once()` saat pemain masuk ke `LudoMainLobby`.
+- **API GDScript (`scripts/AnalyticsManager.gd`):** Auto-request FCM token dan auto-subscribe ke topik broadcast `all_players` di Android, serta menyediakan `subscribe_topic`, `unsubscribe_topic`, `get_fcm_token`, `get_initial_push_data`, dan signal `fcm_token_received` / `fcm_message_received`.

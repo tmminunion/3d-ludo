@@ -206,3 +206,9 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [ ] **18.5 Fase 2 (Berikutnya):** DLC Global `.glb` Animation Pack via 3D Ludo Studio + slot *Equipped Victory Dance* di Shop/Profile.
 - [x] **18.6 Tab Musik (BGM DLC) di In-Game Shop (`scripts/WorkshopPage.gd`):** Tambah tab **`MUSIK`** menampilkan seluruh BGM bawaan & BGM DLC dari `Sfx.list_available_bgms()` / `DlcManager`, lengkap dengan thumbnail map otomatis untuk `bgm_<map_id>`, buka/beli VP, serta 1-klik **PAKAI** (otomatis mengunduh & memutar track BGM yang dipilih).
 - [x] **18.7 Playlist Koleksi Lagu Pemain (`scripts/Sfx.gd`, `scripts/WorkshopPage.gd`):** Tambah mode **`Bawaan Map`** vs **`Playlist Saya`** (tersimpan di `settings.cfg`), auto-next saat lagu selesai jika playlist > 1 lagu, tombol **`+ PLAYLIST` / `✓ PLAYLIST`** di setiap kartu lagu yang terbuka, serta tombol **`NEXT LAGU ▶`** di bar Playlist Shop.
+
+---
+
+## Phase 19: Firebase Analytics & Firebase Cloud Messaging (FCM) Native Android (Done)
+- [x] **19.1 Plugin Android Firebase Analytics + FCM (`android_plugin_firebase/`):** Tambah `com.google.firebase:firebase-messaging:24.1.0` di `build.gradle` & `LudoFirebaseAnalytics.gdap`, `POST_NOTIFICATIONS` + default notification channel `ludo3d_general` + `LudoFirebaseMessagingService` di `AndroidManifest.xml`, serta method/signal FCM (`getFcmToken`, `subscribeToTopic`, `unsubscribeFromTopic`, `hasNotificationPermission`, `requestNotificationPermission`, `getInitialPushData`) di `LudoFirebaseAnalytics.java`.
+- [x] **19.2 Wrapper GDScript & Auto-Subscribe (`scripts/AnalyticsManager.gd`, `scripts/LudoMainLobby.gd`):** Hubungkan signal FCM native (`fcm_token_received`, `fcm_message_received`, `fcm_topic_result`, `notification_permission_result`), auto-subscribe topik broadcast `all_players`, dan panggil `ensure_notification_permission_once()` saat memasuki lobi utama (Android 13+).

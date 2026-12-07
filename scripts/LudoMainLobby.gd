@@ -797,6 +797,9 @@ func _ready() -> void:
 	_refresh_qa_badge()
 	_apply_language()
 	call_deferred("_select_board_by_index", _find_board_idx(_selected_board), false)
+	var am: Node = get_node_or_null("/root/AnalyticsManager")
+	if am != null and am.has_method("ensure_notification_permission_once"):
+		am.call_deferred("ensure_notification_permission_once")
 
 func _exit_tree() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
