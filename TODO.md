@@ -204,3 +204,4 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **18.3 VFX Panggung & Aksi 3D (`modes/ludo/LudoVfx.gd`):** Tambah `spawn_action_vfx` (cincin disko, kilau bintang, not musik/efek melayang di atas pion saat menari/salto).
 - [x] **18.4 Panel Emote 3 Tab & Sinkron Mabar (`modes/ludo/LudoMode.gd`):** Upgrade panel emote menjadi 3 tab (`Emoticon` · `Tarian` · `Gift`), flashmob seluruh pion tim saat memicu tarian, + broadcast sinkron ke Mabar.
 - [ ] **18.5 Fase 2 (Berikutnya):** DLC Global `.glb` Animation Pack via 3D Ludo Studio + slot *Equipped Victory Dance* di Shop/Profile.
+- [x] **18.6 Tab Musik (BGM DLC) di In-Game Shop (`scripts/WorkshopPage.gd`):** Tambah tab **`MUSIK`** menampilkan seluruh BGM bawaan & BGM DLC dari `Sfx.list_available_bgms()` / `DlcManager`, lengkap dengan thumbnail map otomatis untuk `bgm_<map_id>`, buka/beli VP, serta 1-klik **PAKAI** (otomatis mengunduh & memutar track BGM yang dipilih).

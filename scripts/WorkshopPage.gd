@@ -351,6 +351,7 @@ func _build_ui() -> void:
 		["map", "MAP", ACCENT],
 		["flag", "BENDERA", Color(1.0, 0.56, 0.28)],
 		["emotes", "EMOTE", MAGENTA],
+		["bgm", "MUSIK", Color(0.46, 0.58, 1.0)],
 		["cosmetics", "KOSMETIK", EMERALD],
 	]:
 		var cid: String = String(spec[0])
@@ -392,7 +393,7 @@ func _build_ui() -> void:
 	_build_pawn_gallery_view(root_v)
 	_build_regular_grid_view(root_v)
 
-	_status_lbl = UiTheme.label("Pilih pion 3D, dadu, map, bendera, atau kosmetik untuk dipasang.", 13, Color(0.84, 0.94, 1.0), 3)
+	_status_lbl = UiTheme.label("Pilih pion 3D, dadu, map, bendera, musik, atau kosmetik untuk dipasang.", 13, Color(0.84, 0.94, 1.0), 3)
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root_v.add_child(_status_lbl)
 
@@ -949,6 +950,46 @@ func _collect_items() -> Array:
 				"accent": Color(1.0, 0.56, 0.30),
 			})
 
+	elif _active_cat == "bgm":
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		var cur_bgm: String = String(sfx_n.get("active_bgm_id")) if (sfx_n != null and "active_bgm_id" in sfx_n) else "default"
+		var bgm_list: Array = (sfx_n.call("list_available_bgms") as Array) if (sfx_n != null and sfx_n.has_method("list_available_bgms")) else []
+		for bi_v in bgm_list:
+			if not (bi_v is Dictionary):
+				continue
+			var bi: Dictionary = bi_v as Dictionary
+			var bid: String = String(bi.get("id", ""))
+			if bid == "":
+				continue
+			var is_builtin_b: bool = (bid == "default" or bid == "lobby_classic")
+			var bli: Dictionary = bi.get("lock", {}) as Dictionary
+			var bunl: bool = bool(bi.get("unlocked", bli.get("unlocked", true)))
+			var binst: bool = bool(bi.get("installed", is_builtin_b))
+			var beq: bool = (cur_bgm == bid)
+			var bdesc: String = String(bi.get("description", "")).strip_edges()
+			if bdesc == "":
+				bdesc = "Musik latar resmi 3D Ludo" if is_builtin_b else ("Musik latar siap diputar" if binst else "Ketuk PAKAI untuk mengunduh & memutar")
+			var bbadge: String = "BAWAAN" if is_builtin_b else ("TERUNDUH" if binst else "★ MUSIK BARU")
+			out.append({
+				"id": "bgm_" + bid,
+				"raw_id": bid,
+				"kind": "bgm",
+				"slot": "bgm",
+				"buy_id": String(bli.get("buy_id", "dlc_" + bid)),
+				"title": String(bi.get("title", bid)),
+				"sub": bdesc,
+				"badge": bbadge,
+				"unlocked": bunl,
+				"equipped": beq,
+				"can_equip": bunl and not beq,
+				"can_buy": (not bunl) and bool(bli.get("can_buy", false)),
+				"cost_vp": int(bli.get("cost_vp", 0)),
+				"unlock_type": String(bli.get("unlock_type", "free")),
+				"min_rp": int(bli.get("min_rp", 0)),
+				"hint": String(bli.get("hint", "Terkunci")),
+				"accent": Color(0.46, 0.58, 1.0),
+			})
+
 	elif _active_cat == "cosmetics":
 		for sl in ["hat", "finish", "trail", "celeb"]:
 			for item_v in BuddyCosmetics.items_for_slot(sl):
@@ -1009,6 +1050,11 @@ func _resolve_card_texture(it: Dictionary) -> Texture2D:
 		var dct: Texture2D = LudoCatalog.get_dice_thumb_texture(raw_id)
 		if dct != null:
 			return dct
+	elif kind == "bgm" and raw_id.begins_with("bgm_"):
+		var map_slug: String = raw_id.substr(4)
+		var mt: Texture2D = LudoCatalog.get_thumb_texture(map_slug)
+		if mt != null:
+			return mt
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and raw_id != "":
 		if dlc.has_method("get_thumb_texture"):
@@ -1140,6 +1186,12 @@ func _make_card(it: Dictionary) -> Control:
 				PlayerProfile.set_dice_id(raw_eq)
 				if _status_lbl != null:
 					_status_lbl.text = "%s dipasang! Dadu 3D ini langsung dipakai saat main." % ttl_eq
+			elif sl == "bgm":
+				var sfx_eq: Node = get_node_or_null("/root/Sfx")
+				if sfx_eq != null and sfx_eq.has_method("set_active_bgm"):
+					var ok_bgm: bool = bool(sfx_eq.call("set_active_bgm", raw_eq))
+					if _status_lbl != null:
+						_status_lbl.text = ("%s diputar! Musik latar aktif diperbarui." % ttl_eq) if ok_bgm else ("Mengunduh %s... Akan diputar otomatis begitu selesai." % ttl_eq)
 			else:
 				var rc: Node = get_node_or_null("/root/RankingClient")
 				if rc != null and rc.has_method("equip_cosmetic"):
