@@ -39,7 +39,7 @@
     "home_step_rise": 0.22,
     "elevation": {
       "style": "pyramid",
-      "amp": 0.65
+      "amp": 0.85
     },
     "center_style": "stupa",
     "yard_deco": "stupa",

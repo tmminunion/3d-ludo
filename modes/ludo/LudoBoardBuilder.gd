@@ -202,7 +202,7 @@ static func grid_to_world(cell: Vector2i, y: float = 0.24) -> Vector3:
 	)
 
 # --- Jalur naik-turun (base_style): hanya mengubah tinggi (Y) petak jalur; urutan petak & aturan tidak berubah ---
-# Diatur per map lewat JSON: "board": { "elevation": { "style": "flat|rolling", "amp": 0.34 } }
+# Diatur per map lewat JSON: "board": { "elevation": { "style": "flat|rolling|pyramid", "amp": 0.34 } }
 static var elev_style: String = "flat"
 static var elev_amp: float = 0.0
 
@@ -2796,9 +2796,10 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	var elev_raw: Variant = brd_d.get("elevation", {})
 	var elev_d: Dictionary = elev_raw as Dictionary if elev_raw is Dictionary else {}
 	elev_style = String(elev_d.get("style", "flat")).strip_edges().to_lower()
-	if elev_style != "rolling":
+	if elev_style != "rolling" and elev_style != "pyramid":
 		elev_style = "flat"
-	elev_amp = clampf(float(elev_d.get("amp", 0.34)), 0.0, 0.60) if elev_style != "flat" else 0.0
+	var max_elev_amp: float = 1.60 if elev_style == "pyramid" else 0.60
+	elev_amp = clampf(float(elev_d.get("amp", 0.34)), 0.0, max_elev_amp) if elev_style != "flat" else 0.0
 
 	# 1. Environment (Soft Filmic + Sky IBL + Aesthetic Lifted-Shadow LUT + 360° Studio Lighting)
 	var env := Environment.new()
@@ -3546,7 +3547,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		var pd: Dictionary = p_var as Dictionary
 		_spawn_prop(root, pd)
 
-	if elev_style == "pyramid" or String(board_def.get("id", "")).to_lower() == "istana_langit":
+	if center_style == "sky_tower" or String(board_def.get("id", "")).to_lower() == "istana_langit":
 		var sky_life := SkyPalaceLifeController.new()
 		sky_life.name = "SkyPalaceLife"
 		root.add_child(sky_life)
