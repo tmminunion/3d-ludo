@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	add_child(root_v)
 
 	var sync_btn := Button.new()
-	sync_btn.text = "SYNC DLC"
+	sync_btn.text = "PERBARUI"
 	sync_btn.focus_mode = Control.FOCUS_NONE
 	sync_btn.custom_minimum_size = Vector2(108, 36)
 	LobbyKit.style_segment(sync_btn, true, ACCENT)
@@ -97,7 +97,7 @@ func _build_ui() -> void:
 		if dlc != null and dlc.has_method("begin_startup_sync"):
 			dlc.begin_startup_sync()
 			if _status_lbl != null:
-				_status_lbl.text = "Menyinkronkan katalog pion DLC global..."
+				_status_lbl.text = "Memperbarui koleksi karakter..."
 	)
 	var head := LobbyKit.sub_header("ludo", "GALERI PION 3D", 24, [sync_btn], func(): back_requested.emit())
 	root_v.add_child(head)
@@ -253,7 +253,7 @@ func _build_ui() -> void:
 	var f_row := HBoxContainer.new()
 	f_row.add_theme_constant_override("separation", 8)
 	right_v.add_child(f_row)
-	for spec in [["all", "SEMUA"], ["core", "BAWAAN (CORE)"], ["dlc", "DLC GLOBAL"]]:
+	for spec in [["all", "SEMUA"], ["core", "BAWAAN"], ["dlc", "EKSTRA"]]:
 		var fid: String = String(spec[0])
 		var fb := Button.new()
 		fb.text = String(spec[1])
@@ -314,7 +314,7 @@ func _rebuild_grid() -> void:
 	var pawns: Array = _filtered_pawns()
 	var equipped: String = PlayerProfile.pawn_id()
 	if pawns.is_empty():
-		var emp := UiTheme.label("Belum ada pion DLC global. Klik SYNC DLC untuk mengecek server.", 13, Color(0.72, 0.84, 0.98), 2)
+		var emp := UiTheme.label("Belum ada karakter tambahan. Ketuk PERBARUI untuk mengecek koleksi terbaru.", 13, Color(0.72, 0.84, 0.98), 2)
 		_grid.add_child(emp)
 		return
 
@@ -368,7 +368,7 @@ func _rebuild_grid() -> void:
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(nm_l)
 
-		var badge_txt: String = "★ TERPASANG" if is_eq else (("DLC · SIAP" if is_inst else "UNDUH DLC") if is_dlc else "CORE · BAWAAN")
+		var badge_txt: String = "TERPASANG" if is_eq else (("SIAP DIPAKAI" if is_inst else "UNDUH") if is_dlc else "BAWAAN")
 		var badge_col: Color = EMERALD if is_eq else (MAGENTA if is_dlc else ACCENT)
 		var bg_l := UiTheme.label(badge_txt, 10, badge_col, 2)
 		bg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -385,7 +385,7 @@ func _select_pawn(pid: String) -> void:
 	if _sel_name_lbl != null:
 		_sel_name_lbl.text = String(info.get("name", pid))
 	if _sel_meta_lbl != null:
-		var src_s: String = "DLC GLOBAL" if is_dlc else "BAWAAN (CORE)"
+		var src_s: String = "EKSTRA" if is_dlc else "BAWAAN"
 		_sel_meta_lbl.text = "%s  ·  %s" % [src_s, String(info.get("rarity", "RARE"))]
 	if _sel_desc_lbl != null:
 		_sel_desc_lbl.text = String(info.get("desc", ""))
@@ -412,7 +412,7 @@ func _select_pawn(pid: String) -> void:
 			_action_btn.disabled = false
 			LobbyKit.style_segment(_action_btn, true, GOLD)
 		else:
-			_action_btn.text = "UNDUH DLC (.GLB)"
+			_action_btn.text = "UNDUH KARAKTER"
 			_action_btn.disabled = false
 			LobbyKit.style_segment(_action_btn, true, MAGENTA)
 
@@ -457,4 +457,4 @@ func _on_action_pressed() -> void:
 	if dlc != null and dlc.has_method("download_package"):
 		dlc.download_package(_selected_id)
 		if _status_lbl != null:
-			_status_lbl.text = "Mengunduh model 3D '%s' dari server DLC global..." % String(info.get("name", _selected_id))
+			_status_lbl.text = "Mengunduh karakter '%s'..." % String(info.get("name", _selected_id))

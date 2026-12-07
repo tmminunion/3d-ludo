@@ -361,7 +361,7 @@ func _build_ui() -> void:
 	hdr_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub_hdr_row.add_child(hdr_sp)
 
-	_sync_mode_pill = ToonKit.ToonPill.new("MODE BEBAS - SYNC STUDIO", Color(0.08, 0.44, 0.28), Color(1.0, 1.0, 1.0), 10)
+	_sync_mode_pill = ToonKit.ToonPill.new("MODE BEBAS", Color(0.08, 0.44, 0.28), Color(1.0, 1.0, 1.0), 10)
 	sub_hdr_row.add_child(_sync_mode_pill)
 
 	_sub_row = HBoxContainer.new()
@@ -685,10 +685,10 @@ func _render_ladder_and_subs() -> void:
 		_sub_hdr_pill.label.text = "RANK - %s" % sel_key.to_upper()
 	if _sync_mode_pill != null and _sync_mode_pill.label != null:
 		if enforce_locks:
-			_sync_mode_pill.label.text = "KUNCI RANK AKTIF (STUDIO)"
+			_sync_mode_pill.label.text = "SYARAT RANK AKTIF"
 			_sync_mode_pill.set_colors(Color(0.84, 0.44, 0.08), Color(1.0, 1.0, 1.0))
 		else:
-			_sync_mode_pill.label.text = "MODE BEBAS - SYNC STUDIO"
+			_sync_mode_pill.label.text = "MODE BEBAS"
 			_sync_mode_pill.set_colors(Color(0.10, 0.56, 0.34), Color(1.0, 1.0, 1.0))
 
 	if _sub_row != null:

@@ -172,7 +172,7 @@ func sign_in() -> void:
 	if _busy:
 		return
 	if _plugin == null:
-		sign_in_finished.emit(false, "Login Google hanya tersedia di aplikasi Android (build AAB / Play Store).")
+		sign_in_finished.emit(false, "Login Google hanya tersedia di aplikasi Play Store Android.")
 		return
 	_busy = true
 	_stage = "config"

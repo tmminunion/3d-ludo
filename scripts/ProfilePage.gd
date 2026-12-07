@@ -2004,7 +2004,7 @@ func _build_ui() -> void:
 	p_gal_hdr.add_theme_constant_override("separation", 8)
 	_pawn_section_box.add_child(p_gal_hdr)
 	p_gal_hdr.add_child(VectorIcon.new("crown", GOLD, Vector2(18, 16)))
-	_pawn_hdr_lbl = UiTheme.label("KOLEKSI KARAKTER PION 3D (.GLB)", 13, GOLD, 3)
+	_pawn_hdr_lbl = UiTheme.label("KOLEKSI KARAKTER PION", 13, GOLD, 3)
 	_pawn_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LobbyKit.slant(_pawn_hdr_lbl)
 	p_gal_hdr.add_child(_pawn_hdr_lbl)
@@ -2133,7 +2133,7 @@ func _rebuild_avatar_grid() -> void:
 						return
 				if _save_status != null:
 					var h_txt: String = String(li.get("hint", "")).strip_edges()
-					_save_status.text = h_txt if h_txt != "" else ("%s terkunci (%s) — atur/buka dari Studio atau Rank!" % [cap_aname, cap_gtag])
+					_save_status.text = h_txt if h_txt != "" else ("%s terkunci (%s) — buka melalui Rank atau Shop!" % [cap_aname, cap_gtag])
 					_save_status.add_theme_color_override("font_color", GOLD)
 			)
 		_avatar_grid.add_child(tile)
@@ -2352,7 +2352,7 @@ func _make_cosmetic_card(title_txt: String, tex: Texture2D, img_sz: Vector2, act
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(tl)
 
-	var tag_txt: String = "AKTIF" if active else (badge_txt if not unlocked else ("DLC" if is_dlc else "GRATIS"))
+	var tag_txt: String = "AKTIF" if active else (badge_txt if not unlocked else ("EKSTRA" if is_dlc else "GRATIS"))
 	var tag_bg: Color = accent.darkened(0.25) if active else (Color(0.26, 0.12, 0.14, 0.90) if not unlocked else Color(0.06, 0.14, 0.28, 0.90))
 	var tag_fg: Color = Color(1, 1, 1) if active else (Color(1.0, 0.72, 0.56) if not unlocked else (GOLD if is_dlc else Color(0.68, 0.88, 1.0)))
 	var pill := UiTheme.pill(tag_txt, tag_bg, tag_fg)
@@ -2578,7 +2578,7 @@ func _refresh_pawn_preview(force: bool = false) -> void:
 		_pawn_rar_pill.set_badge(rar, rcol)
 	if _pawn_state_lbl != null:
 		if is_inst:
-			_pawn_state_lbl.text = "✓ Aktif digunakan pada pertandingan 3D Ludo" + ("  ·  * = karakter DLC" if is_dlc else "  ·  karakter core")
+			_pawn_state_lbl.text = "✓ Aktif digunakan pada pertandingan 3D Ludo" + ("  ·  * = karakter ekstra" if is_dlc else "  ·  karakter core")
 			_pawn_state_lbl.add_theme_color_override("font_color", EMERALD)
 		else:
 			_pawn_state_lbl.text = "⬇ Ketuk kartu untuk mengunduh model 3D DLC"
@@ -2717,7 +2717,7 @@ func _refresh_google_account() -> void:
 		return
 	var ga: Node = get_node_or_null("/root/GoogleAuth")
 	if ga == null or not ga.has_method("plugin_available") or not bool(ga.call("plugin_available")):
-		_google_lbl.text = "Mode Tamu · Login Google aktif di build Play Store (AAB)"
+		_google_lbl.text = "Mode Tamu · Login Google tersedia di aplikasi Play Store"
 		_google_lbl.add_theme_color_override("font_color", Color(0.68, 0.80, 0.94))
 		_google_btn.visible = false
 		return

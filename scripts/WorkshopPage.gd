@@ -397,7 +397,7 @@ func _build_ui() -> void:
 	root_v.add_child(_status_lbl)
 
 func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
-	var panel := ToonKit.ToonPanel.new("KATALOG ITEM & DLC")
+	var panel := ToonKit.ToonPanel.new("KATALOG KOLEKSI")
 	EsportsStyle.apply_to_toon_panel(panel, EsportsStyle.CYAN)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -534,7 +534,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	_pawn_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv.add_child(_pawn_name_lbl)
 
-	_pawn_meta_lbl = UiTheme.label("CORE · COMMON", 12, ACCENT, 2)
+	_pawn_meta_lbl = UiTheme.label("BAWAAN · COMMON", 12, ACCENT, 2)
 	_pawn_meta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv.add_child(_pawn_meta_lbl)
 
@@ -563,7 +563,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	f_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	f_row.add_theme_constant_override("separation", 8)
 	right_v.add_child(f_row)
-	for fspec in [["all", "SEMUA"], ["core", "CORE"], ["dlc", "DLC GLOBAL"]]:
+	for fspec in [["all", "SEMUA"], ["core", "BAWAAN"], ["dlc", "EKSTRA"]]:
 		var fid: String = String(fspec[0])
 		var fb := Button.new()
 		fb.text = String(fspec[1])
@@ -580,7 +580,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 		_pawn_filter_btns[fid] = fb
 
 	var sync_b := Button.new()
-	sync_b.text = "SYNC DLC"
+	sync_b.text = "PERBARUI"
 	sync_b.custom_minimum_size = Vector2(120, 44)
 	EsportsStyle.style_btn(sync_b, "gold", 13, 10)
 	sync_b.pressed.connect(func():
@@ -588,11 +588,11 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 		if dlc != null and dlc.has_method("begin_startup_sync"):
 			dlc.begin_startup_sync()
 			if _status_lbl != null:
-				_status_lbl.text = "Menyinkronkan katalog pion 3D DLC global..."
+				_status_lbl.text = "Memperbarui koleksi karakter..."
 	)
 	f_row.add_child(sync_b)
 
-	var list_panel := ToonKit.ToonPanel.new("KOLEKSI KARAKTER PION 3D (.GLB)")
+	var list_panel := ToonKit.ToonPanel.new("KOLEKSI KARAKTER PION")
 	EsportsStyle.apply_to_toon_panel(list_panel, EsportsStyle.CYAN)
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -683,7 +683,7 @@ func _rebuild_pawn_grid() -> void:
 
 	var equipped: String = PlayerProfile.pawn_id()
 	if pawns.is_empty():
-		var emp := UiTheme.label("Belum ada pion DLC global. Tekan SYNC DLC untuk cek server.", 14, Color(0.76, 0.88, 1.0), 2)
+		var emp := UiTheme.label("Belum ada karakter tambahan. Ketuk PERBARUI untuk mengecek koleksi terbaru.", 14, Color(0.76, 0.88, 1.0), 2)
 		_pawn_grid.add_child(emp)
 		return
 
@@ -758,7 +758,7 @@ func _rebuild_pawn_grid() -> void:
 		nm_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(nm_l)
 
-		var badge_txt: String = "TERPASANG" if is_eq else (("DLC · SIAP" if is_inst else "UNDUH DLC") if is_dlc else "CORE · BAWAAN")
+		var badge_txt: String = "TERPASANG" if is_eq else (("SIAP DIPAKAI" if is_inst else "UNDUH") if is_dlc else "BAWAAN")
 		var badge_col: Color = EMERALD if is_eq else (MAGENTA if is_dlc else ACCENT)
 		var bg_l := UiTheme.label(badge_txt, 11, badge_col, 2)
 		bg_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -775,7 +775,7 @@ func _select_pawn(pid: String) -> void:
 	if _pawn_name_lbl != null:
 		_pawn_name_lbl.text = String(info.get("name", pid))
 	if _pawn_meta_lbl != null:
-		_pawn_meta_lbl.text = "%s  ·  %s" % ["DLC GLOBAL" if is_dlc else "CORE BAWAAN", String(info.get("rarity", "RARE"))]
+		_pawn_meta_lbl.text = "%s  ·  %s" % ["EKSTRA" if is_dlc else "BAWAAN", String(info.get("rarity", "RARE"))]
 	if _pawn_desc_lbl != null:
 		_pawn_desc_lbl.text = String(info.get("desc", ""))
 	if _pawn_act_btn != null:
@@ -788,7 +788,7 @@ func _select_pawn(pid: String) -> void:
 			_pawn_act_btn.disabled = false
 			ToonStyle.style_button(_pawn_act_btn, ToonStyle.kind_color("gold"), 15, 18)
 		else:
-			_pawn_act_btn.text = "UNDUH DLC (.GLB)"
+			_pawn_act_btn.text = "UNDUH KARAKTER"
 			_pawn_act_btn.disabled = false
 			ToonStyle.style_button(_pawn_act_btn, ToonStyle.kind_color("orange"), 15, 18)
 
@@ -821,7 +821,7 @@ func _on_pawn_action_pressed() -> void:
 	if dlc != null and dlc.has_method("download_package"):
 		dlc.download_package(_sel_pawn_id)
 		if _status_lbl != null:
-			_status_lbl.text = "Mengunduh model 3D '%s' dari server DLC global..." % String(info.get("name", _sel_pawn_id))
+			_status_lbl.text = "Mengunduh karakter '%s'..." % String(info.get("name", _sel_pawn_id))
 
 func _per_page() -> int:
 	return 8 if _active_cat == "dice" else PER_PAGE
@@ -858,7 +858,7 @@ func _collect_items() -> Array:
 				"buy_id": String(li.get("buy_id", bid)),
 				"title": LudoCatalog.get_board_title(bid),
 				"sub": LudoCatalog.get_board_subtitle(bid),
-				"badge": "MAP DLC" if LudoCatalog.is_dlc_board(bid) else "MAP",
+				"badge": "MAP EKSTRA" if LudoCatalog.is_dlc_board(bid) else "MAP",
 				"unlocked": unl,
 				"equipped": false,
 				"can_equip": false,
@@ -889,7 +889,7 @@ func _collect_items() -> Array:
 				"buy_id": String(dli.get("buy_id", did)),
 				"title": LudoCatalog.get_dice_title(did),
 				"sub": String(base_labels[d_idx % 4]),
-				"badge": "DADU DLC" if LudoCatalog.is_dlc_dice(did) else "DADU 3D",
+				"badge": "DADU EKSTRA" if LudoCatalog.is_dlc_dice(did) else "DADU 3D",
 				"unlocked": dunl,
 				"equipped": dunl and (did == PlayerProfile.dice_id()),
 				"can_equip": dunl and (did != PlayerProfile.dice_id()),
@@ -939,7 +939,7 @@ func _collect_items() -> Array:
 				"buy_id": String(fli.get("buy_id", fid)),
 				"title": LudoCatalog.get_flag_title(fid),
 				"sub": "Bendera markas tim 3D",
-				"badge": "BENDERA DLC" if LudoCatalog.is_dlc_flag(fid) else "BENDERA",
+				"badge": "BENDERA EKSTRA" if LudoCatalog.is_dlc_flag(fid) else "BENDERA",
 				"unlocked": funl,
 				"equipped": false,
 				"can_equip": false,
