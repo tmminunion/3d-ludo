@@ -44,4 +44,4 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 - [x] `bgm_royal_gold` — **Royal Gold Palace** (harpsichord/harpa megah, biola klasik ceria, flute kerajaan & perkusi pawai lembut)
 - [x] `bgm_copper_lab` — **Copper Lab Arena** (steampunk petualang: akordeon ritmis, gitar akustik cepat, jam mekanik & biola)
 - [x] `bgm_sky_island` — **Cyber Sky Island** (perpaduan Chrono Cross + synth lembut: gitar akustik, arpeggio kristal & flute langit)
-- [ ] `bgm_neon_nexus` — **Neon Nexus** (futuristik nostalgik: gitar akustik + synth pad hangat, ritme elektronik halus & melodi biola neon)
+- [x] `bgm_neon_nexus` — **Neon Nexus** (futuristik nostalgik: gitar akustik + synth pad hangat, ritme elektronik halus & melodi biola neon)
