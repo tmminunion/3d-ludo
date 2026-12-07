@@ -41,7 +41,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 
 ### Grup 5 — Dunia Permen, Kerajaan & Futuristik
 - [x] `bgm_candy_lollipop` — **Candy Lollipop** (marimba ceria, ukulele/gitar akustik riang, akordeon manis & pizzicato)
-- [ ] `bgm_royal_gold` — **Royal Gold Palace** (harpsichord/harpa megah, biola klasik ceria, flute kerajaan & perkusi pawai lembut)
+- [x] `bgm_royal_gold` — **Royal Gold Palace** (harpsichord/harpa megah, biola klasik ceria, flute kerajaan & perkusi pawai lembut)
 - [ ] `bgm_copper_lab` — **Copper Lab Arena** (steampunk petualang: akordeon ritmis, gitar akustik cepat, jam mekanik & biola)
 - [ ] `bgm_sky_island` — **Cyber Sky Island** (perpaduan Chrono Cross + synth lembut: gitar akustik, arpeggio kristal & flute langit)
 - [ ] `bgm_neon_nexus` — **Neon Nexus** (futuristik nostalgik: gitar akustik + synth pad hangat, ritme elektronik halus & melodi biola neon)
