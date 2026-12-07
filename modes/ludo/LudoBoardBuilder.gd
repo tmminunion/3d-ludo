@@ -2568,7 +2568,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				st.material_override = star_m
 				root.add_child(st)
 
-	# 4. 4x5 Petak Jalur Pulang Menanjak Bertahap Menuju Tengah
+	# 4. 4x5 Petak Jalur Pulang Menanjak Bertahap Menuju Tengah + Panah 3D Penunjuk Finish (Semua Map)
 	var home_tiles: Dictionary = {}
 	for ti in range(4):
 		var lane: Array = HOME_LANES[ti] as Array
@@ -2586,6 +2586,18 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			lmi.material_override = lmat
 			root.add_child(lmi)
 			l_nodes.append(lmi)
+
+			# Panah 3D penunjuk arah naik menuju pusat Finish (7, 7)
+			var next_c: Vector2i = lane[step_i + 1] if (step_i + 1 < lane.size()) else Vector2i(7, 7)
+			var hdir := Vector2(float(next_c.x - cell.x), float(next_c.y - cell.y))
+			var harr := MeshInstance3D.new()
+			var hacm := PrismMesh.new()
+			hacm.size = Vector3(0.32, 0.38, 0.05)
+			harr.mesh = hacm
+			harr.position = grid_to_world(cell, h_cur + 0.026)
+			harr.rotation = Vector3(PI * 0.5, atan2(hdir.x, hdir.y), 0.0)
+			harr.material_override = arrow_m
+			root.add_child(harr)
 		home_tiles[ti] = l_nodes
 
 	# 5. 4 Markas Yard Tim Bertingkat (+yard_elev) + Tangga Kecil + Bendera Kustom Tiap Markas
