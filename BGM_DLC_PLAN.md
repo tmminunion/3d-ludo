@@ -31,7 +31,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 - [x] `bgm_kastil_penyihir` — **Kastil Penyihir** *(LIVE v1)* (waltz sihir ala Chrono Cross: *celesta*, harpa, biola melankolis & flute misterius)
 - [x] `bgm_hutan_naga` — **Hutan Naga Kayangan** *(LIVE v1)* (hutan epik penuh keajaiban: harpa cepat, seruling panpipe, biola petualang & gendang suku lembut)
 - [x] `bgm_hutan_jamur` — **Kota Jamur Kunang** *(LIVE v1)* (pizzicato string jenaka, marimba kayu, lonceng peri & gitar akustik malam)
-- [ ] `bgm_taman_sakura` — **Taman Sakura Torii** (koto Jepang, seruling shakuhachi, gitar nilon akustik & denting lonceng sakura)
+- [x] `bgm_taman_sakura` — **Taman Sakura Torii** *(LIVE v1)* (koto Jepang, seruling shakuhachi, gitar nilon akustik & denting lonceng sakura)
 - [ ] `bgm_istana_langit` — **Istana Langit** (orkestra surgawi ringan: harpa melayang, biola tinggi, flute & pad vokal tanpa lirik lembut)
 
 ### Grup 4 — Elemen Ekstrem (Es, Gurun, Lava)
