@@ -4748,6 +4748,26 @@ class BoardAmbientLifeController extends Node3D:
 				_build_winged_flock(6, Color(0.94, 0.98, 1.0), Color(0.72, 0.90, 1.0), Color(1.0, 0.80, 0.24), 12.0, 0.58)
 				_build_clouds(4)
 				_build_orbit_orbs(12, Color(0.76, 0.94, 1.0), 0.06, 2.0)
+			"lava_spire":
+				_build_winged_flock(4, Color(0.98, 0.36, 0.12), Color(1.0, 0.68, 0.16), Color(1.0, 0.88, 0.32), 13.0, 0.65)
+				_build_corner_totems(Color(0.24, 0.18, 0.18), Color(1.0, 0.44, 0.10), "torch")
+				_build_rising_particles(18, Color(1.0, 0.52, 0.14), 0.06, 3.2)
+			"glow_mushroom":
+				_build_butterflies(5)
+				_build_corner_totems(Color(0.36, 0.18, 0.58), Color(0.32, 0.96, 0.86), "crystal")
+				_build_orbit_orbs(16, Color(1.0, 0.86, 0.34), 0.055, 1.35)
+			"jukung_boat":
+				_build_fish_flock(6)
+				_build_corner_totems(Color(0.54, 0.34, 0.16), Color(1.0, 0.62, 0.18), "lantern")
+				_build_rising_particles(12, Color(1.0, 0.82, 0.36), 0.055, 2.5)
+			"karst_island":
+				_build_winged_flock(6, Color(0.96, 0.98, 1.0), Color(0.84, 0.92, 0.98), Color(1.0, 0.72, 0.18), 12.5, 0.62)
+				_build_fish_flock(6)
+				_build_rising_particles(12, Color(0.56, 0.96, 1.0), 0.06, 2.4)
+			"sakura_tree":
+				_build_falling_particles(20, Color(1.0, 0.72, 0.86), 0.06)
+				_build_corner_totems(Color(0.58, 0.56, 0.62), Color(1.0, 0.80, 0.42), "lantern")
+				_build_fish_flock(6)
 			_:
 				_build_orbit_orbs(10, Color(0.78, 0.92, 1.0), 0.06, 1.8)
 
