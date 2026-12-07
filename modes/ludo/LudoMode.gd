@@ -47,6 +47,20 @@ var _bonus_on_six: bool = true
 var _bonus_on_capture: bool = true
 var _max_six_chain: int = 3
 var _blockade: bool = false
+var _gameplay_mode: String = "classic" # classic | powerup | reverse | meteor | skill_card | king_crown
+var _turn_counter: int = 0
+var _reverse_dir: int = 1              # +1 normal, -1 terbalik (mode reverse)
+var _mode_props_root: Node3D = null
+var _powerup_boxes: Dictionary = {}    # g_idx -> Node3D
+var _shield_turns: Dictionary = {}     # "t_p" -> int sisa giliran kebal
+var _reverse_portals: Array = [4, 17, 30, 43]
+var _meteor_targets: Array = []        # Array[int] g_idx yang akan kena meteor giliran depan
+var _meteor_markers: Array = []        # Array[Node3D]
+var _ulti_charge: Dictionary = {}      # team_idx -> int (0..100)
+var _king_crown_idx: int = 10          # g_idx posisi mahkota di papan (-1 jika sedang dibawa pion)
+var _king_crown_holder: Array = []     # [team_idx, pawn_idx]
+var _king_crown_pts: Dictionary = {}   # team_idx -> int (menang di 15 poin)
+var _king_crown_mesh: Node3D = null
 var _sfx_owner: Node = null
 var _sync = LudoSyncScript.new()   # LM3-LM7: modul sinkronisasi Mabar (pasif 100% saat offline)
 
@@ -598,6 +612,9 @@ func start_mode(cfg: Dictionary) -> void:
 	_player_count = clampi(int(opts.get("player_count", 4)), 2, 4)
 	_pawns_per_player = clampi(int(opts.get("pawns_per_player", 4)), 2, 4)
 	_board_id = String(opts.get("board_id", String(opts.get("board_theme", LudoCatalog.DEFAULT_BOARD_ID))))
+	_gameplay_mode = String(opts.get("gameplay_mode", "classic")).strip_edges().to_lower()
+	if not (_gameplay_mode in ["classic", "powerup", "reverse", "meteor", "skill_card", "king_crown"]):
+		_gameplay_mode = "classic"
 	var prof_dice: String = PlayerProfile.dice_id()
 	_dice_id = String(opts.get("dice_id", prof_dice)).strip_edges().to_lower()
 	if _dice_id == "" or (_dice_id == "classic" and prof_dice != "" and prof_dice != "classic"):
@@ -681,12 +698,14 @@ func start_mode(cfg: Dictionary) -> void:
 	_setup_camera()
 	_setup_dice()
 	_setup_players_and_pawns()
+	_init_gameplay_mode_props()
 	_build_hud()
 
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
-	_set_chat("%s: Ayo main Ludo 3D di %s!" % [PlayerProfile.player_name(), String(_board_def.get("title", _board_id))])
+	var gm_tag: String = "" if _gameplay_mode == "classic" else (" [%s]" % _gameplay_mode.to_upper())
+	_set_chat("%s: Ayo main Ludo 3D%s di %s!" % [PlayerProfile.player_name(), gm_tag, String(_board_def.get("title", _board_id))])
 	_refresh_hud()
 	_begin_turn()
 
@@ -1522,6 +1541,9 @@ func _begin_turn() -> void:
 		_pawn_bar.visible = false
 	var cur_t: int = _current_team()
 	var pd: Dictionary = _players[cur_t]
+	_on_mode_turn_start(cur_t)
+	if _phase == "game_over":
+		return
 	_lift_dice_to_ready()
 	_refresh_hud()
 	if bool(pd["is_ai"]):
@@ -2249,6 +2271,11 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 					if ost >= 0 and ost <= 50:
 						var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[int(other_t)]) + ost) % 52
 						if og == g_idx:
+							var sh_key: String = "%d_%d" % [int(other_t), opi]
+							if int(_shield_turns.get(sh_key, 0)) > 0:
+								_set_chat("🛡️ Pion %s dilindungi Perisai Emas!" % String((_players[other_t] as Dictionary)["name"]))
+								_spawn_shockwave((opw["node"] as Node3D).position, GOLD, 1.8)
+								continue
 							opw["steps"] = -1
 							var home_p: Vector3 = LudoBoardBuilder.pawn_world_pos(int(other_t), opi, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
 							var onode: Node3D = opw["node"] as Node3D
@@ -2279,6 +2306,11 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 								bonus_turn = true
 							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
 							_set_chat("💥 %s memakan pion %s! (+10 ★%s)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"]), cap_suffix])
+							_on_mode_capture(team_idx, pawn_idx, int(other_t), opi)
+
+	# Cek efek mode gameplay anti-mainstream saat mendarat
+	if _on_mode_landed(team_idx, pawn_idx, final_st, roll):
+		return
 
 	# Cek pion masuk Mahkota Emas Tengah
 	if final_st >= 56:
@@ -2336,11 +2368,287 @@ func _team_done(t: int) -> bool:
 func _advance_turn() -> void:
 	_consec_six = 0   # hitungan 6 beruntun milik satu pemain — jangan terbawa ke tim berikutnya (mis. 6 tapi tak bisa jalan / finis)
 	# Lewati tim yang semua pionnya sudah finis
-	for _i in range(_active_teams.size()):
-		_turn_ptr = (_turn_ptr + 1) % _active_teams.size()
+	var n_t: int = _active_teams.size()
+	for _i in range(n_t):
+		_turn_ptr = posmod(_turn_ptr + _reverse_dir, n_t)
 		if not _team_done(_current_team()):
 			break
 	_begin_turn()
+
+# ---------------------------------------------------------------- 5 MODE GAMEPLAY ANTI-MAINSTREAM (Phase 14)
+func _track_world_at(g_idx: int, y_off: float = 0.0) -> Vector3:
+	var c: Vector2i = LudoBoardBuilder.TRACK_GRID[posmod(g_idx, 52)]
+	var te: float = LudoBoardBuilder.track_elev(posmod(g_idx, 52))
+	return LudoBoardBuilder.grid_to_world(c, _tile_h + te + y_off)
+
+func _init_gameplay_mode_props() -> void:
+	_turn_counter = 0
+	_reverse_dir = 1
+	_powerup_boxes.clear()
+	_shield_turns.clear()
+	_meteor_targets.clear()
+	_meteor_markers.clear()
+	_ulti_charge.clear()
+	_king_crown_holder.clear()
+	_king_crown_pts.clear()
+	_king_crown_mesh = null
+	if _mode_props_root != null and is_instance_valid(_mode_props_root):
+		_mode_props_root.queue_free()
+	_mode_props_root = Node3D.new()
+	_mode_props_root.name = "GameplayModeProps"
+	add_child(_mode_props_root)
+
+	if _gameplay_mode == "powerup":
+		for g in [5, 16, 28, 36, 44]:
+			_spawn_powerup_box(int(g))
+	elif _gameplay_mode == "reverse":
+		for g in _reverse_portals:
+			var ring := MeshInstance3D.new()
+			var rm := TorusMesh.new()
+			rm.inner_radius = 0.30
+			rm.outer_radius = 0.42
+			ring.mesh = rm
+			ring.position = _track_world_at(int(g), 0.05)
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.76, 0.36, 1.0)
+			mat.emission_enabled = true
+			mat.emission = Color(0.76, 0.36, 1.0)
+			mat.emission_energy_multiplier = 0.9
+			ring.material_override = mat
+			_mode_props_root.add_child(ring)
+	elif _gameplay_mode == "king_crown":
+		_king_crown_idx = 10
+		var cm := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.24
+		mesh.bottom_radius = 0.16
+		mesh.height = 0.22
+		mesh.radial_segments = 6
+		cm.mesh = mesh
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = GOLD
+		mat.metallic = 0.85
+		mat.roughness = 0.18
+		mat.emission_enabled = true
+		mat.emission = GOLD
+		mat.emission_energy_multiplier = 0.65
+		cm.material_override = mat
+		cm.position = _track_world_at(_king_crown_idx, 0.42)
+		_mode_props_root.add_child(cm)
+		_king_crown_mesh = cm
+
+func _spawn_powerup_box(g_idx: int) -> void:
+	if _mode_props_root == null or _safe_stars.has(g_idx) or _powerup_boxes.has(g_idx):
+		return
+	var box := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.38, 0.38, 0.38)
+	box.mesh = bm
+	box.position = _track_world_at(g_idx, 0.34)
+	box.rotation_degrees = Vector3(25.0, 45.0, 20.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.78, 0.18)
+	mat.metallic = 0.45
+	mat.roughness = 0.22
+	mat.emission_enabled = true
+	mat.emission = Color(0.24, 0.90, 1.0)
+	mat.emission_energy_multiplier = 0.60
+	box.material_override = mat
+	_mode_props_root.add_child(box)
+	_powerup_boxes[g_idx] = box
+
+func _on_mode_turn_start(cur_t: int) -> void:
+	if _gameplay_mode == "classic":
+		return
+	_turn_counter += 1
+	# Kurangi durasi perisai emas milik tim yang sedang giliran
+	for pi in range(_pawns_per_player):
+		var sk: String = "%d_%d" % [cur_t, pi]
+		if int(_shield_turns.get(sk, 0)) > 0:
+			_shield_turns[sk] = int(_shield_turns[sk]) - 1
+
+	# Mode Meteor Arena: hantam target peringatan sebelumnya & pilih 2 target baru tiap 4 giliran
+	if _gameplay_mode == "meteor":
+		if not _meteor_targets.is_empty():
+			for mg in _meteor_targets:
+				var mpos: Vector3 = _track_world_at(int(mg), 0.10)
+				_spawn_shockwave(mpos, Color(1.0, 0.25, 0.14), 2.4)
+				_spawn_vfx_burst(mpos + Vector3(0.0, 0.4, 0.0), Color(1.0, 0.48, 0.14), 14, 1.5, 1.8)
+				for ot in _active_teams:
+					var olist: Array = _pawns[ot] as Array
+					for opi in range(olist.size()):
+						var opw: Dictionary = olist[opi] as Dictionary
+						var ost: int = int(opw["steps"])
+						if ost >= 0 and ost <= 50:
+							var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[int(ot)]) + ost) % 52
+							if og == int(mg) and not _safe_stars.has(og):
+								opw["steps"] = -1
+								var hp: Vector3 = LudoBoardBuilder.pawn_world_pos(int(ot), opi, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+								(opw["node"] as Node3D).position = hp
+								_set_chat("☄️ METEOR menghantam pion %s kembali ke markas!" % String((_players[ot] as Dictionary)["name"]))
+			for mk in _meteor_markers:
+				if is_instance_valid(mk):
+					(mk as Node3D).queue_free()
+			_meteor_markers.clear()
+			_meteor_targets.clear()
+		if _turn_counter % 4 == 0:
+			var cands: Array = []
+			for g in range(52):
+				if not _safe_stars.has(g):
+					cands.append(g)
+			cands.shuffle()
+			for k in range(mini(2, cands.size())):
+				var tg: int = int(cands[k])
+				_meteor_targets.append(tg)
+				var mk := MeshInstance3D.new()
+				var mm := TorusMesh.new()
+				mm.inner_radius = 0.34
+				mm.outer_radius = 0.44
+				mk.mesh = mm
+				mk.position = _track_world_at(tg, 0.06)
+				var mat := StandardMaterial3D.new()
+				mat.albedo_color = Color(1.0, 0.18, 0.14)
+				mat.emission_enabled = true
+				mat.emission = Color(1.0, 0.18, 0.14)
+				mat.emission_energy_multiplier = 1.1
+				mk.material_override = mat
+				_mode_props_root.add_child(mk)
+				_meteor_markers.append(mk)
+			_set_chat("☄️ PERINGATAN METEOR! 2 petak merah akan dihantam giliran berikutnya!")
+
+	# Mode Rebut Mahkota: pembawa mahkota mencetak +2 poin tiap awal gilirannya
+	if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2:
+		var ht: int = int(_king_crown_holder[0])
+		if ht == cur_t:
+			var np: int = int(_king_crown_pts.get(ht, 0)) + 2
+			_king_crown_pts[ht] = np
+			_set_chat("👑 %s memegang Mahkota Emas (%d / 15 poin)!" % [String((_players[ht] as Dictionary)["name"]), np])
+			if np >= 15:
+				_on_team_finished(ht)
+				return
+
+	# Mode Ultimate Dadu: jika bar ULTI tim mencapai 100%, beri info siap lempar Dadu Emas
+	if _gameplay_mode == "skill_card" and int(_ulti_charge.get(cur_t, 0)) >= 100:
+		_ulti_charge[cur_t] = 0
+		_set_chat("🃏 ULTIMATE DADU %s AKTIF! Lemparan Emas 6 otomatis!" % String((_players[cur_t] as Dictionary)["name"]))
+		if _sync.can_run_authority():
+			get_tree().create_timer(0.35).timeout.connect(func():
+				if is_inside_tree() and _phase == "wait_roll" and _current_team() == cur_t:
+					_do_roll(6)
+			)
+
+func _on_mode_capture(attacker_t: int, attacker_p: int, victim_t: int, victim_p: int) -> void:
+	if _gameplay_mode == "skill_card":
+		_ulti_charge[attacker_t] = mini(100, int(_ulti_charge.get(attacker_t, 0)) + 50)
+	if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2:
+		if int(_king_crown_holder[0]) == victim_t and int(_king_crown_holder[1]) == victim_p:
+			_king_crown_holder = [attacker_t, attacker_p]
+			_attach_king_crown_to(attacker_t, attacker_p)
+			_set_chat("👑 %s MEREBUT Mahkota Emas dari %s!" % [String((_players[attacker_t] as Dictionary)["name"]), String((_players[victim_t] as Dictionary)["name"])])
+
+func _attach_king_crown_to(t_idx: int, p_idx: int) -> void:
+	if _king_crown_mesh == null or not is_instance_valid(_king_crown_mesh):
+		return
+	var pw: Dictionary = (_pawns[t_idx] as Array)[p_idx] as Dictionary
+	var pnode: Node3D = pw["node"] as Node3D
+	if _king_crown_mesh.get_parent() != pnode:
+		_king_crown_mesh.get_parent().remove_child(_king_crown_mesh)
+		pnode.add_child(_king_crown_mesh)
+	_king_crown_mesh.position = Vector3(0.0, 1.58, 0.0)
+
+func _on_mode_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) -> bool:
+	if _gameplay_mode == "classic":
+		return false
+	if _gameplay_mode == "skill_card" and roll == 6:
+		_ulti_charge[team_idx] = mini(100, int(_ulti_charge.get(team_idx, 0)) + 25)
+	if _gameplay_mode == "king_crown" and final_st >= 56 and _king_crown_holder.size() == 2:
+		if int(_king_crown_holder[0]) == team_idx and int(_king_crown_holder[1]) == pawn_idx:
+			_set_chat("👑 %s FINISH MEMBAWA MAHKOTA EMAS — MENANG INSTAN!" % String((_players[team_idx] as Dictionary)["name"]))
+			_on_team_finished(team_idx)
+			return true
+	if final_st < 0 or final_st > 50:
+		return false
+	var g_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + final_st) % 52
+	var pw: Dictionary = (_pawns[team_idx] as Array)[pawn_idx] as Dictionary
+	var pnode: Node3D = pw["node"] as Node3D
+
+	if _gameplay_mode == "powerup" and _powerup_boxes.has(g_idx):
+		var bx: Node3D = _powerup_boxes[g_idx] as Node3D
+		if is_instance_valid(bx):
+			bx.queue_free()
+		_powerup_boxes.erase(g_idx)
+		var eff: int = randi() % 4
+		if eff == 0:
+			_shield_turns["%d_%d" % [team_idx, pawn_idx]] = 2
+			_spawn_shockwave(pnode.position, GOLD, 2.0)
+			_set_chat("🛡️ %s mendapat PERISAI EMAS (kebal 2 giliran)!" % String((_players[team_idx] as Dictionary)["name"]))
+		elif eff == 1:
+			var nst: int = mini(50, final_st + 3)
+			pw["steps"] = nst
+			pnode.position = LudoBoardBuilder.pawn_world_pos(team_idx, pawn_idx, nst, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+			_spawn_shockwave(pnode.position, NEON, 2.0)
+			_set_chat("⚡ %s dapat TURBO DASH +3 langkah!" % String((_players[team_idx] as Dictionary)["name"]))
+		elif eff == 2:
+			# Swap dengan pion lawan terdepan di jalur luar
+			var best_t: int = -1
+			var best_p: int = -1
+			var best_st: int = -1
+			for ot in _active_teams:
+				if int(ot) == team_idx:
+					continue
+				var olist: Array = _pawns[ot] as Array
+				for opi in range(olist.size()):
+					var ost: int = int((olist[opi] as Dictionary)["steps"])
+					if ost >= 0 and ost <= 50 and ost > best_st:
+						best_st = ost
+						best_t = int(ot)
+						best_p = opi
+			if best_t >= 0:
+				var opw: Dictionary = (_pawns[best_t] as Array)[best_p] as Dictionary
+				var my_g: int = g_idx
+				var opp_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[best_t]) + best_st) % 52
+				var new_my_st: int = posmod(opp_g - int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]), 52)
+				var new_opp_st: int = posmod(my_g - int(LudoBoardBuilder.START_TRACK_INDEX[best_t]), 52)
+				pw["steps"] = new_my_st
+				opw["steps"] = new_opp_st
+				pnode.position = LudoBoardBuilder.pawn_world_pos(team_idx, pawn_idx, new_my_st, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+				(opw["node"] as Node3D).position = LudoBoardBuilder.pawn_world_pos(best_t, best_p, new_opp_st, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+				_spawn_shockwave(pnode.position, Color(0.86, 0.36, 1.0), 2.2)
+				_set_chat("🔄 SWAP! %s bertukar posisi dengan %s!" % [String((_players[team_idx] as Dictionary)["name"]), String((_players[best_t] as Dictionary)["name"])])
+		else:
+			# Ranjau: pion lawan terdepan mundur 3 langkah
+			for ot in _active_teams:
+				if int(ot) == team_idx:
+					continue
+				var olist: Array = _pawns[ot] as Array
+				for opi in range(olist.size()):
+					var opw: Dictionary = olist[opi] as Dictionary
+					var ost: int = int(opw["steps"])
+					if ost >= 3 and ost <= 50:
+						opw["steps"] = ost - 3
+						(opw["node"] as Node3D).position = LudoBoardBuilder.pawn_world_pos(int(ot), opi, ost - 3, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
+						_set_chat("💣 RANJAU! Pion %s terpental mundur 3 langkah!" % String((_players[ot] as Dictionary)["name"]))
+						break
+				break
+		# Respawn kotak di petak baru
+		for _try in range(12):
+			var rg: int = randi() % 52
+			if not _safe_stars.has(rg) and not _powerup_boxes.has(rg):
+				_spawn_powerup_box(rg)
+				break
+
+	elif _gameplay_mode == "reverse" and _reverse_portals.has(g_idx):
+		_reverse_dir = -_reverse_dir
+		_spawn_shockwave(pnode.position, Color(0.76, 0.36, 1.0), 2.4)
+		_set_chat("🌀 PORTAL REVERSE! Arah giliran seluruh papan berbalik!")
+
+	elif _gameplay_mode == "king_crown" and _king_crown_idx == g_idx:
+		_king_crown_idx = -1
+		_king_crown_holder = [team_idx, pawn_idx]
+		_attach_king_crown_to(team_idx, pawn_idx)
+		_spawn_shockwave(pnode.position, GOLD, 2.4)
+		_set_chat("👑 %s mengambil MAHKOTA EMAS 3D!" % String((_players[team_idx] as Dictionary)["name"]))
+	return false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:

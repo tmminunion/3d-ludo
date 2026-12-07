@@ -34,6 +34,21 @@ var _board_id: String = LudoCatalog.DEFAULT_BOARD_ID
 var _dice_id: String = LudoCatalog.DEFAULT_DICE_ID
 var _flag_id: String = LudoCatalog.DEFAULT_FLAG_ID
 var _pawn_id: String = PawnCatalog.DEFAULT_PAWN_ID
+var _gameplay_mode: String = "classic"
+
+const GAMEPLAY_MODES: Array = [
+	{"id": "classic",    "icon": "🎲", "title": "KLASIK LUDO",     "sub": "Aturan Ludo 3D standar (bisa di semua map)",                       "col": Color(0.28, 0.86, 1.00)},
+	{"id": "powerup",    "icon": "⚡", "title": "LUDO TURBO",      "sub": "Kotak Power-Up 3D: Perisai, Swap Posisi, Dash +3 & Ranjau",        "col": Color(1.00, 0.78, 0.20)},
+	{"id": "reverse",    "icon": "🌀", "title": "REVERSE CHAOS",   "sub": "4 Portal Panah membalik arah putaran seluruh papan",               "col": Color(0.76, 0.44, 1.00)},
+	{"id": "meteor",     "icon": "☄️", "title": "METEOR ARENA",    "sub": "Zona merah peringatan + hantaman Meteor 3D tiap 4 ronde",          "col": Color(1.00, 0.42, 0.24)},
+	{"id": "skill_card", "icon": "🃏", "title": "ULTIMATE DADU",   "sub": "Bar ULTI penuh: Dadu Kendali 1-6, Dadu Ganda, Bekukan",            "col": Color(0.24, 0.92, 0.62)},
+	{"id": "king_crown", "icon": "👑", "title": "REBUT MAHKOTA",   "sub": "Ambil Mahkota Emas 3D di jalur, kumpulkan 15 poin untuk menang",   "col": Color(1.00, 0.84, 0.24)},
+]
+var _gmode_icon_lbl: Label = null
+var _gmode_title_lbl: Label = null
+var _gmode_sub_lbl: Label = null
+var _gmode_idx_lbl: Label = null
+var _gmode_ring: PanelContainer = null
 
 var _swatches: Dictionary = {}
 var _mode_opt: OptionButton = null
@@ -402,35 +417,42 @@ func _build_sub_menu_view() -> Control:
 	var rcol: VBoxContainer = right.body
 	rcol.add_theme_constant_override("separation", 12)
 
-	# 1. Baris map aktif: thumbnail · nama · GANTI MAP
-	var map_bar := HBoxContainer.new()
-	map_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_bar.add_theme_constant_override("separation", 10)
-	rcol.add_child(map_bar)
+	# 1. Pemilih MODE GAME (menggantikan Pilih Map — pilih map sudah di Lobi Utama)
+	var mode_bar := HBoxContainer.new()
+	mode_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mode_bar.add_theme_constant_override("separation", 8)
+	rcol.add_child(mode_bar)
+
+	var prev_gm := ToonKit.btn("◀", "orange", 18, Vector2(48, 62))
+	prev_gm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ToonSkin.button(prev_gm, "btn_orange", 18.0, 18.0)
+	prev_gm.pressed.connect(func(): _step_gameplay_mode(-1))
+	mode_bar.add_child(prev_gm)
 
 	var map_box := PanelContainer.new()
 	map_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.14, 0.44, 0.92), 22, Color(0.50, 0.76, 1.0, 0.45), 2), 10.0, 8.0, 14.0, 8.0))
-	map_bar.add_child(map_box)
+	mode_bar.add_child(map_box)
 
 	var mrow := HBoxContainer.new()
 	mrow.add_theme_constant_override("separation", 12)
 	map_box.add_child(mrow)
 
-	var thumb_ring := PanelContainer.new()
-	thumb_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	thumb_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(ToonStyle.GOLD, 16, ToonStyle.GOLD_DK, 2, 2), 3.0, 3.0, 3.0, 3.0))
-	mrow.add_child(thumb_ring)
-	_board_thumb = ToonKit.round_tex_rect(null, Vector2(88, 62), 13.0)
-	thumb_ring.add_child(_board_thumb)
+	_gmode_ring = PanelContainer.new()
+	_gmode_ring.custom_minimum_size = Vector2(56, 56)
+	_gmode_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, GOLD, 2, 2), 4.0, 4.0, 4.0, 4.0))
+	mrow.add_child(_gmode_ring)
+	_gmode_icon_lbl = UiTheme.label("🎲", 26, Color(1, 1, 1), 2)
+	_gmode_ring.add_child(_gmode_icon_lbl)
 
 	var miv := VBoxContainer.new()
 	miv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	miv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	miv.add_theme_constant_override("separation", 0)
+	miv.add_theme_constant_override("separation", 1)
 	mrow.add_child(miv)
 
-	var pick_lbl := UiTheme.label("Pilih Map", 13, ToonStyle.TEXT_SOFT, 3)
+	var pick_lbl := UiTheme.label("Pilih Mode Game", 12, ToonStyle.TEXT_SOFT, 2)
 	pick_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	miv.add_child(pick_lbl)
 
@@ -439,27 +461,27 @@ func _build_sub_menu_view() -> Control:
 	mt_row.add_theme_constant_override("separation", 8)
 	miv.add_child(mt_row)
 
-	_board_title_lbl = UiTheme.label("CANDY LOLLIPOP", 20, GOLD, 5)
-	_board_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_board_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_board_title_lbl.clip_text = true
-	mt_row.add_child(_board_title_lbl)
+	_gmode_title_lbl = UiTheme.label("KLASIK LUDO", 19, GOLD, 5)
+	_gmode_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_gmode_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gmode_title_lbl.clip_text = true
+	mt_row.add_child(_gmode_title_lbl)
 
-	_board_idx_lbl = UiTheme.label("1 / 7", 13, ToonStyle.TEXT_SOFT, 3)
-	_board_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	mt_row.add_child(_board_idx_lbl)
+	_gmode_idx_lbl = UiTheme.label("1 / 6", 12, ToonStyle.TEXT_SOFT, 2)
+	_gmode_idx_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mt_row.add_child(_gmode_idx_lbl)
 
-	_board_sub_lbl = UiTheme.label("Panggung 3D Ludo", 12, ToonStyle.TEXT_SOFT, 2)
-	_board_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_board_sub_lbl.clip_text = true
-	_board_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	miv.add_child(_board_sub_lbl)
+	_gmode_sub_lbl = UiTheme.label("Aturan Ludo 3D standar (bisa di semua map)", 11, ToonStyle.TEXT_SOFT, 2)
+	_gmode_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_gmode_sub_lbl.clip_text = true
+	_gmode_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	miv.add_child(_gmode_sub_lbl)
 
-	var change_b := ToonKit.btn("◀ GANTI MAP", "orange", 17, Vector2(150, 56))
-	change_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ToonSkin.button(change_b, "btn_orange", 26.0, 23.0)
-	change_b.pressed.connect(func(): change_map_requested.emit())
-	map_bar.add_child(change_b)
+	var next_gm := ToonKit.btn("▶", "orange", 18, Vector2(48, 62))
+	next_gm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ToonSkin.button(next_gm, "btn_orange", 18.0, 18.0)
+	next_gm.pressed.connect(func(): _step_gameplay_mode(1))
+	mode_bar.add_child(next_gm)
 
 	# 2. Dropdown Mode · Pemain · Format
 	_tab_match_box = VBoxContainer.new()
@@ -581,6 +603,21 @@ func _board_thumb_tex(board_id: String) -> Texture2D:
 	return LudoCatalog.get_thumb_texture(board_id)
 
 # ---------------------------------------------------------------- DAFTAR PAPAN / PION GLB / DADU / BENDERA
+func _step_gameplay_mode(dir: int) -> void:
+	var cur_i: int = _gameplay_mode_index(_gameplay_mode)
+	var next_i: int = (cur_i + dir + GAMEPLAY_MODES.size()) % GAMEPLAY_MODES.size()
+	_gameplay_mode = String((GAMEPLAY_MODES[next_i] as Dictionary).get("id", "classic"))
+	_refresh_option_buttons()
+
+func _gameplay_mode_index(mid: String) -> int:
+	for i in range(GAMEPLAY_MODES.size()):
+		if String((GAMEPLAY_MODES[i] as Dictionary).get("id", "")) == mid:
+			return i
+	return 0
+
+func _gameplay_mode_info(mid: String) -> Dictionary:
+	return GAMEPLAY_MODES[_gameplay_mode_index(mid)] as Dictionary
+
 func _rebuild_board_list() -> void:
 	_board_ids = LudoCatalog.list_board_ids()
 	if not _board_ids.has(_board_id) and not _board_ids.is_empty():
@@ -680,6 +717,21 @@ func _pick_color(idx: int) -> void:
 	sync_state(_state)
 
 func _on_start_pressed() -> void:
+	var gm_idx: int = _gameplay_mode_index(_gameplay_mode)
+	var gm_d: Dictionary = GAMEPLAY_MODES[gm_idx] as Dictionary
+	var gm_col: Color = gm_d.get("col", GOLD) as Color
+	if _gmode_icon_lbl != null:
+		_gmode_icon_lbl.text = String(gm_d.get("icon", "🎲"))
+	if _gmode_ring != null:
+		_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, gm_col, 2, 2), 4.0, 4.0, 4.0, 4.0))
+	if _gmode_title_lbl != null:
+		_gmode_title_lbl.text = String(gm_d.get("title", "KLASIK LUDO"))
+		_gmode_title_lbl.add_theme_color_override("font_color", gm_col.lightened(0.18))
+	if _gmode_sub_lbl != null:
+		_gmode_sub_lbl.text = String(gm_d.get("sub", ""))
+	if _gmode_idx_lbl != null:
+		_gmode_idx_lbl.text = "%d / %d" % [gm_idx + 1, GAMEPLAY_MODES.size()]
+
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	if not bool(li.get("unlocked", true)):
 		var can_buy: bool = bool(li.get("can_buy", false))
@@ -736,6 +788,7 @@ func _on_start_pressed() -> void:
 		"dice_id": _dice_id,
 		"flag_id": _flag_id,
 		"pawn_id": _pawn_id,
+		"gameplay_mode": _gameplay_mode,
 	}
 	opts["dice_seed"] = absi(randi()) | 1
 	if _net_active():
@@ -810,6 +863,21 @@ func _refresh_option_buttons() -> void:
 				break
 		_pawn_idx_lbl.text = "%d / %d" % [p_idx + 1, maxi(1, _pawn_list.size())]
 
+	var gm_idx: int = _gameplay_mode_index(_gameplay_mode)
+	var gm_d: Dictionary = GAMEPLAY_MODES[gm_idx] as Dictionary
+	var gm_col: Color = gm_d.get("col", GOLD) as Color
+	if _gmode_icon_lbl != null:
+		_gmode_icon_lbl.text = String(gm_d.get("icon", "🎲"))
+	if _gmode_ring != null:
+		_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, gm_col, 2, 2), 4.0, 4.0, 4.0, 4.0))
+	if _gmode_title_lbl != null:
+		_gmode_title_lbl.text = String(gm_d.get("title", "KLASIK LUDO"))
+		_gmode_title_lbl.add_theme_color_override("font_color", gm_col.lightened(0.18))
+	if _gmode_sub_lbl != null:
+		_gmode_sub_lbl.text = String(gm_d.get("sub", ""))
+	if _gmode_idx_lbl != null:
+		_gmode_idx_lbl.text = "%d / %d" % [gm_idx + 1, GAMEPLAY_MODES.size()]
+
 	var li: Dictionary = LudoCatalog.get_lock_info(_board_id)
 	var unlocked: bool = bool(li.get("unlocked", true))
 
@@ -853,11 +921,12 @@ func _refresh_option_buttons() -> void:
 			_summary_lbl.text = String(fli.get("hint", "Bendera markas terkunci (DLC / Battle Pass)"))
 		else:
 			var p_nm: String = String(PawnCatalog.find_pawn(_pawn_id).get("name", "Buddy Klasik"))
-			_summary_lbl.text = "%dP · %d Pion · %s · %s · %s" % [
+			var gm_nm: String = String(_gameplay_mode_info(_gameplay_mode).get("title", "KLASIK"))
+			_summary_lbl.text = "%s · %dP · %d Pion · %s · %s" % [
+				gm_nm,
 				_player_count,
 				_pawns_per_player,
 				p_nm,
-				LudoCatalog.get_dice_title(_dice_id),
 				LudoCatalog.get_board_title(_board_id),
 			]
 

@@ -158,10 +158,10 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 
 ---
 
-## Phase 14: 5 Mode Gameplay Anti-Mainstream — All Maps & Map Khusus (Planned — detail di `PLAN_GAMEPLAY_MODES.md`)
-- [ ] **14.0 Fondasi Selector Mode & Config Per-Map (`LudoLobby.gd`, `LudoMode.gd`, `LudoSync.gd`):** Tambah pilihan mode gameplay di Sub-Menu (bisa dipakai di semua map atau dikunci/preset khusus map via `rules.gameplay_mode` & `allowed_modes`).
-- [ ] **14.1 Item 1 — Ludo Turbo Power-Up & Swap (`powerup`):** Kotak misteri 3D (Perisai Emas, Tukar Posisi/Swap, Dash +3, Ranjau Petak) — semua map / signature `hutan_jamur`, `candy_lollipop`, `neon_nexus`.
-- [ ] **14.2 Item 2 — Reverse Chaos (`reverse`):** 4 Petak Portal Panah yang membalik arah putaran papan — semua map / signature `kastil_penyihir`, `sky_island`, `copper_lab`.
-- [ ] **14.3 Item 3 — Meteor Arena (`meteor`):** Zona merah peringatan 1 giliran + hantaman Meteor/Petir 3D — semua map / signature `bromo_lava`, `gurun_malam`, `hutan_naga`.
-- [ ] **14.4 Item 4 — Ultimate Dadu (`skill_card`):** Bar ULTI dengan 3 kartu (Dadu Kendali 1–6, Dadu Ganda, Bekukan Lawan) — semua map / signature `royal_gold`, `istana_langit`, `taman_sakura`.
-- [ ] **14.5 Item 5 — Rebut Mahkota (`king_crown`):** 1 Mahkota Emas 3D perebutan di jalur luar (+2 poin/giliran, menang di 15 poin atau Finish bawa mahkota) — semua map / signature `candi_nusantara`, `monas_jakarta`, `raja_ampat`, `pasar_apung`.
+## Phase 14: 5 Mode Gameplay Anti-Mainstream — All Maps & Map Khusus (Done — detail di `PLAN_GAMEPLAY_MODES.md`)
+- [x] **14.0 Fondasi Selector Mode di Sub-Menu (`LudoLobby.gd`, `LudoMode.gd`):** Hapus pilih map di Sub-Menu (pilih map tetap di Main Lobby) dan ganti dengan pemilih **Mode Game** (`KLASIK LUDO`, `LUDO TURBO`, `REVERSE CHAOS`, `METEOR ARENA`, `ULTIMATE DADU`, `REBUT MAHKOTA`) yang bisa dipakai di semua 21 map.
+- [x] **14.1 Item 1 — Ludo Turbo Power-Up & Swap (`powerup`):** Kotak misteri 3D (Perisai Emas kebal 2 giliran, Tukar Posisi/Swap, Dash +3, Ranjau mundur 3 langkah) + auto-respawn.
+- [x] **14.2 Item 2 — Reverse Chaos (`reverse`):** 4 Petak Portal Panah 3D yang membalik arah giliran seluruh papan.
+- [x] **14.3 Item 3 — Meteor Arena (`meteor`):** 2 zona merah peringatan 1 giliran + hantaman Meteor 3D tiap 4 ronde.
+- [x] **14.4 Item 4 — Ultimate Dadu (`skill_card`):** Bar ULTI (+50% makan, +25% angka 6) memicu Dadu Emas 6 otomatis saat 100%.
+- [x] **14.5 Item 5 — Rebut Mahkota (`king_crown`):** 1 Mahkota Emas 3D perebutan di jalur luar (+2 poin/giliran, rebut saat makan, menang instan di 15 poin atau Finish bawa mahkota).
