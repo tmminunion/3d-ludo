@@ -4154,13 +4154,12 @@ func _show_cinematic_banner(title_txt: String, sub_txt: String, accent: Color, h
 			_cine_banner = null
 	)
 
-func _play_capture_cinematic(impact_pos: Vector3, attacker_col: Color, attacker_name: String, victim_name: String) -> void:
+func _play_capture_cinematic(impact_pos: Vector3, attacker_col: Color, _attacker_name: String, _victim_name: String) -> void:
 	LudoVfx.spawn_capture_impact(self, impact_pos, attacker_col)
 	if _phase == "game_over" or _victory_orbit_active:
 		return
-	# Kamera tetap normal & stabil (tanpa zoom-in / miring / slow-mo mendadak agar gameplay nyaman)
+	# Kamera tetap normal & stabil tanpa popup card tulisan agar layar gameplay bersih
 	_cam_shake_amp = 0.06
-	_show_cinematic_banner("KO! · PION TERMAKAN!", "%s  ⚔  %s" % [attacker_name.to_upper(), victim_name.to_upper()], attacker_col.lerp(GOLD, 0.35), 0.72)
 
 func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String, stars: int, caps: int, placement: int) -> void:
 	Engine.time_scale = 1.0
