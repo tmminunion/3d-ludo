@@ -233,39 +233,10 @@ static func launch_throwable_3d(host: Node3D, start_p: Vector3, end_p: Vector3, 
 static func spawn_capture_impact(host: Node3D, pos: Vector3, attacker_col: Color) -> void:
 	if host == null or not is_instance_valid(host):
 		return
-	# Pilar cahaya dramatis sesaat saat pion lawan tertangkap
-	var beam := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.52
-	cm.bottom_radius = 0.22
-	cm.height = 4.6
-	cm.radial_segments = 14
-	beam.mesh = cm
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(attacker_col.r, attacker_col.g, attacker_col.b, 0.72)
-	bmat.emission_enabled = true
-	bmat.emission = attacker_col.lerp(GOLD, 0.45)
-	bmat.emission_energy_multiplier = 2.6
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam.material_override = bmat
-	beam.position = Vector3(pos.x, pos.y + 2.1, pos.z)
-	beam.scale = Vector3(0.35, 0.2, 0.35)
-	host.add_child(beam)
-
-	var tw := host.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(beam, "scale", Vector3(1.35, 1.15, 1.35), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.tween_property(bmat, "albedo_color:a", 0.0, 0.46).set_delay(0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(func():
-		if is_instance_valid(beam):
-			beam.queue_free()
-	)
-
-	spawn_shockwave(host, pos, Color(1.0, 0.26, 0.20), 2.8)
-	spawn_shockwave(host, pos + Vector3(0.0, 0.12, 0.0), attacker_col.lerp(GOLD, 0.35), 2.0)
-	spawn_vfx_burst(host, pos + Vector3(0.0, 0.55, 0.0), attacker_col, 18, 1.85, 2.2)
+	# Efek impact bersih di permukaan petak (tanpa pilar cahaya tinggi ke atas agar nyaman dilihat)
+	spawn_shockwave(host, pos, Color(1.0, 0.26, 0.20), 2.4)
+	spawn_shockwave(host, pos + Vector3(0.0, 0.08, 0.0), attacker_col.lerp(GOLD, 0.35), 1.8)
+	spawn_vfx_burst(host, pos + Vector3(0.0, 0.45, 0.0), attacker_col, 14, 1.55, 1.8)
 
 static func spawn_firework(host: Node3D, launch_pos: Vector3, col: Color, burst_height: float = 5.4) -> void:
 	if host == null or not is_instance_valid(host):

@@ -4158,34 +4158,8 @@ func _play_capture_cinematic(impact_pos: Vector3, attacker_col: Color, attacker_
 	LudoVfx.spawn_capture_impact(self, impact_pos, attacker_col)
 	if _phase == "game_over" or _victory_orbit_active:
 		return
-	_cam_cine_mode = "capture"
-	_cam_cine_target = impact_pos + Vector3(0.0, 0.45, 0.0)
-	_cam_cine_dist = 11.2
-	_cam_cine_pitch = deg_to_rad(34.0)
-	_cam_cine_yaw_off = deg_to_rad(14.0 if randf() < 0.5 else -14.0)
-	_cam_shake_amp = 0.24
-	if _cam_cine_tw != null and _cam_cine_tw.is_valid():
-		_cam_cine_tw.kill()
-	_cam_cine_tw = create_tween()
-	_cam_cine_tw.set_ignore_time_scale(true)
-	_cam_cine_tw.tween_method(func(w: float):
-		_cam_cine_weight = w
-		_apply_camera_pose()
-	, _cam_cine_weight, 1.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_cam_cine_tw.tween_interval(0.42)
-	_cam_cine_tw.tween_method(func(w: float):
-		_cam_cine_weight = w
-		_apply_camera_pose()
-	, 1.0, 0.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_cam_cine_tw.tween_callback(func():
-		if _cam_cine_mode == "capture":
-			_cam_cine_mode = ""
-	)
-	# Micro slow-mo dramatis 0.16s (real-time, pasti kembali ke 1.0)
-	Engine.time_scale = 0.52
-	get_tree().create_timer(0.16, true, false, true).timeout.connect(func():
-		Engine.time_scale = 1.0
-	)
+	# Kamera tetap normal & stabil (tanpa zoom-in / miring / slow-mo mendadak agar gameplay nyaman)
+	_cam_shake_amp = 0.06
 	_show_cinematic_banner("KO! · PION TERMAKAN!", "%s  ⚔  %s" % [attacker_name.to_upper(), victim_name.to_upper()], attacker_col.lerp(GOLD, 0.35), 0.72)
 
 func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String, stars: int, caps: int, placement: int) -> void:
@@ -4193,11 +4167,11 @@ func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String
 	var wcol: Color = (_team_colors[winner_t] as Color) if (winner_t >= 0 and winner_t < _team_colors.size()) else GOLD
 	var ctr_p: Vector3 = LudoBoardBuilder.center_portal_pos(_tile_h, _home_step_rise)
 
-	# 1. Kamera zoom-in & mulai orbit 360° megah di puncak panggung
+	# 1. Kamera orbit 360° nyaman dengan jarak normal
 	_cam_cine_mode = "victory"
-	_cam_cine_target = ctr_p + Vector3(0.0, 0.55, 0.0)
-	_cam_cine_dist = 13.8
-	_cam_cine_pitch = deg_to_rad(30.0)
+	_cam_cine_target = ctr_p + Vector3(0.0, 0.35, 0.0)
+	_cam_cine_dist = 18.5
+	_cam_cine_pitch = deg_to_rad(38.0)
 	_cam_cine_yaw_off = 0.0
 	_victory_orbit_active = true
 	_victory_vfx_cd = 2.2
