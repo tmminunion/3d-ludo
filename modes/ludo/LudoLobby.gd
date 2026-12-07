@@ -37,14 +37,14 @@ var _pawn_id: String = PawnCatalog.DEFAULT_PAWN_ID
 var _gameplay_mode: String = "classic"
 
 const GAMEPLAY_MODES: Array = [
-	{"id": "classic",    "icon": "🎲", "title": "KLASIK LUDO",     "sub": "Aturan Ludo 3D standar (bisa di semua map)",                       "col": Color(0.28, 0.86, 1.00)},
-	{"id": "powerup",    "icon": "⚡", "title": "LUDO TURBO",      "sub": "Kotak Power-Up 3D: Perisai, Swap Posisi, Dash +3 & Ranjau",        "col": Color(1.00, 0.78, 0.20)},
-	{"id": "reverse",    "icon": "🌀", "title": "REVERSE CHAOS",   "sub": "4 Portal Panah membalik arah putaran seluruh papan",               "col": Color(0.76, 0.44, 1.00)},
-	{"id": "meteor",     "icon": "☄️", "title": "METEOR ARENA",    "sub": "Zona merah peringatan + hantaman Meteor 3D tiap 4 ronde",          "col": Color(1.00, 0.42, 0.24)},
-	{"id": "skill_card", "icon": "🃏", "title": "ULTIMATE DADU",   "sub": "Bar ULTI penuh: Dadu Kendali 1-6, Dadu Ganda, Bekukan",            "col": Color(0.24, 0.92, 0.62)},
-	{"id": "king_crown", "icon": "👑", "title": "REBUT MAHKOTA",   "sub": "Ambil Mahkota Emas 3D di jalur, kumpulkan 15 poin untuk menang",   "col": Color(1.00, 0.84, 0.24)},
+	{"id": "classic",    "icon_path": "res://assets/ui/toon/icon_rule_dice.png",    "title": "KLASIK LUDO",     "sub": "Aturan Ludo 3D standar (bisa di semua map)",                       "col": Color(0.28, 0.86, 1.00)},
+	{"id": "powerup",    "icon_path": "res://assets/ui/toon/icon_mode_turbo.png",   "title": "LUDO TURBO",      "sub": "Kotak Power-Up 3D: Perisai, Swap Posisi, Dash +3 & Ranjau",        "col": Color(1.00, 0.78, 0.20)},
+	{"id": "reverse",    "icon_path": "res://assets/ui/toon/icon_mode_reverse.png", "title": "REVERSE CHAOS",   "sub": "4 Portal Panah membalik arah putaran seluruh papan",               "col": Color(0.76, 0.44, 1.00)},
+	{"id": "meteor",     "icon_path": "res://assets/ui/toon/icon_mode_meteor.png",  "title": "METEOR ARENA",    "sub": "Zona merah peringatan + hantaman Meteor 3D tiap 4 ronde",          "col": Color(1.00, 0.42, 0.24)},
+	{"id": "skill_card", "icon_path": "res://assets/ui/toon/icon_mode_skill.png",   "title": "ULTIMATE DADU",   "sub": "Bar ULTI penuh: Dadu Kendali 1-6, Dadu Ganda, Bekukan",            "col": Color(0.24, 0.92, 0.62)},
+	{"id": "king_crown", "icon_path": "res://assets/ui/toon/icon_bp_crown.png",     "title": "REBUT MAHKOTA",   "sub": "Ambil Mahkota Emas 3D di jalur, kumpulkan 15 poin untuk menang",   "col": Color(1.00, 0.84, 0.24)},
 ]
-var _gmode_icon_lbl: Label = null
+var _gmode_icon_tex: TextureRect = null
 var _gmode_title_lbl: Label = null
 var _gmode_sub_lbl: Label = null
 var _gmode_idx_lbl: Label = null
@@ -370,7 +370,7 @@ func _build_sub_menu_view() -> Control:
 	stage_row.add_child(next_p)
 
 	# Pil nama karakter + warna aktif
-	_stage_pill = ToonKit.ToonPill.new("★ BUDDY KLASIK · BIRU", ToonStyle.PANEL_DEEP, Color(1, 1, 1), 18)
+	_stage_pill = ToonKit.ToonPill.new("BUDDY KLASIK · BIRU", ToonStyle.PANEL_DEEP, Color(1, 1, 1), 18)
 	_stage_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lcol.add_child(_stage_pill)
 
@@ -443,8 +443,13 @@ func _build_sub_menu_view() -> Control:
 	_gmode_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, GOLD, 2, 2), 4.0, 4.0, 4.0, 4.0))
 	mrow.add_child(_gmode_ring)
-	_gmode_icon_lbl = UiTheme.label("🎲", 26, Color(1, 1, 1), 2)
-	_gmode_ring.add_child(_gmode_icon_lbl)
+	_gmode_icon_tex = TextureRect.new()
+	_gmode_icon_tex.custom_minimum_size = Vector2(46, 46)
+	_gmode_icon_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_gmode_icon_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists("res://assets/ui/toon/icon_rule_dice.png"):
+		_gmode_icon_tex.texture = load("res://assets/ui/toon/icon_rule_dice.png") as Texture2D
+	_gmode_ring.add_child(_gmode_icon_tex)
 
 	var miv := VBoxContainer.new()
 	miv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -724,8 +729,10 @@ func _on_start_pressed() -> void:
 	var gm_idx: int = _gameplay_mode_index(_gameplay_mode)
 	var gm_d: Dictionary = GAMEPLAY_MODES[gm_idx] as Dictionary
 	var gm_col: Color = gm_d.get("col", GOLD) as Color
-	if _gmode_icon_lbl != null:
-		_gmode_icon_lbl.text = String(gm_d.get("icon", "🎲"))
+	if _gmode_icon_tex != null:
+		var ip: String = String(gm_d.get("icon_path", "res://assets/ui/toon/icon_rule_dice.png"))
+		if ResourceLoader.exists(ip):
+			_gmode_icon_tex.texture = load(ip) as Texture2D
 	if _gmode_ring != null:
 		_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, gm_col, 2, 2), 4.0, 4.0, 4.0, 4.0))
 	if _gmode_title_lbl != null:
@@ -870,8 +877,10 @@ func _refresh_option_buttons() -> void:
 	var gm_idx: int = _gameplay_mode_index(_gameplay_mode)
 	var gm_d: Dictionary = GAMEPLAY_MODES[gm_idx] as Dictionary
 	var gm_col: Color = gm_d.get("col", GOLD) as Color
-	if _gmode_icon_lbl != null:
-		_gmode_icon_lbl.text = String(gm_d.get("icon", "🎲"))
+	if _gmode_icon_tex != null:
+		var ip: String = String(gm_d.get("icon_path", "res://assets/ui/toon/icon_rule_dice.png"))
+		if ResourceLoader.exists(ip):
+			_gmode_icon_tex.texture = load(ip) as Texture2D
 	if _gmode_ring != null:
 		_gmode_ring.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.08, 0.24, 0.58), 16, gm_col, 2, 2), 4.0, 4.0, 4.0, 4.0))
 	if _gmode_title_lbl != null:
@@ -951,7 +960,7 @@ func _build_online_inline_panel() -> PanelContainer:
 	var hdr_row := HBoxContainer.new()
 	hdr_row.add_theme_constant_override("separation", 8)
 	_online_idle_box.add_child(hdr_row)
-	hdr_row.add_child(ToonKit.ToonPill.new("⚡ ONLINE MABAR", Color(0.16, 0.80, 0.50), Color(0.02, 0.12, 0.08), 13))
+	hdr_row.add_child(ToonKit.ToonPill.new("ONLINE MABAR", Color(0.16, 0.80, 0.50), Color(0.02, 0.12, 0.08), 13))
 	var hdr_lbl := UiTheme.label("Matchmaking Cepat atau Room Bareng Teman", 12, Color(0.82, 0.94, 1.0), 2)
 	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_lbl.clip_text = true
@@ -961,12 +970,12 @@ func _build_online_inline_panel() -> PanelContainer:
 	btn_row.add_theme_constant_override("separation", 8)
 	_online_idle_box.add_child(btn_row)
 
-	var qm_b := ToonKit.btn("⚡ MAIN CEPAT", "green", 15, Vector2(0, 46))
+	var qm_b := ToonKit.btn("MAIN CEPAT", "green", 15, Vector2(0, 46))
 	qm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	qm_b.pressed.connect(_start_quick_match)
 	btn_row.add_child(qm_b)
 
-	var hub_b := ToonKit.btn("🏠 LOBI MABAR & ROOM", "gold", 15, Vector2(0, 46))
+	var hub_b := ToonKit.btn("LOBI MABAR & ROOM", "gold", 15, Vector2(0, 46))
 	hub_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hub_b.pressed.connect(_toggle_mabar)
 	btn_row.add_child(hub_b)
@@ -980,7 +989,7 @@ func _build_online_inline_panel() -> PanelContainer:
 	r_top.add_theme_constant_override("separation", 6)
 	_online_room_box.add_child(r_top)
 
-	_online_room_title = UiTheme.label("● ROOM ------ · 1/4 PEMAIN", 13, GOLD, 3)
+	_online_room_title = UiTheme.label("ROOM ------ · 1/4 PEMAIN", 13, GOLD, 3)
 	_online_room_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_online_room_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r_top.add_child(_online_room_title)
@@ -1044,7 +1053,7 @@ func _refresh_online_inline_panel() -> void:
 	var peers: Array = MabarNet.peers
 	if _online_room_title != null:
 		var role_tag: String = "HOST" if MabarNet.is_host else "TAMU"
-		_online_room_title.text = "● ROOM %s (%s) · %d/%d PEMAIN" % [MabarNet.room_code, role_tag, maxi(1, peers.size()), _player_count]
+		_online_room_title.text = "ROOM %s (%s) · %d/%d PEMAIN" % [MabarNet.room_code, role_tag, maxi(1, peers.size()), _player_count]
 	if _online_roster_lbl != null:
 		var teams: Dictionary = LudoMabarScript.assign_teams(peers, _player_count)
 		var parts: Array = []
