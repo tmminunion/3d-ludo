@@ -173,3 +173,12 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **15.1 Auto-Download DLC Emote/GIF (`scripts/DlcManager.gd`):** Paket `emote_*` otomatis ikut diunduh saat startup bersama aset Mabar lain agar stiker/GIF tampil sinkron tanpa rebuild APK.
 - [x] **15.2 Katalog & Sprite Sheet Parser (`modes/ludo/LudoEmoteCatalog.gd`):** Dukungan `.png`/`.webp`/`.jpg`/`.img`, pembacaan metadata `frames`/`cols`/`rows`/`fps`/`is_gif` dari `meta_json`, crop Frame 0 (`AtlasTexture`) via `get_emote_icon_texture()`, dan prioritas emote DLC terbaru di baris atas grid.
 - [x] **15.3 Bubble 3D Animasi GIF & Badge (`modes/ludo/LudoVfx.gd`, `modes/ludo/LudoMode.gd`):** `Sprite3D` memutar `hframes`/`vframes`/`frame` sesuai `fps` untuk GIF animasi + normalisasi `pixel_size`, serta badge `GIF` pada tombol emote di panel.
+
+
+---
+
+## Phase 16: Sistem QA DLC (`draft` → `review` → `published`) + Mode QA & APK `3D Ludo QA` (Planned — detail di `PLAN_DLC_QA.md`)
+- [ ] **16.1 Server QA Status (`crate-buddies` `api/dlc.js`):** Tambah kolom `qa_status` (`draft | review | published | archived`), `qa_notes`, filter `?channel=review&qa_key=...` (`no-store`), dan aksi `set_qa_status` (migrasi aman: DLC lama `active=1` otomatis `published`).
+- [ ] **16.2 Studio QA Controls (`3d-ludo-studio`):** Default publish ke `review` (Siap QA), filter status (`Draft / Review / Published / Archived`), serta tombol 1-klik **Kirim ke QA** & **Approve & Publish Live** di `LivePackagesSection.tsx`.
+- [ ] **16.3 Client Opsi A — Mode QA di APK Utama (`scripts/DlcManager.gd` + UI Settings/Lobi):** Toggle Mode QA via PIN (simpan di `user://qa_mode.cfg`), request `?channel=review`, tombol Refresh DLC instan, dan badge `QA MODE` di lobi.
+- [ ] **16.4 Client Opsi B — APK Staging Terpisah Tanpa Clone (`.github/workflows/build-qa-apk.yml`):** Build otomatis `id.nufat.ludo3d.qa` (`3D Ludo QA`) dengan `qa_build.cfg` aktif dari repo yang sama agar bisa di-install berdampingan dengan APK Play Store.
