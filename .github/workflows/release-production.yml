@@ -272,8 +272,23 @@ jobs:
           if bg.exists():
               bs = bg.read_text(encoding="utf-8")
               if "com.google.gms:google-services" not in bs:
-                  if "dependencies {" in bs:
-                      bs = bs.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+                  if "buildscript {" in bs:
+                      idx = bs.find("dependencies {", bs.find("buildscript {"))
+                      if idx != -1:
+                          pos = idx + len("dependencies {")
+                          bs = bs[:pos] + "\n        classpath 'com.google.gms:google-services:4.4.2'" + bs[pos:]
+                  else:
+                      bs = (
+                          "buildscript {\n"
+                          "    repositories {\n"
+                          "        google()\n"
+                          "        mavenCentral()\n"
+                          "    }\n"
+                          "    dependencies {\n"
+                          "        classpath 'com.google.gms:google-services:4.4.2'\n"
+                          "    }\n"
+                          "}\n\n"
+                      ) + bs
               if "com.google.gms.google-services" not in bs:
                   bs += "\napply plugin: 'com.google.gms.google-services'\n"
               bg.write_text(bs, encoding="utf-8")
