@@ -11,7 +11,7 @@ const Loc = preload("res://scripts/Loc.gd")
 # Status kunci/buka per map dapat diatur secara live dari Admin Panel (paket config `board_<id>` atau `ludo` `<id>` di server DLC).
 const BUILTIN_UNLOCK_RULES: Dictionary = {}
 
-const BUILTIN_ORDER: Array = ["samudra_karang", "istana_langit", "monas_jakarta", "kutub_kristal", "candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "sawah_padi", "sawah_aurora", "candi_nusantara", "royal_gold", "neon_nexus", "gurun_malam", "kastil_penyihir", "hutan_naga"]
+const BUILTIN_ORDER: Array = ["samudra_karang", "bromo_lava", "pasar_apung", "taman_sakura", "raja_ampat", "hutan_jamur", "istana_langit", "monas_jakarta", "kutub_kristal", "candy_lollipop", "sky_island", "copper_lab", "rumah_adat", "sawah_padi", "sawah_aurora", "candi_nusantara", "royal_gold", "neon_nexus", "gurun_malam", "kastil_penyihir", "hutan_naga"]
 const DEFAULT_BOARD_ID: String = "samudra_karang"
 
 const DLC_DICE_DIR: String = "user://dlc/dice"
@@ -1461,6 +1461,11 @@ const DEFAULT_MAP_RANK_BONUS: Dictionary = {
 	"gurun_malam": 3,
 	"kastil_penyihir": 5,
 	"hutan_naga": 5,
+	"bromo_lava": 5,
+	"taman_sakura": 4,
+	"hutan_jamur": 4,
+	"raja_ampat": 3,
+	"pasar_apung": 2,
 	"candy_lollipop": 1,
 	"candi_nusantara": 1,
 	"royal_gold": 1,

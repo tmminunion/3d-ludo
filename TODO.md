@@ -145,3 +145,13 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [ ] **12.14 Aset per map:** poster + backdrop (`poster_<id>.jpg`, `bg_<id>.jpg`) dan thumbnail DLC; daftarkan di katalog & manifest Studio.
 - [ ] **12.15 Uji tiap map:** muat di Lobi, 2P & 4P, format Klasik & Cepat, performa di perangkat Android.
 - [ ] **12.16 Redesign Lobi/sub-menu bertema Fantasi** (referensi biru-emas bubbly; ganti gaya `CyberUiKit`/`CyberPageKit` yang sci-fi) — sub-task terpisah, tentukan cakupan dulu.
+
+---
+
+## Phase 13: 5 Map Core Baru Nusantara & Fantasi dengan Track Naik-Turun & Zona Aman 3D Kustom (Done)
+- [x] **13.1 Kawah Bromo Lava (`bromo_lava`, `+5 PTS`):** Jalur batu vulkanik berretak lava (`elevation: pyramid 0.65`), kawah menyala di pusat (`center_style: volcano`), menara batu bara di markas (`yard_deco: lava_spire`), zona aman 4 obor obsidian, aturan `6×2` + blokade.
+- [x] **13.2 Pasar Apung Lampion (`pasar_apung`, `+2 PTS`):** Papan dermaga kayu di atas sungai senja (`elevation: rolling 0.32`), paviliun lampion di tengah (`center_style: lantern_pavilion`), perahu jukung di 4 markas (`yard_deco: jukung_boat`), zona aman lentera dermaga, aturan standar `6×3` + `+1` capture.
+- [x] **13.3 Taman Sakura Torii (`taman_sakura`, `+4 PTS`):** Jalur batu Zen & kelopak sakura (`elevation: pyramid 0.50`), pagoda emas di pusat (`center_style: pagoda`), pohon sakura di 4 markas (`yard_deco: sakura_tree`), zona aman **Gerbang Torii Merah Mini**, aturan blokade (`x2`).
+- [x] **13.4 Raja Ampat Karst (`raja_ampat`, `+3 PTS`):** Pulau karst hijau di 4 sudut (`yard_deco: karst_island`), jembatan batu-kayu di atas laguna biru (`elevation: rolling 0.28`), menara pandang karst di pusat (`center_style: karst_tower`), zona aman kompas emas, aturan klasik (`+0` capture).
+- [x] **13.5 Kota Jamur Kunang-Kunang (`hutan_jamur`, `+4 PTS`):** Petak topi jamur warna-warni (`elevation: rolling 0.36`), jamur raksasa bercahaya di tengah (`center_style: giant_mushroom`), gugus jamur menyala di 4 markas (`yard_deco: glow_mushroom`), zona aman kelopak bunga bercahaya, aturan `6×2`.
+- [x] **13.6 Aset Poster & Backdrop + Katalog, Server Rank & Studio Manifest:** Generate `poster_<id>.jpg` & `bg_<id>.jpg` (1280×720) untuk ke-5 map, daftarkan di `LudoCatalog.gd`, `LudoMainLobby.gd`, `RANK_RULES.md`, server `_ludo_rank.js`, dan `web-studio/data/manifest.json`.

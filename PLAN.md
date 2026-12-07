@@ -52,7 +52,7 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
    └── Sinkronisasi Mabar via LudoNet & MabarNet + pelaporan statistik/ranking/misi
 ```
 
-- **10 Map Core Bawaan (`modes/ludo/boards/*.json`):** `samudra_karang` (*Laguna Karang Mutiara* — default utama), `kutub_kristal` (*Gletser Aurora Kristal*), `candy_lollipop`, `sky_island`, `copper_lab`, `rumah_adat`, `sawah_padi`, `candi_nusantara`, `royal_gold`, dan `neon_nexus`.
+- **21 Map Core Bawaan (`modes/ludo/boards/*.json`):** 16 map sebelumnya (`samudra_karang`, `istana_langit`, `monas_jakarta`, `kutub_kristal`, `candy_lollipop`, `sky_island`, `copper_lab`, `rumah_adat`, `sawah_padi`, `sawah_aurora`, `candi_nusantara`, `royal_gold`, `neon_nexus`, `gurun_malam`, `kastil_penyihir`, `hutan_naga`) + **5 Map Core Baru Phase 13** (`bromo_lava`, `pasar_apung`, `taman_sakura`, `raja_ampat`, `hutan_jamur`) lengkap dengan elevasi `pyramid`/`rolling`, zona aman 3D tematik, dekorasi 3D markas & pusat Finish, serta bonus rank `+PTS` sinkron server.
 - **28 Dadu 3D Core Bawaan (`modes/ludo/LudoCatalog.gd` & `assets/ludo/dice/`):** Termasuk 10 dadu futuristik ber-atlas UV 3×2 & emisi mata dadu HDR (`quantum_core`, `mecha_titanium`, `plasma_vortex`, `matrix_cipher`, `holo_prism`, `cyber_samurai`, `ion_thruster`, `solar_fusion`, `cryo_zero`, `omega_singularity`).
 
 ---

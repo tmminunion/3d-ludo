@@ -2328,6 +2328,454 @@ static func _build_dragon_coil_3d(body_col: Color, glow_col: Color, gold_col: Co
 	n.scale = Vector3.ONE * scale_f
 	return n
 
+# --- Phase 13: Builder 3D untuk 5 Map Baru (Bromo Lava, Pasar Apung, Taman Sakura, Raja Ampat, Kota Jamur) ---
+static func _build_volcano_3d(rock_c: Color, lava_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var rock_m := _mat(rock_c, 0.78, 0.08, 0.0)
+	var lava_m := _mat(lava_c, 0.16, 0.10, 0.95)
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.46
+	cm.bottom_radius = 1.18
+	cm.height = 1.18
+	cm.radial_segments = 10
+	cone.mesh = cm
+	cone.position = Vector3(0.0, 0.59, 0.0)
+	cone.material_override = rock_m
+	n.add_child(cone)
+
+	var pool := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.42
+	pm.bottom_radius = 0.36
+	pm.height = 0.12
+	pm.radial_segments = 10
+	pool.mesh = pm
+	pool.position = Vector3(0.0, 1.16, 0.0)
+	pool.material_override = lava_m
+	n.add_child(pool)
+
+	for i in range(4):
+		var ang: float = float(i) * PI * 0.5 + 0.35
+		var vein := MeshInstance3D.new()
+		var vm := BoxMesh.new()
+		vm.size = Vector3(0.11, 0.85, 0.09)
+		vein.mesh = vm
+		vein.position = Vector3(cos(ang) * 0.72, 0.56, sin(ang) * 0.72)
+		vein.rotation = Vector3(sin(ang) * 0.48, -ang, -cos(ang) * 0.48)
+		vein.material_override = lava_m
+		n.add_child(vein)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_lava_spire_3d(rock_c: Color, lava_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var rock_m := _mat(rock_c, 0.75, 0.10, 0.0)
+	var lava_m := _mat(lava_c, 0.18, 0.10, 0.85)
+	var sp := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.08
+	sm.bottom_radius = 0.42
+	sm.height = 1.25
+	sm.radial_segments = 6
+	sp.mesh = sm
+	sp.position = Vector3(0.0, 0.62, 0.0)
+	sp.material_override = rock_m
+	n.add_child(sp)
+	var orb := MeshInstance3D.new()
+	var om := SphereMesh.new()
+	om.radius = 0.16
+	orb.mesh = om
+	orb.position = Vector3(0.0, 1.32, 0.0)
+	orb.material_override = lava_m
+	n.add_child(orb)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_lantern_pavilion_3d(wood_c: Color, gold_c: Color, red_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var wood_m := _mat(wood_c, 0.68, 0.06, 0.0)
+	var gold_m := _mat(gold_c, 0.24, 0.72, 0.35)
+	var lan_m := _mat(red_c, 0.20, 0.08, 0.78)
+	for sx in [-0.52, 0.52]:
+		for sz in [-0.52, 0.52]:
+			var p := MeshInstance3D.new()
+			var pm := CylinderMesh.new()
+			pm.top_radius = 0.065
+			pm.bottom_radius = 0.075
+			pm.height = 1.05
+			p.mesh = pm
+			p.position = Vector3(sx, 0.52, sz)
+			p.material_override = wood_m
+			n.add_child(p)
+	var roof := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.12
+	rm.bottom_radius = 1.08
+	rm.height = 0.48
+	rm.radial_segments = 4
+	roof.mesh = rm
+	roof.position = Vector3(0.0, 1.26, 0.0)
+	roof.rotation_degrees = Vector3(0.0, 45.0, 0.0)
+	roof.material_override = gold_m
+	n.add_child(roof)
+	var lan := MeshInstance3D.new()
+	var lm := SphereMesh.new()
+	lm.radius = 0.30
+	lm.height = 0.52
+	lan.mesh = lm
+	lan.position = Vector3(0.0, 0.74, 0.0)
+	lan.material_override = lan_m
+	n.add_child(lan)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_jukung_boat_3d(wood_c: Color, team_c: Color, gold_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var wood_m := _mat(wood_c, 0.65, 0.08, 0.0)
+	var team_m := _mat(team_c, 0.42, 0.10, 0.05)
+	var gold_m := _mat(gold_c, 0.22, 0.55, 0.65)
+	var hull := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.46, 0.20, 1.08)
+	hull.mesh = hm
+	hull.position = Vector3(0.0, 0.12, 0.0)
+	hull.material_override = wood_m
+	n.add_child(hull)
+	var canopy := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.42, 0.22, 0.48)
+	canopy.mesh = cm
+	canopy.position = Vector3(0.0, 0.30, 0.0)
+	canopy.material_override = team_m
+	n.add_child(canopy)
+	var lamp := MeshInstance3D.new()
+	var lm := SphereMesh.new()
+	lm.radius = 0.11
+	lamp.mesh = lm
+	lamp.position = Vector3(0.0, 0.46, 0.42)
+	lamp.material_override = gold_m
+	n.add_child(lamp)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_pagoda_3d(red_c: Color, gold_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var red_m := _mat(red_c, 0.44, 0.16, 0.06)
+	var gold_m := _mat(gold_c, 0.22, 0.78, 0.24)
+	var y_cur: float = 0.0
+	for tier in range(3):
+		var sc: float = 1.0 - float(tier) * 0.24
+		var body := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.95 * sc, 0.36, 0.95 * sc)
+		body.mesh = bm
+		body.position = Vector3(0.0, y_cur + 0.18, 0.0)
+		body.material_override = red_m
+		n.add_child(body)
+		var roof := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.32 * sc
+		rm.bottom_radius = 0.96 * sc
+		rm.height = 0.22
+		rm.radial_segments = 4
+		roof.mesh = rm
+		roof.position = Vector3(0.0, y_cur + 0.44, 0.0)
+		roof.rotation_degrees = Vector3(0.0, 45.0, 0.0)
+		roof.material_override = gold_m
+		n.add_child(roof)
+		y_cur += 0.50
+	var spire := MeshInstance3D.new()
+	var spm := CylinderMesh.new()
+	spm.top_radius = 0.02
+	spm.bottom_radius = 0.08
+	spm.height = 0.46
+	spire.mesh = spm
+	spire.position = Vector3(0.0, y_cur + 0.20, 0.0)
+	spire.material_override = gold_m
+	n.add_child(spire)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_sakura_tree_3d(pink_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var bark_m := _mat(Color(0.32, 0.20, 0.14), 0.80, 0.04, 0.0)
+	var pink_m := _mat(pink_c, 0.55, 0.02, 0.08)
+	var pink2_m := _mat(pink_c.lightened(0.18), 0.52, 0.02, 0.10)
+	var trunk := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.10
+	tm.bottom_radius = 0.16
+	tm.height = 0.92
+	trunk.mesh = tm
+	trunk.position = Vector3(0.0, 0.46, 0.0)
+	trunk.material_override = bark_m
+	n.add_child(trunk)
+	for off in [Vector3(0.0, 1.08, 0.0), Vector3(0.28, 0.96, 0.16), Vector3(-0.26, 0.94, -0.14), Vector3(0.04, 0.98, -0.26)]:
+		var puff := MeshInstance3D.new()
+		var pm := SphereMesh.new()
+		pm.radius = 0.34
+		puff.mesh = pm
+		puff.position = off as Vector3
+		puff.material_override = pink2_m if (off as Vector3).y > 1.0 else pink_m
+		n.add_child(puff)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_karst_tower_3d(green_c: Color, gold_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var rock_m := _mat(Color(0.55, 0.54, 0.46), 0.78, 0.06, 0.0)
+	var green_m := _mat(green_c, 0.65, 0.04, 0.02)
+	var gold_m := _mat(gold_c, 0.22, 0.78, 0.24)
+	var base := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.72
+	bm.bottom_radius = 1.06
+	bm.height = 0.86
+	bm.radial_segments = 8
+	base.mesh = bm
+	base.position = Vector3(0.0, 0.43, 0.0)
+	base.material_override = rock_m
+	n.add_child(base)
+	var cap := MeshInstance3D.new()
+	var cm := SphereMesh.new()
+	cm.radius = 0.76
+	cm.height = 0.62
+	cap.mesh = cm
+	cap.position = Vector3(0.0, 0.92, 0.0)
+	cap.material_override = green_m
+	n.add_child(cap)
+	var crown := MeshInstance3D.new()
+	var crm := CylinderMesh.new()
+	crm.top_radius = 0.04
+	crm.bottom_radius = 0.26
+	crm.height = 0.48
+	crm.radial_segments = 6
+	crown.mesh = crm
+	crown.position = Vector3(0.0, 1.38, 0.0)
+	crown.material_override = gold_m
+	n.add_child(crown)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_karst_island_3d(green_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var rock_m := _mat(Color(0.56, 0.54, 0.46), 0.80, 0.05, 0.0)
+	var green_m := _mat(green_c, 0.64, 0.04, 0.02)
+	var r := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.34
+	rm.bottom_radius = 0.48
+	rm.height = 0.62
+	rm.radial_segments = 7
+	r.mesh = rm
+	r.position = Vector3(0.0, 0.31, 0.0)
+	r.material_override = rock_m
+	n.add_child(r)
+	var top := MeshInstance3D.new()
+	var tm := SphereMesh.new()
+	tm.radius = 0.40
+	tm.height = 0.46
+	top.mesh = tm
+	top.position = Vector3(0.0, 0.68, 0.0)
+	top.material_override = green_m
+	n.add_child(top)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_giant_mushroom_3d(cap_c: Color, glow_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var stem_m := _mat(Color(0.95, 0.91, 0.82), 0.56, 0.04, 0.04)
+	var cap_m := _mat(cap_c, 0.38, 0.10, 0.22)
+	var dot_m := _mat(glow_c, 0.16, 0.12, 0.80)
+	var stem := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.24
+	sm.bottom_radius = 0.36
+	sm.height = 0.96
+	stem.mesh = sm
+	stem.position = Vector3(0.0, 0.48, 0.0)
+	stem.material_override = stem_m
+	n.add_child(stem)
+	var cap := MeshInstance3D.new()
+	var cm := SphereMesh.new()
+	cm.radius = 0.92
+	cm.height = 0.72
+	cap.mesh = cm
+	cap.position = Vector3(0.0, 1.06, 0.0)
+	cap.material_override = cap_m
+	n.add_child(cap)
+	for i in range(6):
+		var a: float = float(i) * TAU / 6.0
+		var dot := MeshInstance3D.new()
+		var dm := SphereMesh.new()
+		dm.radius = 0.12
+		dot.mesh = dm
+		dot.position = Vector3(cos(a) * 0.64, 1.18, sin(a) * 0.64)
+		dot.material_override = dot_m
+		n.add_child(dot)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_glow_mushroom_3d(cap_c: Color, glow_c: Color, scale_f: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var main_m := _build_giant_mushroom_3d(cap_c, glow_c, 0.56)
+	n.add_child(main_m)
+	var sub_m := _build_giant_mushroom_3d(glow_c.lerp(cap_c, 0.45), glow_c, 0.34)
+	sub_m.position = Vector3(0.36, 0.0, 0.24)
+	n.add_child(sub_m)
+	n.scale = Vector3.ONE * scale_f
+	return n
+
+static func _build_themed_safe_zone(root: Node3D, style: String, sz_pos: Vector3, star_col: Color, trim_col: Color) -> bool:
+	if style == "volcano":
+		var obs_m := _mat(Color(0.18, 0.14, 0.14), 0.74, 0.12, 0.0)
+		var fire_m := _mat(Color(1.0, 0.46, 0.10), 0.16, 0.10, 0.92)
+		var ring := MeshInstance3D.new()
+		var rm := TorusMesh.new()
+		rm.inner_radius = 0.34
+		rm.outer_radius = 0.41
+		rm.rings = 8
+		rm.ring_segments = 8
+		ring.mesh = rm
+		ring.position = sz_pos + Vector3(0.0, 0.025, 0.0)
+		ring.material_override = fire_m
+		root.add_child(ring)
+		for sx in [-0.41, 0.41]:
+			for sz in [-0.41, 0.41]:
+				var post := MeshInstance3D.new()
+				var pm := CylinderMesh.new()
+				pm.top_radius = 0.055
+				pm.bottom_radius = 0.07
+				pm.height = 0.20
+				pm.radial_segments = 6
+				post.mesh = pm
+				post.position = sz_pos + Vector3(sx, 0.10, sz)
+				post.material_override = obs_m
+				root.add_child(post)
+				var flame := MeshInstance3D.new()
+				var fm := SphereMesh.new()
+				fm.radius = 0.065
+				flame.mesh = fm
+				flame.position = sz_pos + Vector3(sx, 0.23, sz)
+				flame.material_override = fire_m
+				root.add_child(flame)
+		return true
+	elif style == "lantern_pavilion":
+		var wood_m := _mat(Color(0.42, 0.24, 0.12), 0.68, 0.06, 0.0)
+		var lan_m := _mat(Color(1.0, 0.72, 0.22), 0.18, 0.12, 0.72)
+		var ring := MeshInstance3D.new()
+		var rm := TorusMesh.new()
+		rm.inner_radius = 0.34
+		rm.outer_radius = 0.40
+		ring.mesh = rm
+		ring.position = sz_pos + Vector3(0.0, 0.024, 0.0)
+		ring.material_override = lan_m
+		root.add_child(ring)
+		for sx in [-0.41, 0.41]:
+			for sz in [-0.41, 0.41]:
+				var post := MeshInstance3D.new()
+				var pm := CylinderMesh.new()
+				pm.top_radius = 0.04
+				pm.bottom_radius = 0.05
+				pm.height = 0.22
+				post.mesh = pm
+				post.position = sz_pos + Vector3(sx, 0.11, sz)
+				post.material_override = wood_m
+				root.add_child(post)
+				var orb := MeshInstance3D.new()
+				var om := SphereMesh.new()
+				om.radius = 0.065
+				orb.mesh = om
+				orb.position = sz_pos + Vector3(sx, 0.25, sz)
+				orb.material_override = lan_m
+				root.add_child(orb)
+		return true
+	elif style == "pagoda":
+		# Gerbang Torii Merah Mini di 2 sisi petak + medali sakura di lantai
+		var torii_m := _mat(Color(0.88, 0.18, 0.16), 0.42, 0.12, 0.06)
+		var dark_m := _mat(Color(0.14, 0.12, 0.14), 0.60, 0.10, 0.0)
+		var sakura_m := _mat(Color(1.0, 0.70, 0.82), 0.30, 0.08, 0.25)
+		var medal := MeshInstance3D.new()
+		var mm := CylinderMesh.new()
+		mm.top_radius = 0.30
+		mm.bottom_radius = 0.34
+		mm.height = 0.04
+		mm.radial_segments = 5
+		medal.mesh = mm
+		medal.position = sz_pos + Vector3(0.0, 0.02, 0.0)
+		medal.material_override = sakura_m
+		root.add_child(medal)
+		for sx in [-0.40, 0.40]:
+			var p := MeshInstance3D.new()
+			var pm := CylinderMesh.new()
+			pm.top_radius = 0.042
+			pm.bottom_radius = 0.048
+			pm.height = 0.44
+			p.mesh = pm
+			p.position = sz_pos + Vector3(sx, 0.22, -0.38)
+			p.material_override = torii_m
+			root.add_child(p)
+		var beam1 := MeshInstance3D.new()
+		var b1m := BoxMesh.new()
+		b1m.size = Vector3(1.02, 0.06, 0.08)
+		beam1.mesh = b1m
+		beam1.position = sz_pos + Vector3(0.0, 0.44, -0.38)
+		beam1.material_override = dark_m
+		root.add_child(beam1)
+		var beam2 := MeshInstance3D.new()
+		var b2m := BoxMesh.new()
+		b2m.size = Vector3(0.88, 0.045, 0.06)
+		beam2.mesh = b2m
+		beam2.position = sz_pos + Vector3(0.0, 0.34, -0.38)
+		beam2.material_override = torii_m
+		root.add_child(beam2)
+		return true
+	elif style == "karst_tower":
+		var gold_m := _mat(star_col, 0.22, 0.78, 0.24)
+		var aqua_m := _mat(trim_col, 0.22, 0.20, 0.35)
+		var ring := MeshInstance3D.new()
+		var rm := TorusMesh.new()
+		rm.inner_radius = 0.34
+		rm.outer_radius = 0.40
+		ring.mesh = rm
+		ring.position = sz_pos + Vector3(0.0, 0.024, 0.0)
+		ring.material_override = aqua_m
+		root.add_child(ring)
+		for rot_deg in [0.0, 45.0]:
+			var sq := MeshInstance3D.new()
+			var sqm := BoxMesh.new()
+			sqm.size = Vector3(0.42, 0.04, 0.42)
+			sq.mesh = sqm
+			sq.position = sz_pos + Vector3(0.0, 0.024, 0.0)
+			sq.rotation_degrees = Vector3(0.0, rot_deg, 0.0)
+			sq.material_override = gold_m
+			root.add_child(sq)
+		return true
+	elif style == "giant_mushroom":
+		var glow_m := _mat(Color(0.36, 0.96, 0.74), 0.18, 0.10, 0.65)
+		var cap_m := _mat(Color(0.86, 0.34, 0.96), 0.34, 0.10, 0.35)
+		var ring := MeshInstance3D.new()
+		var rm := TorusMesh.new()
+		rm.inner_radius = 0.34
+		rm.outer_radius = 0.40
+		ring.mesh = rm
+		ring.position = sz_pos + Vector3(0.0, 0.024, 0.0)
+		ring.material_override = glow_m
+		root.add_child(ring)
+		for sx in [-0.40, 0.40]:
+			for sz in [-0.40, 0.40]:
+				var cap := MeshInstance3D.new()
+				var cm := SphereMesh.new()
+				cm.radius = 0.085
+				cm.height = 0.09
+				cap.mesh = cm
+				cap.position = sz_pos + Vector3(sx, 0.11, sz)
+				cap.material_override = cap_m
+				root.add_child(cap)
+		return true
+	return false
+
 static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: Dictionary = {}) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "LudoBoardRoot"
@@ -2556,6 +3004,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 						cap.rotation_degrees = Vector3(0.0, 45.0, 0.0)
 						cap.material_override = gold_m
 						root.add_child(cap)
+			elif _build_themed_safe_zone(root, center_style, grid_to_world(cell, tile_h + t_elev), star_col, trim_col):
+				pass
 			else:
 				var st := MeshInstance3D.new()
 				var stm := CylinderMesh.new()
@@ -2792,6 +3242,21 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 				elif yard_deco == "fairy_lantern":
 					deco_node = _build_fairy_lantern_3d(frame_col.lightened(0.10), trim_col, tc.lerp(Color(0.30, 0.78, 0.38), 0.55), 0.58)
 					deco_node.rotation_degrees.y = float(ci_d) * 70.0
+				elif yard_deco == "lava_spire":
+					deco_node = _build_lava_spire_3d(frame_col.lightened(0.10), trim_col, 0.58)
+					deco_node.rotation_degrees.y = float(ci_d) * 60.0
+				elif yard_deco == "jukung_boat":
+					deco_node = _build_jukung_boat_3d(frame_col.lightened(0.14), tc, crown_col, 0.68)
+					deco_node.rotation_degrees.y = float(ci_d) * 90.0 + 35.0
+				elif yard_deco == "sakura_tree":
+					deco_node = _build_sakura_tree_3d(Color(1.0, 0.68, 0.80).lerp(tc, 0.14), 0.66)
+					deco_node.rotation_degrees.y = float(ci_d) * 75.0
+				elif yard_deco == "karst_island":
+					deco_node = _build_karst_island_3d(Color(0.20, 0.68, 0.38).lerp(tc, 0.16), 0.72)
+					deco_node.rotation_degrees.y = float(ci_d) * 50.0
+				elif yard_deco == "glow_mushroom":
+					deco_node = _build_glow_mushroom_3d(tc.lerp(Color(0.86, 0.32, 0.96), 0.45), trim_col, 0.76)
+					deco_node.rotation_degrees.y = float(ci_d) * 65.0
 				if deco_node != null:
 					deco_node.position = Vector3(y_pos.x + dc_off.x * 0.95, yard_h, y_pos.z + dc_off.y * 0.95)
 					root.add_child(deco_node)
@@ -2884,6 +3349,31 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		crown_node.name = "CenterDragonCoil"
 		crown_node.position = Vector3(0.0, center_h + 0.70, 0.0)
 		root.add_child(crown_node)
+	elif center_style == "volcano":
+		var volc := _build_volcano_3d(center_col.lightened(0.14), trim_col, 1.08)
+		volc.name = "CenterVolcano"
+		volc.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(volc)
+	elif center_style == "lantern_pavilion":
+		var pav := _build_lantern_pavilion_3d(center_col.lightened(0.16), crown_col, Color(0.96, 0.26, 0.18), 1.08)
+		pav.name = "CenterLanternPavilion"
+		pav.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(pav)
+	elif center_style == "pagoda":
+		var pag := _build_pagoda_3d(Color(0.86, 0.18, 0.16), crown_col, 1.06)
+		pag.name = "CenterPagoda"
+		pag.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(pag)
+	elif center_style == "karst_tower":
+		var kt := _build_karst_tower_3d(Color(0.20, 0.68, 0.38), crown_col, 1.08)
+		kt.name = "CenterKarstTower"
+		kt.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(kt)
+	elif center_style == "giant_mushroom":
+		var gm := _build_giant_mushroom_3d(Color(0.78, 0.26, 0.94), trim_col, 1.08)
+		gm.name = "CenterGiantMushroom"
+		gm.position = Vector3(0.0, center_h, 0.0)
+		root.add_child(gm)
 	elif center_style == "blackhole":
 		var bh_root := Node3D.new()
 		bh_root.name = "CenterBlackhole"
