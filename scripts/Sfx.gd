@@ -12,6 +12,9 @@ var _lobby_stream: AudioStream
 var _ludo_player: AudioStreamPlayer
 var _ludo_stream: AudioStream
 var active_bgm_id: String = "default"
+var bgm_mode: String = "map" # "map" (ikuti BGM bawaan map) | "playlist" (putar koleksi playlist pemain)
+var bgm_playlist: Array = [] # Array[String] daftar bgm_id pilihan pemain
+var _playlist_idx: int = 0
 var _pending_bgm_id: String = ""
 var _active_map_bgm_id: String = ""
 var _pending_map_bgm_id: String = ""
@@ -140,11 +143,21 @@ func _load_ludo_music() -> AudioStream:
 	return null
 
 func _on_lobby_finished() -> void:
-	if not bgm_muted and _lobby_player != null and _lobby_player.stream != null:
+	if bgm_muted or _lobby_player == null:
+		return
+	if bgm_mode == "playlist" and bgm_playlist.size() > 1:
+		play_next_playlist_track()
+		return
+	if _lobby_player.stream != null:
 		_lobby_player.play()
 
 func _on_ludo_finished() -> void:
-	if not bgm_muted and _ludo_bgm_wanted and _ludo_player != null and _ludo_player.stream != null:
+	if bgm_muted or not _ludo_bgm_wanted or _ludo_player == null:
+		return
+	if bgm_mode == "playlist" and bgm_playlist.size() > 1:
+		play_next_playlist_track()
+		return
+	if _ludo_player.stream != null:
 		_ludo_player.play()
 
 func set_ludo_bgm_active(active: bool) -> void:
@@ -207,6 +220,15 @@ func _load_audio_settings() -> void:
 		active_bgm_id = String(cfg.get_value("audio", "bgm_id", "default")).strip_edges()
 		if active_bgm_id == "":
 			active_bgm_id = "default"
+		var m_val: String = String(cfg.get_value("audio", "bgm_mode", "map")).strip_edges().to_lower()
+		bgm_mode = "playlist" if m_val == "playlist" else "map"
+		var raw_pl: Variant = cfg.get_value("audio", "bgm_playlist", [])
+		bgm_playlist = []
+		if raw_pl is Array:
+			for it in (raw_pl as Array):
+				var sid: String = String(it).strip_edges()
+				if sid != "" and not bgm_playlist.has(sid):
+					bgm_playlist.append(sid)
 
 func _save_audio_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -214,6 +236,8 @@ func _save_audio_settings() -> void:
 	cfg.set_value("audio", "sfx_muted", muted)
 	cfg.set_value("audio", "bgm_muted", bgm_muted)
 	cfg.set_value("audio", "bgm_id", active_bgm_id)
+	cfg.set_value("audio", "bgm_mode", bgm_mode)
+	cfg.set_value("audio", "bgm_playlist", bgm_playlist)
 	cfg.save(CFG_PATH)
 
 func _on_dlc_bgm_updated() -> void:
@@ -248,6 +272,16 @@ func _apply_map_bgm_pkg(pkg_id: String) -> bool:
 	return true
 
 func set_ludo_map_bgm(board_id: String) -> void:
+	if bgm_mode == "playlist" and not bgm_playlist.is_empty():
+		_active_map_bgm_id = ""
+		_pending_map_bgm_id = ""
+		_ludo_bgm_wanted = true
+		if not _play_playlist_current():
+			_ludo_stream = _load_ludo_music()
+			if _ludo_player != null and _ludo_stream != null:
+				_ludo_player.stream = _ludo_stream
+		set_ludo_bgm_active(true)
+		return
 	var bid: String = board_id.strip_edges().to_lower()
 	_active_map_bgm_id = ""
 	_pending_map_bgm_id = ""
@@ -305,6 +339,80 @@ func _load_runtime_bgm_file(file_path: String) -> AudioStream:
 	mp3.loop = true
 	return mp3
 
+func _apply_stream_loop_mode(st: AudioStream, should_loop: bool) -> void:
+	if st == null:
+		return
+	if st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = should_loop
+	elif st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = should_loop
+
+func _should_loop_current_stream() -> bool:
+	return not (bgm_mode == "playlist" and bgm_playlist.size() > 1)
+
+func get_bgm_mode() -> String:
+	return bgm_mode
+
+func set_bgm_mode(mode: String) -> void:
+	var clean: String = "playlist" if mode.strip_edges().to_lower() == "playlist" else "map"
+	if clean == "playlist" and bgm_playlist.is_empty():
+		bgm_playlist.append(active_bgm_id if active_bgm_id != "" else "default")
+	bgm_mode = clean
+	_save_audio_settings()
+	var loop_now: bool = _should_loop_current_stream()
+	_apply_stream_loop_mode(_lobby_stream, loop_now)
+	_apply_stream_loop_mode(_ludo_stream, loop_now)
+	if bgm_mode == "playlist" and not bgm_playlist.is_empty():
+		if not bgm_playlist.has(active_bgm_id):
+			_playlist_idx = 0
+			_play_playlist_current()
+		else:
+			_playlist_idx = bgm_playlist.find(active_bgm_id)
+
+func get_bgm_playlist() -> Array:
+	return bgm_playlist.duplicate()
+
+func is_in_playlist(bgm_id: String) -> bool:
+	return bgm_playlist.has(bgm_id.strip_edges())
+
+func toggle_playlist_track(bgm_id: String) -> bool:
+	var clean: String = bgm_id.strip_edges()
+	if clean == "":
+		return false
+	var added: bool = false
+	if bgm_playlist.has(clean):
+		bgm_playlist.erase(clean)
+		added = false
+		if bgm_playlist.is_empty() and bgm_mode == "playlist":
+			bgm_mode = "map"
+	else:
+		bgm_playlist.append(clean)
+		added = true
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if clean != "default" and clean != "lobby_classic" and dlc != null and dlc.has_method("get_bgm_path"):
+			if String(dlc.call("get_bgm_path", clean)) == "" and dlc.has_method("download_package"):
+				dlc.call("download_package", clean)
+	_save_audio_settings()
+	var loop_now: bool = _should_loop_current_stream()
+	_apply_stream_loop_mode(_lobby_stream, loop_now)
+	_apply_stream_loop_mode(_ludo_stream, loop_now)
+	return added
+
+func _play_playlist_current() -> bool:
+	if bgm_playlist.is_empty():
+		return false
+	_playlist_idx = posmod(_playlist_idx, bgm_playlist.size())
+	var tid: String = String(bgm_playlist[_playlist_idx])
+	return set_active_bgm(tid)
+
+func play_next_playlist_track() -> Dictionary:
+	if bgm_playlist.is_empty():
+		return {"changed": false, "title": get_active_bgm_title(), "downloading": false}
+	_playlist_idx = (_playlist_idx + 1) % bgm_playlist.size()
+	var nid: String = String(bgm_playlist[_playlist_idx])
+	var ok: bool = set_active_bgm(nid)
+	return {"changed": ok, "title": get_active_bgm_title(), "downloading": not ok}
+
 func set_active_bgm(bgm_id: String) -> bool:
 	var clean: String = bgm_id.strip_edges()
 	if clean == "" or clean == "default":
@@ -313,6 +421,9 @@ func set_active_bgm(bgm_id: String) -> bool:
 		_save_audio_settings()
 		_lobby_stream = _load_lobby_music()
 		_ludo_stream = _load_ludo_music()
+		var lp_def: bool = _should_loop_current_stream()
+		_apply_stream_loop_mode(_lobby_stream, lp_def)
+		_apply_stream_loop_mode(_ludo_stream, lp_def)
 		if _lobby_player != null:
 			_lobby_player.stream = _lobby_stream
 		if _ludo_player != null:
@@ -328,6 +439,7 @@ func set_active_bgm(bgm_id: String) -> bool:
 		_save_audio_settings()
 		_lobby_stream = st_cls
 		_ludo_stream = st_cls
+		_apply_stream_loop_mode(st_cls, _should_loop_current_stream())
 		if _lobby_player != null:
 			_lobby_player.stream = st_cls
 		if _ludo_player != null:
@@ -353,6 +465,9 @@ func set_active_bgm(bgm_id: String) -> bool:
 	_save_audio_settings()
 	_lobby_stream = st
 	_ludo_stream = st
+	var loop_cur: bool = _should_loop_current_stream()
+	_apply_stream_loop_mode(_lobby_stream, loop_cur)
+	_apply_stream_loop_mode(_ludo_stream, loop_cur)
 	if _lobby_player != null:
 		_lobby_player.stream = st
 	if _ludo_player != null:

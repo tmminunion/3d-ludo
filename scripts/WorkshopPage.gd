@@ -40,6 +40,10 @@ var _voucher_btn: Button = null
 var _pager_box: HBoxContainer = null
 var _page_lbl: Label = null
 var _grid_panel: Control = null
+var _bgm_bar: HBoxContainer = null
+var _bgm_mode_btn: Button = null
+var _bgm_next_btn: Button = null
+var _bgm_now_lbl: Label = null
 var _grid: GridContainer = null
 
 # Area Embedded Galeri Pion 3D (.glb Core + Global DLC)
@@ -404,6 +408,48 @@ func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent_v.add_child(panel)
 	_grid_panel = panel
+
+	_bgm_bar = HBoxContainer.new()
+	_bgm_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bgm_bar.add_theme_constant_override("separation", 10)
+	_bgm_bar.visible = false
+	panel.body.add_child(_bgm_bar)
+
+	_bgm_mode_btn = Button.new()
+	_bgm_mode_btn.text = "MODE: BAWAAN MAP"
+	_bgm_mode_btn.custom_minimum_size = Vector2(240, 42)
+	EsportsStyle.style_btn(_bgm_mode_btn, "cyan", 13, 10)
+	_bgm_mode_btn.pressed.connect(func():
+		var sfx_m: Node = get_node_or_null("/root/Sfx")
+		if sfx_m == null or not sfx_m.has_method("set_bgm_mode"):
+			return
+		var cur_m: String = String(sfx_m.call("get_bgm_mode")) if sfx_m.has_method("get_bgm_mode") else "map"
+		var next_m: String = "map" if cur_m == "playlist" else "playlist"
+		sfx_m.call("set_bgm_mode", next_m)
+		if _status_lbl != null:
+			_status_lbl.text = "Mode Playlist Saya aktif! Lagu koleksimu akan berputar otomatis saat main." if next_m == "playlist" else "Mode Bawaan Map aktif! Setiap map memutar musik tematiknya masing-masing."
+		_rebuild_grid()
+	)
+	_bgm_bar.add_child(_bgm_mode_btn)
+
+	_bgm_next_btn = Button.new()
+	_bgm_next_btn.text = "NEXT LAGU ▶"
+	_bgm_next_btn.custom_minimum_size = Vector2(150, 42)
+	EsportsStyle.style_btn(_bgm_next_btn, "gold", 13, 10)
+	_bgm_next_btn.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("play_next_playlist_track"):
+			var res_n: Dictionary = sfx_n.call("play_next_playlist_track") as Dictionary
+			if _status_lbl != null:
+				_status_lbl.text = "Memutar lagu berikutnya: %s" % String(res_n.get("title", "BGM"))
+			_rebuild_grid()
+	)
+	_bgm_bar.add_child(_bgm_next_btn)
+
+	_bgm_now_lbl = UiTheme.label("", 13, EsportsStyle.TEXT_PRIMARY, 2)
+	_bgm_now_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bgm_now_lbl.clip_text = true
+	_bgm_bar.add_child(_bgm_now_lbl)
 
 	_grid = GridContainer.new()
 	_grid.columns = 3
@@ -981,6 +1027,7 @@ func _collect_items() -> Array:
 				"badge": bbadge,
 				"unlocked": bunl,
 				"equipped": beq,
+				"in_playlist": bool(sfx_n.call("is_in_playlist", bid)) if (sfx_n != null and sfx_n.has_method("is_in_playlist")) else false,
 				"can_equip": bunl and not beq,
 				"can_buy": (not bunl) and bool(bli.get("can_buy", false)),
 				"cost_vp": int(bli.get("cost_vp", 0)),
@@ -1020,9 +1067,33 @@ func _collect_items() -> Array:
 
 	return out
 
+func _refresh_bgm_bar() -> void:
+	if _bgm_bar == null:
+		return
+	var is_bgm_tab: bool = (_active_cat == "bgm")
+	_bgm_bar.visible = is_bgm_tab
+	if not is_bgm_tab:
+		return
+	var sfx_b: Node = get_node_or_null("/root/Sfx")
+	var mode_s: String = String(sfx_b.call("get_bgm_mode")) if (sfx_b != null and sfx_b.has_method("get_bgm_mode")) else "map"
+	var pl_arr: Array = (sfx_b.call("get_bgm_playlist") as Array) if (sfx_b != null and sfx_b.has_method("get_bgm_playlist")) else []
+	var now_t: String = String(sfx_b.call("get_active_bgm_title")) if (sfx_b != null and sfx_b.has_method("get_active_bgm_title")) else "Bawaan"
+	if _bgm_mode_btn != null:
+		if mode_s == "playlist":
+			_bgm_mode_btn.text = "MODE: PLAYLIST SAYA (%d)" % pl_arr.size()
+			EsportsStyle.style_btn(_bgm_mode_btn, "emerald", 13, 10)
+		else:
+			_bgm_mode_btn.text = "MODE: BAWAAN MAP"
+			EsportsStyle.style_btn(_bgm_mode_btn, "cyan", 13, 10)
+	if _bgm_next_btn != null:
+		_bgm_next_btn.visible = (mode_s == "playlist" and pl_arr.size() > 1)
+	if _bgm_now_lbl != null:
+		_bgm_now_lbl.text = "Sedang diputar: %s" % now_t
+
 func _rebuild_grid() -> void:
 	if _grid == null:
 		return
+	_refresh_bgm_bar()
 	_grid.columns = 4 if _active_cat == "dice" else 3
 	for ch in _grid.get_children():
 		ch.queue_free()
@@ -1171,6 +1242,41 @@ func _make_card(it: Dictionary) -> Control:
 	sub.max_lines_visible = 2
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vb.add_child(sub)
+
+	if String(it.get("kind", "")) == "bgm" and is_unl:
+		var bgm_row := HBoxContainer.new()
+		bgm_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bgm_row.add_theme_constant_override("separation", 6)
+		var raw_b: String = String(it.get("raw_id", ""))
+		var ttl_b: String = String(it.get("title", raw_b))
+		var in_pl: bool = bool(it.get("in_playlist", false))
+
+		var play_b: Button = ToonKit.done_btn("DIPUTAR", 13, Vector2(0, 44)) if is_eq else ToonKit.btn("PUTAR", "blue", 13, Vector2(0, 44))
+		play_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not is_eq:
+			play_b.pressed.connect(func():
+				var sfx_eq: Node = get_node_or_null("/root/Sfx")
+				if sfx_eq != null and sfx_eq.has_method("set_active_bgm"):
+					var ok_bgm: bool = bool(sfx_eq.call("set_active_bgm", raw_b))
+					if _status_lbl != null:
+						_status_lbl.text = ("%s diputar! Musik latar aktif diperbarui." % ttl_b) if ok_bgm else ("Mengunduh %s... Akan diputar otomatis begitu selesai." % ttl_b)
+				_rebuild_grid()
+			)
+		bgm_row.add_child(play_b)
+
+		var pl_b: Button = ToonKit.btn("✓ PLAYLIST" if in_pl else "+ PLAYLIST", "green" if in_pl else "slate", 12, Vector2(0, 44))
+		pl_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pl_b.pressed.connect(func():
+			var sfx_pl: Node = get_node_or_null("/root/Sfx")
+			if sfx_pl != null and sfx_pl.has_method("toggle_playlist_track"):
+				var added: bool = bool(sfx_pl.call("toggle_playlist_track", raw_b))
+				if _status_lbl != null:
+					_status_lbl.text = ("%s ditambahkan ke Playlist Saya!" % ttl_b) if added else ("%s dihapus dari Playlist Saya." % ttl_b)
+			_rebuild_grid()
+		)
+		bgm_row.add_child(pl_b)
+		vb.add_child(bgm_row)
+		return card
 
 	var act_btn: Button
 	if is_eq:
