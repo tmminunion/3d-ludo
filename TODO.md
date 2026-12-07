@@ -183,3 +183,13 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **16.2 Studio QA Controls (`3d-ludo-studio`):** Default publish ke `review` (Siap QA), filter status (`Draft / Review / Published / Archived`), serta tombol 1-klik **Kirim ke QA** & **Approve & Publish Live** di `LivePackagesSection.tsx`.
 - [x] **16.3 Client Opsi A — Shop Kode Voucher & Mode QA (`scripts/DlcManager.gd`, `scripts/WorkshopPage.gd`, `scripts/LudoMainLobby.gd`):** Tombol **VOUCHER** di Shop sebagai gerbang kode promo & kode DLC Preview (`QA-LUDO-2026` / `QA-OFF`), simpan di `user://qa_mode.cfg`, request `?channel=review`, dan badge `QA PREVIEW` di lobi.
 - [x] **16.4 Client Opsi B — APK Staging Terpisah Tanpa Clone (`.github/workflows/build-qa-apk.yml`):** Build otomatis `id.nufat.ludo3d.qa` (`3D Ludo QA`) dengan `qa_build.cfg` aktif dari repo yang sama agar bisa di-install berdampingan dengan APK Play Store.
+
+
+---
+
+## Phase 17: Pro Esports UI Overhaul — Shop, Rank, Leaderboard & Profile (Done)
+- [x] **17.1 Design System (`scripts/EsportsStyle.gd`):** Palet Dark Obsidian-Navy + Glassmorphism + aksen Neon Cyan/Gold/Magenta/Emerald, sudut presisi (`8–12px`), *top accent bar*, tombol Pro Esports tanpa bevel kartun tebal, tab bergaris bawah neon, kartu rarity, & kartu Podium Top 3.
+- [x] **17.2 Shop (`scripts/WorkshopPage.gd`):** Header glassmorphism `ARMORY · SHOP 3D LUDO`, tab kategori neon bar, kartu pion/item dengan border rarity & latar studio gelap.
+- [x] **17.3 Rank (`scripts/SeasonProgressPage.gd`):** Header `SEASON & RANK DIVISION`, Hero Player Card obsidian-emas, progress bar slim bercahaya, 4 stat chip tajam, & panel ladder/hadiah Esports.
+- [x] **17.4 Leaderboard (`scripts/RankingPanel.gd`):** Podium **TOP 3 CHAMPION** (#2 Perak kiri, #1 Emas tengah lebih tinggi bermahkota, #3 Perunggu kanan), tabel turnamen modern #4+, & tab Esports.
+- [x] **17.5 Profile (`scripts/ProfilePage.gd`):** Seragamkan `HudFrame`, header bar glassmorphism, & judul `PLAYER PROFILE & LOADOUT` dengan `EsportsStyle.gd`.

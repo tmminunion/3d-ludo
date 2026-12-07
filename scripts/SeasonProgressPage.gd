@@ -8,6 +8,7 @@ extends VBoxContainer
 const UiTheme = preload("res://scripts/UiTheme.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
+const EsportsStyle = preload("res://scripts/EsportsStyle.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const AvatarCatalog = preload("res://scripts/AvatarCatalog.gd")
@@ -99,24 +100,20 @@ func _make_bar(bar_h: float, fill_col: Color) -> ProgressBar:
 	pb.value = 0.0
 	pb.custom_minimum_size = Vector2(0, bar_h)
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bg_sb := ToonStyle.sbox(ToonStyle.INK_BLUE, int(bar_h * 0.5), ToonStyle.PANEL_LIGHT, 2, 2, 0)
-	pb.add_theme_stylebox_override("background", bg_sb)
-	var fill_sb := ToonStyle.sbox(fill_col, int(bar_h * 0.5), fill_col.lightened(0.28), 2, 3, 2)
-	pb.add_theme_stylebox_override("fill", fill_sb)
+	EsportsStyle.style_progress_bar(pb, fill_col, int(bar_h * 0.5))
 	return pb
 
 func _make_stat_tile(title_txt: String, accent: Color) -> Dictionary:
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 14, accent, 2, 4, 3), 10.0, 5.0, 10.0, 7.0))
+	tile.add_theme_stylebox_override("panel", EsportsStyle.card_box(accent, false, false, 10, 6.0))
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 1)
 	tile.add_child(vb)
-	var k_l := UiTheme.label(title_txt.to_upper(), 10, TEXT_SOFT, 1)
+	var k_l := UiTheme.label(title_txt.to_upper(), 10, EsportsStyle.TEXT_MUTED, 1)
 	vb.add_child(k_l)
-	var v_l := UiTheme.label("0", 16, accent.lightened(0.18), 3)
+	var v_l := UiTheme.label("0", 16, accent.lightened(0.18), 2)
 	vb.add_child(v_l)
 	return {"panel": tile, "val": v_l}
 
@@ -136,25 +133,29 @@ func _build_ui() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	outer.add_child(root_vb)
 
-	# 1. HEADER TOONKIT
+	# 1. HEADER PRO ESPORTS
+	var head_panel := PanelContainer.new()
+	head_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_panel.add_theme_stylebox_override("panel", EsportsStyle.header_bar_box(EsportsStyle.GOLD))
+	root_vb.add_child(head_panel)
+
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	root_vb.add_child(head)
+	head_panel.add_child(head)
 
-	var back_b: Button = ToonKit.btn("KEMBALI", "blue", 14, Vector2(124, 44))
+	var back_b := Button.new()
+	back_b.text = "← KEMBALI"
+	back_b.custom_minimum_size = Vector2(126, 42)
+	EsportsStyle.style_btn(back_b, "dark", 14, 10)
 	back_b.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_b)
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 20, GOLD, 3, 5, 6), 22.0, 5.0, 22.0, 7.0))
 	var phb := HBoxContainer.new()
 	phb.alignment = BoxContainer.ALIGNMENT_CENTER
 	phb.add_theme_constant_override("separation", 10)
-	plate.add_child(phb)
 	if ResourceLoader.exists("res://assets/ui/toon/icon_bp_crown.png"):
 		var tr := TextureRect.new()
 		tr.texture = load("res://assets/ui/toon/icon_bp_crown.png") as Texture2D
@@ -162,12 +163,11 @@ func _build_ui() -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		phb.add_child(tr)
-	var ttl_l := UiTheme.label("SEASON & PANGKAT", 20, Color(1.0, 1.0, 1.0), 5)
-	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	var ttl_l := UiTheme.label("SEASON & RANK DIVISION", 20, EsportsStyle.TEXT_PRIMARY, 2)
 	phb.add_child(ttl_l)
-	var tag_pill := ToonKit.ToonPill.new("ROAD TO RAJA", GOLD, ToonStyle.INK_BLUE, 10)
+	var tag_pill := ToonKit.ToonPill.new("ROAD TO RAJA", EsportsStyle.GOLD, Color(0.12, 0.07, 0.01), 10)
 	phb.add_child(tag_pill)
-	title_wrap.add_child(plate)
+	title_wrap.add_child(phb)
 	head.add_child(title_wrap)
 
 	var right_hb := HBoxContainer.new()
@@ -175,14 +175,17 @@ func _build_ui() -> void:
 	right_hb.alignment = BoxContainer.ALIGNMENT_END
 	head.add_child(right_hb)
 
-	_season_pill = ToonKit.ToonPill.new("S1-2026", ToonStyle.PANEL_DEEP, Color(0.92, 0.98, 1.0), 12)
+	_season_pill = ToonKit.ToonPill.new("S1-2026", EsportsStyle.SURFACE_ALT, EsportsStyle.CYAN, 11)
 	right_hb.add_child(_season_pill)
 
 	var vp_pill_pair: Array = ToonKit.wallet_pill("vp", 14)
 	_vp_pill_lbl = vp_pill_pair[1] as Label
 	right_hb.add_child(vp_pill_pair[0] as Control)
 
-	var sync_b: Button = ToonKit.btn("SYNC", "gold", 14, Vector2(96, 44))
+	var sync_b := Button.new()
+	sync_b.text = "SYNC"
+	sync_b.custom_minimum_size = Vector2(92, 42)
+	EsportsStyle.style_btn(sync_b, "gold", 14, 10)
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -191,8 +194,8 @@ func _build_ui() -> void:
 			if rc.has_method("fetch_leaderboard"):
 				rc.fetch_leaderboard(25)
 		var dlc: Node = get_node_or_null("/root/DlcManager")
-		if dlc != null and dlc.has_method("refresh_manifest"):
-			dlc.call("refresh_manifest")
+		if dlc != null and dlc.has_method("refresh_now"):
+			dlc.call("refresh_now")
 	)
 	right_hb.add_child(sync_b)
 
@@ -209,8 +212,9 @@ func _build_ui() -> void:
 	body.add_theme_constant_override("separation", 14)
 	root_vb.add_child(body)
 
-	# --- Kolom Kiri: ToonPanel Pangkat Aktif ---
+	# --- Kolom Kiri: Esports Player Card Pangkat Aktif ---
 	var hero_panel := ToonKit.ToonPanel.new("PANGKAT AKTIF")
+	hero_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.GOLD, 12, 12.0))
 	hero_panel.custom_minimum_size = Vector2(304, 0)
 	hero_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hero_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -259,8 +263,7 @@ func _build_ui() -> void:
 	# Kartu Identitas Akun Pemain
 	var acct_card := PanelContainer.new()
 	acct_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acct_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 16, ToonStyle.PANEL_LIGHT, 2, 4, 3), 10.0, 7.0, 10.0, 8.0))
+	acct_card.add_theme_stylebox_override("panel", EsportsStyle.card_box(EsportsStyle.CYAN, false, false, 10, 8.0))
 	hero_vb.add_child(acct_card)
 
 	var acct_hb := HBoxContainer.new()
@@ -324,8 +327,9 @@ func _build_ui() -> void:
 	right_vb.add_theme_constant_override("separation", 10)
 	body.add_child(right_vb)
 
-	# Kanan Atas: ToonPanel JALUR TEMBUSAN RANK
+	# Kanan Atas: Panel JALUR TEMBUSAN RANK
 	var track_panel := ToonKit.ToonPanel.new("JALUR TEMBUSAN RANK")
+	track_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
 	track_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right_vb.add_child(track_panel)
@@ -335,8 +339,9 @@ func _build_ui() -> void:
 	_ladder_row.add_theme_constant_override("separation", 8)
 	track_panel.body.add_child(_ladder_row)
 
-	# Kanan Bawah: ToonPanel DESKRIPSI RANK + 4 KOTAK HADIAH COMPACT
+	# Kanan Bawah: Panel DESKRIPSI RANK + 4 KOTAK HADIAH COMPACT
 	_sub_panel = ToonKit.ToonPanel.new("DESKRIPSI RANK")
+	_sub_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.MAGENTA, 12, 12.0))
 	_sub_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sub_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_vb.add_child(_sub_panel)

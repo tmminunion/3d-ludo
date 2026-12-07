@@ -11,6 +11,7 @@ const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const CyberPageKit = preload("res://scripts/CyberPageKit.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const EsportsStyle = preload("res://scripts/EsportsStyle.gd")
 
 const GOLD: Color = ToonStyle.GOLD
 const SILVER: Color = Color(0.76, 0.88, 1.0)
@@ -113,35 +114,41 @@ func _build_ui() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	outer.add_child(root_vb)
 
-	# 1. HEADER TOON (KEMBALI · PLAKAT LEADERBOARD & RIVAL · SYNC)
+	# 1. HEADER PRO ESPORTS (KEMBALI · LEADERBOARD & RIVAL · SYNC)
+	var head_panel := PanelContainer.new()
+	head_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_panel.add_theme_stylebox_override("panel", EsportsStyle.header_bar_box(EsportsStyle.GOLD))
+	root_vb.add_child(head_panel)
+
 	var head := HBoxContainer.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 12)
-	root_vb.add_child(head)
+	head_panel.add_child(head)
 
-	var back_btn: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(142, 48))
+	var back_btn := Button.new()
+	back_btn.text = "← KEMBALI"
+	back_btn.custom_minimum_size = Vector2(132, 42)
+	EsportsStyle.style_btn(back_btn, "dark", 14, 10)
 	back_btn.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_btn)
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 26, GOLD, 4, 8, 10), 22.0, 5.0, 22.0, 9.0))
 	var phb := HBoxContainer.new()
 	phb.alignment = BoxContainer.ALIGNMENT_CENTER
 	phb.add_theme_constant_override("separation", 10)
-	plate.add_child(phb)
-	phb.add_child(_icon_tex(ICO_CROWN, 28))
-	var ttl_l := UiTheme.label("LEADERBOARD & RIVAL", 22, Color(1.0, 0.90, 0.34), 7)
-	ttl_l.add_theme_color_override("font_outline_color", ToonStyle.INK_BLUE)
+	phb.add_child(_icon_tex(ICO_CROWN, 26))
+	var ttl_l := UiTheme.label("GLOBAL LEADERBOARD & RIVAL", 20, EsportsStyle.GOLD, 2)
 	phb.add_child(ttl_l)
-	phb.add_child(_icon_tex(ICO_STAR, 24))
-	title_wrap.add_child(plate)
+	phb.add_child(_icon_tex(ICO_STAR, 22))
+	title_wrap.add_child(phb)
 	head.add_child(title_wrap)
 
-	var sync_b: Button = ToonKit.btn("SYNC", "gold", 15, Vector2(124, 48))
+	var sync_b := Button.new()
+	sync_b.text = "SYNC"
+	sync_b.custom_minimum_size = Vector2(106, 42)
+	EsportsStyle.style_btn(sync_b, "gold", 14, 10)
 	sync_b.pressed.connect(func():
 		var rc: Node = get_node_or_null("/root/RankingClient")
 		if rc != null:
@@ -156,11 +163,10 @@ func _build_ui() -> void:
 	)
 	head.add_child(sync_b)
 
-	# 2. STRIP RINGKASAN SEASON & PEMAIN (PANEL BIRU ROYAL BINGKAI EMAS)
+	# 2. STRIP RINGKASAN SEASON & PEMAIN (PRO ESPORTS)
 	var info_card := PanelContainer.new()
 	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 22, GOLD, 4, 6, 8), 16.0, 10.0, 16.0, 12.0))
+	info_card.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
 	root_vb.add_child(info_card)
 
 	var info_vb := VBoxContainer.new()
@@ -215,8 +221,7 @@ func _build_ui() -> void:
 		var scol: Color = sp[2] as Color
 		var tile := PanelContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.card_box(14), 8.0, 5.0, 8.0, 6.0))
+		tile.add_theme_stylebox_override("panel", EsportsStyle.card_box(scol, false, false, 8, 6.0))
 		var tv := VBoxContainer.new()
 		tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		tv.add_theme_constant_override("separation", 1)
@@ -247,12 +252,11 @@ func _build_ui() -> void:
 	_tab_hist_btn = _make_tab_btn("RIWAYAT", "history")
 	tabs.add_child(_tab_hist_btn)
 
-	# 4. AREA DAFTAR SCROLLABLE (PANEL BIRU ROYAL BINGKAI EMAS)
+	# 4. AREA DAFTAR SCROLLABLE (PRO ESPORTS)
 	var list_card := PanelContainer.new()
 	list_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list_card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, GOLD, 4, 6, 10), 14.0, 12.0, 14.0, 14.0))
+	list_card.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.GOLD, 12, 12.0))
 	root_vb.add_child(list_card)
 
 	var sc := ScrollContainer.new()
@@ -280,15 +284,12 @@ func _make_tab_btn(txt: String, tab_id: String) -> Button:
 	b.pressed.connect(func(): _set_tab(tab_id))
 	return b
 
-func _make_row_card(bg: Color, border: Color, min_h: float = 68.0, highlight: bool = false) -> PanelContainer:
+func _make_row_card(_bg: Color, border: Color, min_h: float = 64.0, highlight: bool = false) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(0, min_h)
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	var bw: int = 3 if highlight else 2
-	var bbw: int = 5 if highlight else 4
-	card.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(bg, 18, border, bw, bbw, 4), 14.0, 8.0, 14.0, 10.0))
+	card.add_theme_stylebox_override("panel", EsportsStyle.card_box(border, highlight, false, 10, 10.0))
 	return card
 
 func _icon_tex(path: String, sz: int) -> TextureRect:
@@ -435,13 +436,13 @@ func _update_me_label() -> void:
 
 func _render_active_tab() -> void:
 	if _tab_lb_btn != null:
-		ToonKit.style_tab(_tab_lb_btn, ToonStyle.kind_color("gold"), _active_tab == "lb", 15)
+		EsportsStyle.style_tab(_tab_lb_btn, _active_tab == "lb", EsportsStyle.GOLD, 14)
 	if _tab_mis_btn != null:
-		ToonKit.style_tab(_tab_mis_btn, ToonStyle.kind_color("green"), _active_tab == "missions", 15)
+		EsportsStyle.style_tab(_tab_mis_btn, _active_tab == "missions", EsportsStyle.EMERALD, 14)
 	if _tab_riv_btn != null:
-		ToonKit.style_tab(_tab_riv_btn, ToonStyle.kind_color("orange"), _active_tab == "rivals", 15)
+		EsportsStyle.style_tab(_tab_riv_btn, _active_tab == "rivals", EsportsStyle.MAGENTA, 14)
 	if _tab_hist_btn != null:
-		ToonKit.style_tab(_tab_hist_btn, ToonStyle.kind_color("blue"), _active_tab == "history", 15)
+		EsportsStyle.style_tab(_tab_hist_btn, _active_tab == "history", EsportsStyle.CYAN, 14)
 
 	if _list_box == null:
 		return
@@ -576,11 +577,32 @@ func _render_leaderboard() -> void:
 	var me_found: bool = false
 
 	if _last_lb_rows.is_empty():
-		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, ToonStyle.TEXT_SOFT, 3)
+		var empty_l := UiTheme.label("Belum ada data peringkat global di season ini.", 14, EsportsStyle.TEXT_MUTED, 2)
 		empty_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_list_box.add_child(empty_l)
 	else:
-		for i in range(_last_lb_rows.size()):
+		# Podium TOP 3 Pro Esports (#2 Perak kiri, #1 Emas tengah, #3 Perunggu kanan)
+		var podium_count: int = mini(3, _last_lb_rows.size())
+		if podium_count >= 1:
+			var pod_row := HBoxContainer.new()
+			pod_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pod_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			pod_row.add_theme_constant_override("separation", 10)
+			_list_box.add_child(pod_row)
+			var pod_order: Array = [1, 0, 2] if podium_count >= 3 else ([0, 1] if podium_count == 2 else [0])
+			for idx_v in pod_order:
+				var idx: int = int(idx_v)
+				if idx >= _last_lb_rows.size() or not (_last_lb_rows[idx] is Dictionary):
+					continue
+				var pd: Dictionary = _last_lb_rows[idx] as Dictionary
+				var rk: int = int(pd.get("rank", idx + 1))
+				var rpid: String = String(pd.get("player_id", "")).strip_edges()
+				var pis_me: bool = (my_pid != "" and rpid == my_pid)
+				if pis_me:
+					me_found = true
+				pod_row.add_child(_make_podium_card(pd, rk, pis_me))
+
+		for i in range(podium_count, _last_lb_rows.size()):
 			var r: Variant = _last_lb_rows[i]
 			if not (r is Dictionary):
 				continue
@@ -618,6 +640,47 @@ func _render_leaderboard() -> void:
 		var is_unranked: bool = (my_tier_lo == "unranked" or my_tier_lo == "belum berperingkat")
 		var fallback_rank: int = _last_lb_rows.size() + 1
 		_add_leaderboard_row(my_row, 0 if is_unranked else fallback_rank, true, "--" if is_unranked else ("#%d" % fallback_rank))
+
+func _make_podium_card(d: Dictionary, rank_num: int, is_me: bool) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 128 if rank_num == 1 else 112)
+	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", EsportsStyle.podium_box(rank_num))
+
+	var col: Color = EsportsStyle.GOLD if rank_num == 1 else (EsportsStyle.SILVER if rank_num == 2 else EsportsStyle.BRONZE)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 4)
+	card.add_child(vb)
+
+	var top_l := UiTheme.label(("👑 #1 CHAMPION" if rank_num == 1 else ("🥈 #2" if rank_num == 2 else "🥉 #3")), 12 if rank_num == 1 else 11, col, 2)
+	top_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(top_l)
+
+	var nm: String = String(d.get("nickname", "Pemain")).strip_edges()
+	if nm == "":
+		nm = "Pemain"
+	if is_me:
+		nm += " (KAMU)"
+	var nm_l := UiTheme.label(nm, 15 if rank_num == 1 else 14, EsportsStyle.TEXT_PRIMARY, 2)
+	nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	vb.add_child(nm_l)
+
+	var rp: int = int(d.get("rank_points", 0))
+	var tier_s: String = String(d.get("tier", "Prajurit"))
+	var rp_l := UiTheme.label("%d PTS · %s" % [rp, tier_s.to_upper()], 12, col.lightened(0.15), 2)
+	rp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(rp_l)
+
+	var wins: int = int(d.get("wins", 0))
+	var mp: int = int(d.get("matches_played", 0))
+	var sub_l := UiTheme.label("%d Win / %d Match" % [wins, mp], 10, EsportsStyle.TEXT_MUTED, 1)
+	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(sub_l)
+	return card
 
 func _render_missions() -> void:
 	if _last_missions.is_empty():

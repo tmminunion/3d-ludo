@@ -6,6 +6,7 @@ const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const EsportsStyle = preload("res://scripts/EsportsStyle.gd")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const LudoCatalog = preload("res://modes/ludo/LudoCatalog.gd")
 const LudoEmoteCatalog = preload("res://modes/ludo/LudoEmoteCatalog.gd")
@@ -280,7 +281,7 @@ func _build_ui() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.14, 0.42, 0.86, 0.24)
+	dim.color = EsportsStyle.BG_DIM
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
@@ -298,30 +299,41 @@ func _build_ui() -> void:
 	root_v.add_theme_constant_override("separation", 10)
 	margin.add_child(root_v)
 
+	var head_panel := PanelContainer.new()
+	head_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_panel.add_theme_stylebox_override("panel", EsportsStyle.header_bar_box(EsportsStyle.CYAN))
+	root_v.add_child(head_panel)
+
 	var head := HBoxContainer.new()
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override("separation", 12)
-	root_v.add_child(head)
+	head_panel.add_child(head)
 
-	var back_b: Button = ToonKit.btn("KEMBALI", "blue", 15, Vector2(138, 48))
+	var back_b := Button.new()
+	back_b.text = "← KEMBALI"
+	back_b.custom_minimum_size = Vector2(132, 44)
+	EsportsStyle.style_btn(back_b, "dark", 14, 10)
 	back_b.pressed.connect(func(): back_requested.emit())
 	head.add_child(back_b)
 
 	var title_wrap := CenterContainer.new()
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_wrap.add_child(ToonKit.title_plate("SHOP · 3D LUDO", 24))
+	var t_lbl := UiTheme.label("ARMORY · SHOP 3D LUDO", 22, EsportsStyle.TEXT_PRIMARY, 2)
+	title_wrap.add_child(t_lbl)
 	head.add_child(title_wrap)
 
 	var vp_box := PanelContainer.new()
 	vp_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	vp_box.add_theme_stylebox_override("panel", ToonStyle.with_margins(
-		ToonStyle.sbox(ToonStyle.PANEL_DEEP, 18, ToonStyle.GOLD, 3, 5, 4), 16.0, 6.0, 16.0, 8.0))
-	_vp_lbl = UiTheme.label("VP 0", 16, Color(1.0, 0.90, 0.36), 4)
+	vp_box.add_theme_stylebox_override("panel", EsportsStyle.pill_box(EsportsStyle.GOLD, false, 10))
+	_vp_lbl = UiTheme.label("VP 0", 16, EsportsStyle.GOLD, 2)
 	vp_box.add_child(_vp_lbl)
 	head.add_child(vp_box)
 
-	_voucher_btn = ToonKit.btn("VOUCHER", "gold", 14, Vector2(126, 48))
+	_voucher_btn = Button.new()
+	_voucher_btn.text = "VOUCHER"
+	_voucher_btn.custom_minimum_size = Vector2(124, 44)
+	EsportsStyle.style_btn(_voucher_btn, "gold", 14, 10)
 	_voucher_btn.pressed.connect(_open_voucher_modal)
 	head.add_child(_voucher_btn)
 	_refresh_voucher_badge()
@@ -356,16 +368,22 @@ func _build_ui() -> void:
 	_pager_box.add_theme_constant_override("separation", 8)
 	top_ctl.add_child(_pager_box)
 
-	var prev_p: Button = ToonKit.btn("<", "blue", 18, Vector2(48, 48))
+	var prev_p := Button.new()
+	prev_p.text = "◀"
+	prev_p.custom_minimum_size = Vector2(46, 46)
+	EsportsStyle.style_btn(prev_p, "dark", 16, 8)
 	prev_p.pressed.connect(func(): _step_page(-1))
 	_pager_box.add_child(prev_p)
 
-	_page_lbl = UiTheme.label("1 / 1", 16, Color(1.0, 0.92, 0.42), 4)
+	_page_lbl = UiTheme.label("1 / 1", 15, EsportsStyle.GOLD, 2)
 	_page_lbl.custom_minimum_size = Vector2(52, 0)
 	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pager_box.add_child(_page_lbl)
 
-	var next_p: Button = ToonKit.btn(">", "blue", 18, Vector2(48, 48))
+	var next_p := Button.new()
+	next_p.text = "▶"
+	next_p.custom_minimum_size = Vector2(46, 46)
+	EsportsStyle.style_btn(next_p, "dark", 16, 8)
 	next_p.pressed.connect(func(): _step_page(1))
 	_pager_box.add_child(next_p)
 
@@ -379,6 +397,7 @@ func _build_ui() -> void:
 
 func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
 	var panel := ToonKit.ToonPanel.new("KATALOG ITEM & DLC")
+	panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent_v.add_child(panel)
@@ -401,6 +420,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 
 	# KIRI: Live 3D Studio Preview (38%)
 	var left_panel := ToonKit.ToonPanel.new("PREVIEW 3D LIVE")
+	left_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.GOLD, 12, 12.0))
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 0.38
@@ -569,6 +589,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	f_row.add_child(sync_b)
 
 	var list_panel := ToonKit.ToonPanel.new("KOLEKSI KARAKTER PION 3D (.GLB)")
+	list_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_v.add_child(list_panel)
@@ -638,11 +659,11 @@ func _refresh_active_view() -> void:
 func _refresh_tabs() -> void:
 	for k in _cat_btns.keys():
 		var ent: Dictionary = _cat_btns[k] as Dictionary
-		ToonKit.style_tab(ent["btn"] as Button, ent["col"] as Color, String(k) == _active_cat, 15)
+		EsportsStyle.style_tab(ent["btn"] as Button, String(k) == _active_cat, ent["col"] as Color, 14)
 
 func _refresh_pawn_filter_tabs() -> void:
 	for k in _pawn_filter_btns.keys():
-		ToonKit.style_tab(_pawn_filter_btns[k] as Button, ToonStyle.kind_color("blue"), String(k) == _pawn_filter, 14)
+		EsportsStyle.style_tab(_pawn_filter_btns[k] as Button, String(k) == _pawn_filter, EsportsStyle.CYAN, 13)
 
 func _rebuild_pawn_grid() -> void:
 	if _pawn_grid == null:
@@ -675,14 +696,14 @@ func _rebuild_pawn_grid() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var csb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(
-			Color(0.14, 0.36, 0.84) if is_sel else ToonStyle.PANEL_DEEP,
-			16,
-			ToonStyle.GOLD if is_eq else (Color(1, 1, 1) if is_sel else ToonStyle.PANEL_LIGHT),
-			3 if (is_sel or is_eq) else 2,
-			5 if (is_sel or is_eq) else 4,
-			4
-		), 8.0, 8.0, 8.0, 8.0)
+		var rar_col: Color = EsportsStyle.rarity_color(String(d.get("rarity", "RARE")))
+		var csb: StyleBoxFlat = EsportsStyle.card_box(
+			EsportsStyle.GOLD if is_eq else (EsportsStyle.CYAN if is_sel else rar_col),
+			is_sel or is_eq,
+			false,
+			10,
+			8.0
+		)
 		card.add_theme_stylebox_override("panel", csb)
 		var cap_pid: String = pid
 		var drag_st := {"down": false, "start": Vector2.ZERO, "last_y": 0.0, "moved": false}
@@ -1034,12 +1055,8 @@ func _make_card(it: Dictionary) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var csb: StyleBoxFlat = ToonStyle.sbox(
-		ToonStyle.PANEL_DEEP,
-		20,
-		ToonStyle.GOLD if is_eq else (ToonStyle.kind_color("green") if is_unl else ToonStyle.PANEL_LIGHT),
-		3, 5, 6
-	)
+	var rar_accent: Color = EsportsStyle.GOLD if is_eq else (EsportsStyle.EMERALD if is_unl else EsportsStyle.CYAN)
+	var csb: StyleBoxFlat = EsportsStyle.card_box(rar_accent, is_eq, not is_unl, 12, 0.0)
 	card.add_theme_stylebox_override("panel", csb)
 
 	var art := TextureRect.new()

@@ -9,6 +9,7 @@ const UiTheme = preload("res://scripts/UiTheme.gd")
 const LobbyKit = preload("res://scripts/LobbyKit.gd")
 const ToonKit = preload("res://scripts/ToonKit.gd")
 const ToonStyle = preload("res://scripts/ToonStyle.gd")
+const EsportsStyle = preload("res://scripts/EsportsStyle.gd")
 const TeamColors = preload("res://scripts/TeamColors.gd")
 const PlayerProfile = preload("res://scripts/PlayerProfile.gd")
 const PlayerWallet = preload("res://scripts/PlayerWallet.gd")
@@ -610,9 +611,9 @@ class HudFrame extends PanelContainer:
 	func _init(pad_x: int = 16, pad_y: int = 14) -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		add_theme_stylebox_override("panel", ToonStyle.with_margins(
-			ToonStyle.sbox(ToonStyle.PANEL_BLUE, 26, ToonStyle.GOLD, 4, 6, 10),
-			float(pad_x), float(pad_y), float(pad_x), float(pad_y) + 2.0
+		add_theme_stylebox_override("panel", EsportsStyle.with_margins(
+			EsportsStyle.panel_box(EsportsStyle.CYAN, 12, float(pad_x)),
+			float(pad_x), float(pad_y), float(pad_x), float(pad_y)
 		))
 
 
@@ -1460,13 +1461,21 @@ func _make_section_divider(title_txt: String) -> HBoxContainer:
 # PEMBANGUNAN UI UTAMA
 # =========================================================================
 func _build_ui() -> void:
-	# 1. Header Bar Cyber-Esports
+	# 1. Header Bar Pro Esports
+	var head_panel := PanelContainer.new()
+	head_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head_panel.add_theme_stylebox_override("panel", EsportsStyle.header_bar_box(EsportsStyle.CYAN))
+	add_child(head_panel)
+
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(head)
+	head_panel.add_child(head)
 
-	var back := CyberActionBtn.new("KEMBALI", NEON, "back", Vector2(158, 52), 16, false)
+	var back := Button.new()
+	back.text = "← KEMBALI"
+	back.custom_minimum_size = Vector2(132, 42)
+	EsportsStyle.style_btn(back, "dark", 14, 10)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func(): back_requested.emit())
 	head.add_child(back)
@@ -1523,7 +1532,7 @@ func _build_ui() -> void:
 
 	var plate_wrap := CenterContainer.new()
 	plate_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate_wrap.add_child(ToonKit.title_plate("PROFIL & AVATAR PEMAIN", 20))
+	plate_wrap.add_child(UiTheme.label("PLAYER PROFILE & LOADOUT", 17, EsportsStyle.GOLD, 2))
 	left_outer.add_child(plate_wrap)
 
 	var left_scroll := ScrollContainer.new()
