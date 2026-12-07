@@ -362,3 +362,40 @@ static func spawn_confetti_rain(host: Node3D, center: Vector3, count: int = 28, 
 			if is_instance_valid(cf):
 				cf.queue_free()
 		)
+
+static func spawn_action_vfx(host: Node3D, pos: Vector3, action_kind: String, col: Color) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	# Cincin lantai panggung mini bercahaya di bawah pion yang sedang beraksi
+	spawn_shockwave(host, pos, col, 1.45)
+	if action_kind == "disco" or action_kind == "breakdance" or action_kind == "victory":
+		spawn_vfx_burst(host, pos + Vector3(0.0, 0.55, 0.0), col, 8, 1.05, 1.25)
+	# Simbol melayang ringan (not musik / kilau / bintang) di atas pion
+	var sym: String = "🎵"
+	match action_kind:
+		"disco":      sym = "🎶"
+		"backflip":   sym = "⚡"
+		"breakdance": sym = "🔥"
+		"wave":       sym = "👋"
+		"victory":    sym = "👑"
+		"taunt":      sym = "😜"
+		"spin":       sym = "✨"
+		"cheer":      sym = "⭐"
+	var lbl := Label3D.new()
+	lbl.text = sym
+	lbl.font = LudoEmoteCatalog.get_emoji_font()
+	lbl.font_size = 56
+	lbl.pixel_size = 0.011
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	lbl.position = pos + Vector3(randf_range(-0.18, 0.18), 1.05, randf_range(-0.18, 0.18))
+	host.add_child(lbl)
+	var tw := host.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y + 1.15, 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.70)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(lbl):
+			lbl.queue_free()
+	)

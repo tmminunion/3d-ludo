@@ -195,3 +195,12 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **17.5 Profile (`scripts/ProfilePage.gd`):** Seragamkan `HudFrame`, header bar glassmorphism, & judul `PLAYER PROFILE & LOADOUT` dengan `EsportsStyle.gd`.
 - [x] **17.6 Fix Elevasi Piramida Map Candi & Map Menanjak (`modes/ludo/LudoBoardBuilder.gd`, `modes/ludo/boards/candi_nusantara.json`):** Izinkan `elevation.style == "pyramid"` (sebelumnya ter-reset ke `"flat"`), naikkan clamp `elev_amp` piramida hingga `1.60`, naikkan `candi_nusantara` `amp` menjadi `0.85`, dan batasi `SkyPalaceLifeController` khusus `istana_langit`/`sky_tower`.
 - [x] **17.7 Cinematic Capture & Perayaan Kemenangan 3D (`modes/ludo/LudoVfx.gd`, `modes/ludo/LudoMode.gd`):** Tambah kamera zoom-in + micro-shake + slow-mo 0.16s + pilar cahaya impact & banner `KO!` saat makan pion lawan; serta sekuens perayaan kemenangan 2.1s (kamera orbit 360° di puncak panggung, roket kembang api 3D, hujan confetti 3D, banner juara, & orbit latar belakang saat modal hasil tampil).
+
+---
+
+## Phase 18: Global Pawn Action & Dance Emotes (`.glb` Hybrid System) (Fase 1 Done)
+- [x] **18.1 Hybrid `.glb` Animator (`modes/ludo/LudoBoardBuilder.gd`):** Upgrade `PawnIdlePivot` agar otomatis mendeteksi & memutar clip `AnimationPlayer` yang cocok di `.glb` (termasuk loader global `res://assets/anims/*.glb` & `user://dlc/anims/*.glb`) lalu kembali ke `Idle`, dengan fallback koreografi prosedural 3D (`disco`, `backflip`, `breakdance`, `wave`, `cheer`, `taunt`, `spin`, `victory`).
+- [x] **18.2 Katalog Global Action Emote (`modes/ludo/LudoEmoteCatalog.gd`):** Tambah 8 aksi/tarian bawaan gratis (`category: "action"`) lengkap dengan ikon, judul, warna aksen, dan animasi pion.
+- [x] **18.3 VFX Panggung & Aksi 3D (`modes/ludo/LudoVfx.gd`):** Tambah `spawn_action_vfx` (cincin disko, kilau bintang, not musik/efek melayang di atas pion saat menari/salto).
+- [x] **18.4 Panel Emote 3 Tab & Sinkron Mabar (`modes/ludo/LudoMode.gd`):** Upgrade panel emote menjadi 3 tab (`Emoticon` · `Tarian` · `Gift`), flashmob seluruh pion tim saat memicu tarian, + broadcast sinkron ke Mabar.
+- [ ] **18.5 Fase 2 (Berikutnya):** DLC Global `.glb` Animation Pack via 3D Ludo Studio + slot *Equipped Victory Dance* di Shop/Profile.

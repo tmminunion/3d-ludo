@@ -162,6 +162,7 @@ var _retaliate_hide_ms: int = 0
 var _emote_panel: PanelContainer = null
 var _emote_cooldown_until: int = 0
 var _emote_grid: GridContainer = null
+var _action_grid: GridContainer = null
 var _gift_grid: GridContainer = null
 var _gift_target_box: VBoxContainer = null
 var _gift_target_row: HBoxContainer = null
@@ -1359,18 +1360,19 @@ func _build_hud() -> void:
 	var em_vb := VBoxContainer.new()
 	em_vb.add_theme_constant_override("separation", 10)
 	_emote_panel.add_child(em_vb)
-	# Dua tab: Emoticon dan Gift (objek lempar beranimasi)
+	# Tiga tab: Emoticon, Tarian (Global GLB Action), dan Gift (objek lempar beranimasi)
 	var tab_row := HBoxContainer.new()
-	tab_row.add_theme_constant_override("separation", 10)
+	tab_row.add_theme_constant_override("separation", 8)
 	em_vb.add_child(tab_row)
 	_emote_tab_btns = []
-	for tab_i in 2:
+	var tab_labels: Array = ["😀 Emoticon", "💃 Tarian", "🎁 Gift"]
+	for tab_i in tab_labels.size():
 		var tb := Button.new()
-		tb.text = "😀 Emoticon" if tab_i == 0 else "🎁 Gift"
+		tb.text = String(tab_labels[tab_i])
 		tb.focus_mode = Control.FOCUS_NONE
-		tb.custom_minimum_size = Vector2(0, 64)
+		tb.custom_minimum_size = Vector2(0, 62)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.add_theme_font_size_override("font_size", 24)
+		tb.add_theme_font_size_override("font_size", 20)
 		tb.pressed.connect(_show_emote_tab.bind(tab_i))
 		tab_row.add_child(tb)
 		_emote_tab_btns.append(tb)
@@ -1398,6 +1400,8 @@ func _build_hud() -> void:
 	em_scroll.add_child(grids)
 	grids.add_child(em_grid)
 	_emote_grid = em_grid
+	_action_grid = em_grid.duplicate() as GridContainer
+	grids.add_child(_action_grid)
 	_gift_grid = em_grid.duplicate() as GridContainer
 	grids.add_child(_gift_grid)
 	for em_v in LudoEmoteCatalog.list_emotes():
@@ -1431,15 +1435,20 @@ func _build_hud() -> void:
 				gif_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				eb.add_child(gif_tag)
 		else:
-			eb.text = eic if e_unl else ("🔒" + eic)
-			eb.add_theme_font_override("font", emoji_font)
-			eb.add_theme_font_size_override("font_size", 56 if e_unl else 38)
+			if ecat == "action":
+				eb.text = (eic + "\n" + ettl) if e_unl else ("🔒" + eic + "\n" + ettl)
+				eb.add_theme_font_override("font", emoji_font)
+				eb.add_theme_font_size_override("font_size", 22 if e_unl else 18)
+			else:
+				eb.text = eic if e_unl else ("🔒" + eic)
+				eb.add_theme_font_override("font", emoji_font)
+				eb.add_theme_font_size_override("font_size", 56 if e_unl else 38)
 		eb.tooltip_text = ettl
 		eb.focus_mode = Control.FOCUS_NONE
 		eb.mouse_filter = Control.MOUSE_FILTER_PASS
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		eb.custom_minimum_size = Vector2(112, 104)
-		var acc_col: Color = GOLD if ecat == "throw" else NEON
+		var acc_col: Color = GOLD if ecat == "throw" else (Color(1.0, 0.36, 0.84) if ecat == "action" else NEON)
 		if not e_unl:
 			acc_col = Color(0.45, 0.52, 0.65)
 		LobbyKit.style_segment(eb, e_unl, acc_col)
@@ -1462,6 +1471,8 @@ func _build_hud() -> void:
 		)
 		if ecat == "throw":
 			_gift_grid.add_child(eb)
+		elif ecat == "action":
+			_action_grid.add_child(eb)
 		else:
 			em_grid.add_child(eb)
 	_emote_panel.visibility_changed.connect(func():
@@ -3777,11 +3788,15 @@ func _pick_emote_target(from_team: int) -> int:
 
 func _show_emote_tab(tab_i: int) -> void:
 	_emote_grid.visible = tab_i == 0
-	_gift_grid.visible = tab_i == 1
-	_gift_target_box.visible = tab_i == 1
+	if _action_grid != null:
+		_action_grid.visible = tab_i == 1
+	_gift_grid.visible = tab_i == 2
+	_gift_target_box.visible = tab_i == 2
+	var tab_cols: Array = [NEON, Color(1.0, 0.36, 0.84), GOLD]
 	for i in _emote_tab_btns.size():
-		LobbyKit.style_segment(_emote_tab_btns[i] as Button, i == tab_i, NEON if i == 0 else GOLD)
-	if tab_i == 1:
+		var tc_b: Color = tab_cols[i] as Color if i < tab_cols.size() else NEON
+		LobbyKit.style_segment(_emote_tab_btns[i] as Button, i == tab_i, tc_b)
+	if tab_i == 2:
 		_refresh_gift_targets()
 
 func _current_gift_target() -> int:
@@ -3837,6 +3852,20 @@ func _execute_rich_emote(from_team: int, emote_id: String, target_team: int = -1
 		var formatted: String = (msg_s % tgt_nm) if msg_s.find("%s") >= 0 else ("%s -> %s!" % [msg_s, tgt_nm])
 		_set_chat("%s %s: %s" % [icon_s, p_nm, formatted])
 		_launch_throwable_3d(from_team, tgt, emote_id, icon_s, col)
+	elif cat_s == "action":
+		_set_chat("%s %s: %s" % [icon_s, p_nm, msg_s])
+		_play_sfx("victory" if panim == "victory" else "dice_hit", -1.5)
+		if _pawns.has(from_team):
+			var plist_a: Array = _pawns[from_team] as Array
+			var spawned_vfx: int = 0
+			for pw_v in plist_a:
+				var pw: Dictionary = pw_v as Dictionary
+				var pnode_a: Node3D = pw.get("node", null) as Node3D
+				if pnode_a != null and is_instance_valid(pnode_a) and int(pw.get("steps", -1)) >= 0:
+					LudoVfx.spawn_action_vfx(self, pnode_a.position, panim, col)
+					spawned_vfx += 1
+			if spawned_vfx == 0:
+				LudoVfx.spawn_action_vfx(self, _yard_dice_center(from_team), panim, col)
 	else:
 		_set_chat("%s %s: %s" % [icon_s, p_nm, msg_s])
 		_spawn_emote_bubble(from_team, icon_s, title_s, col, emote_id)

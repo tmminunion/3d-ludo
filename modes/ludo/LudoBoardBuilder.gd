@@ -6,25 +6,100 @@ const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
+static var _global_anim_cache: Dictionary = {} # anim_key -> Animation
+static var _global_anim_scanned: bool = false
+
+static func get_global_pawn_anims() -> Dictionary:
+	if _global_anim_scanned:
+		return _global_anim_cache
+	_global_anim_scanned = true
+	for dir_path in ["res://assets/anims", "user://dlc/anims"]:
+		var d: DirAccess = DirAccess.open(dir_path)
+		if d == null:
+			continue
+		d.list_dir_begin()
+		var fn: String = d.get_next()
+		while fn != "":
+			if not d.current_is_dir() and fn.to_lower().ends_with(".glb"):
+				var full_p: String = dir_path.path_join(fn)
+				var slug: String = fn.get_basename().to_lower()
+				var doc := GLTFDocument.new()
+				var state := GLTFState.new()
+				if doc.append_from_file(full_p, state) == OK:
+					var sc: Node = doc.generate_scene(state)
+					if sc != null:
+						var ap: AnimationPlayer = sc.find_child("AnimationPlayer", true, false) as AnimationPlayer
+						if ap != null:
+							for aname in ap.get_animation_list():
+								var anim_res: Animation = ap.get_animation(aname)
+								if anim_res != null:
+									var akey: String = String(aname).to_lower().strip_edges()
+									_global_anim_cache[akey] = anim_res.duplicate(true)
+									if not _global_anim_cache.has(slug):
+										_global_anim_cache[slug] = anim_res.duplicate(true)
+						sc.queue_free()
+			fn = d.get_next()
+		d.list_dir_end()
+	return _global_anim_cache
+
 class PawnIdlePivot extends Node3D:
 	var ring_ref: Node3D = null
 	var _t: float = 0.0
 	var _speed: float = 1.0
+	var _anim_player: AnimationPlayer = null
+	var _idle_clip: String = ""
+	var _using_glb_clip: bool = false
 
 	func _ready() -> void:
 		_t = randf_range(0.0, TAU)
 		_speed = randf_range(0.92, 1.08)
-		# Jika model .glb DLC membawa AnimationPlayer bawaan (mis. clip Idle), langsung putar
-		var ap: AnimationPlayer = find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if ap != null:
-			for aname in ap.get_animation_list():
+		# Jika model .glb membawa AnimationPlayer bawaan (mis. clip Idle), langsung putar & inject Global Anim Pack bila ada
+		_anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if _anim_player != null:
+			var has_skel: bool = find_child("Skeleton3D", true, false) != null
+			if has_skel:
+				var g_anims: Dictionary = LudoBoardBuilder.get_global_pawn_anims()
+				if not g_anims.is_empty():
+					var lib: AnimationLibrary = _anim_player.get_animation_library("global") if _anim_player.has_animation_library("global") else AnimationLibrary.new()
+					var added: int = 0
+					for k_v in g_anims.keys():
+						var k: String = String(k_v)
+						if not lib.has_animation(k):
+							lib.add_animation(k, g_anims[k_v] as Animation)
+							added += 1
+					if added > 0 and not _anim_player.has_animation_library("global"):
+						_anim_player.add_animation_library("global", lib)
+			for aname in _anim_player.get_animation_list():
 				var low: String = String(aname).to_lower()
-				if "idle" in low or ap.get_animation_list().size() == 1:
-					var anim: Animation = ap.get_animation(aname)
+				if "idle" in low or _anim_player.get_animation_list().size() == 1:
+					var anim: Animation = _anim_player.get_animation(aname)
 					if anim != null:
 						anim.loop_mode = Animation.LOOP_LINEAR
-					ap.play(aname)
+					_idle_clip = String(aname)
+					_anim_player.play(_idle_clip)
 					break
+
+	func _find_glb_clip(kind: String) -> String:
+		if _anim_player == null:
+			return ""
+		var k: String = kind.strip_edges().to_lower()
+		var aliases: Array = [k]
+		match k:
+			"disco":      aliases.append_array(["dance", "groove", "hiphop"])
+			"breakdance": aliases.append_array(["break", "spin", "dance"])
+			"backflip":   aliases.append_array(["flip", "jump", "salto"])
+			"wave":       aliases.append_array(["hello", "greet", "salute"])
+			"victory":    aliases.append_array(["win", "celebrate", "cheer"])
+			"cheer":      aliases.append_array(["jump", "happy", "victory"])
+			"taunt":      aliases.append_array(["laugh", "mock", "tease"])
+		var clips: PackedStringArray = _anim_player.get_animation_list()
+		for al_v in aliases:
+			var al: String = String(al_v)
+			for c in clips:
+				var clow: String = String(c).to_lower()
+				if clow == al or clow == ("global/" + al) or (al in clow and not ("idle" in clow)):
+					return String(c)
+		return ""
 
 	var _emote_kind: String = ""
 	var _emote_t: float = 0.0
@@ -33,13 +108,28 @@ class PawnIdlePivot extends Node3D:
 	func play_emote(kind: String) -> void:
 		_emote_kind = kind
 		_emote_t = 0.0
+		_using_glb_clip = false
+		var matched_clip: String = _find_glb_clip(kind)
+		if matched_clip != "" and _anim_player != null:
+			var ares: Animation = _anim_player.get_animation(matched_clip)
+			if ares != null:
+				ares.loop_mode = Animation.LOOP_NONE
+				_emote_dur = clampf(ares.length, 0.9, 3.2)
+				_using_glb_clip = true
+				_anim_player.play(matched_clip, 0.14)
+				return
 		match kind:
-			"spin":  _emote_dur = 0.95
-			"dance": _emote_dur = 2.00
-			"taunt": _emote_dur = 1.35
-			"cheer": _emote_dur = 1.15
-			"dizzy": _emote_dur = 1.30
-			_:       _emote_dur = 0.0; _emote_kind = ""
+			"spin":       _emote_dur = 0.95
+			"dance":      _emote_dur = 2.00
+			"disco":      _emote_dur = 2.35
+			"backflip":   _emote_dur = 1.05
+			"breakdance": _emote_dur = 1.85
+			"wave":       _emote_dur = 1.55
+			"victory":    _emote_dur = 2.15
+			"taunt":      _emote_dur = 1.35
+			"cheer":      _emote_dur = 1.15
+			"dizzy":      _emote_dur = 1.30
+			_:            _emote_dur = 0.0; _emote_kind = ""
 
 	func _process(delta: float) -> void:
 		_t += delta * _speed
@@ -48,10 +138,13 @@ class PawnIdlePivot extends Node3D:
 			var p: float = clampf(_emote_t / maxf(0.01, _emote_dur), 0.0, 1.0)
 			if p >= 1.0:
 				_emote_kind = ""
+				if _using_glb_clip and _anim_player != null and _idle_clip != "":
+					_anim_player.play(_idle_clip, 0.18)
+				_using_glb_clip = false
 				rotation = Vector3.ZERO
 				position.y = 0.0
 				scale = Vector3.ONE
-			else:
+			elif not _using_glb_clip:
 				if _emote_kind == "spin":
 					var arc: float = sin(p * PI)
 					position.y = arc * 0.58
@@ -65,6 +158,51 @@ class PawnIdlePivot extends Node3D:
 					rotation.z = sin(w * 0.5) * 0.24
 					rotation.y = sin(w * 0.5) * 0.35
 					scale = Vector3(1.0 + sin(w) * 0.06, 1.0 - sin(w) * 0.06, 1.0 + sin(w) * 0.06)
+				elif _emote_kind == "disco":
+					var beat: float = _emote_t * 11.5
+					var env_di: float = sin(p * PI)
+					position.y = absf(sin(beat)) * 0.24 * (0.45 + 0.55 * env_di)
+					rotation.z = sin(beat * 0.5) * 0.30
+					rotation.y = sin(beat * 0.25) * 0.65
+					rotation.x = cos(beat * 0.5) * 0.12
+					var sq: float = sin(beat) * 0.08
+					scale = Vector3(1.0 + sq, 1.0 - sq, 1.0 + sq)
+				elif _emote_kind == "backflip":
+					var arc_bf: float = sin(p * PI)
+					position.y = arc_bf * 1.15
+					rotation.x = -p * TAU
+					rotation.z = 0.0
+					var sy_bf: float = (1.0 + arc_bf * 0.18) if p < 0.82 else lerpf(0.76, 1.0, (p - 0.82) / 0.18)
+					scale = Vector3(1.0 / sqrt(maxf(0.65, sy_bf)), sy_bf, 1.0 / sqrt(maxf(0.65, sy_bf)))
+				elif _emote_kind == "breakdance":
+					if p < 0.18:
+						var t1: float = p / 0.18
+						position.y = sin(t1 * PI) * 0.32
+						rotation.z = lerpf(0.0, PI * 0.82, t1)
+					elif p < 0.82:
+						var t2: float = (p - 0.18) / 0.64
+						position.y = 0.42 + sin(t2 * TAU * 2.0) * 0.06
+						rotation.z = PI * 0.82 + sin(t2 * TAU * 3.0) * 0.10
+						rotation.y = t2 * TAU * 3.0
+					else:
+						var t3: float = (p - 0.82) / 0.18
+						position.y = sin(t3 * PI) * 0.45
+						rotation.z = lerpf(PI * 0.82, 0.0, t3)
+						rotation.y = lerpf(TAU * 3.0, TAU * 3.0, t3)
+				elif _emote_kind == "wave":
+					var env_w: float = sin(p * PI)
+					position.y = absf(sin(_emote_t * 7.0)) * 0.10 * env_w
+					rotation.x = -0.16 * env_w
+					rotation.z = sin(_emote_t * 14.0) * 0.22 * env_w
+					rotation.y = sin(_emote_t * 7.0) * 0.26 * env_w
+					scale = Vector3(1.0 + 0.05 * env_w, 1.0 + 0.06 * env_w, 1.0 + 0.05 * env_w)
+				elif _emote_kind == "victory":
+					var hop_v: float = absf(sin(p * PI * 3.0))
+					position.y = hop_v * 0.56
+					rotation.y = p * TAU * 2.0
+					rotation.z = sin(p * PI * 6.0) * 0.18
+					var sy_v: float = 1.0 + (hop_v - 0.3) * 0.20
+					scale = Vector3(1.0 / sqrt(maxf(0.65, sy_v)), sy_v, 1.0 / sqrt(maxf(0.65, sy_v)))
 				elif _emote_kind == "taunt":
 					var env: float = sin(p * PI)
 					position.y = env * 0.08
