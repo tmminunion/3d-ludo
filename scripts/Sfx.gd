@@ -1,9 +1,11 @@
 extends Node
 
 signal bgm_track_changed(bgm_id: String, title: String)
+signal bgm_volume_changed(vol: float)
 
 var muted: bool = false
 var bgm_muted: bool = false
+var bgm_volume: float = 0.45 # 0.0..1.0 (default 45% agar musik nyaman di bawah SFX)
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -27,6 +29,8 @@ var _next_idx: int = 0
 const CFG_PATH: String = "user://settings.cfg"
 const SAMPLE_RATE: int = 22050
 const POOL_SIZE: int = 10
+const BGM_MAX_DB: float = -10.0
+const RETRO_BGM_MAX_DB: float = -12.0
 
 func _ready() -> void:
 	_load_audio_settings()
@@ -59,6 +63,7 @@ func _ready() -> void:
 	_ludo_stream = _load_ludo_music()
 	if _ludo_stream != null:
 		_ludo_player.stream = _ludo_stream
+	_apply_bgm_volume()
 
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if dlc != null and dlc.has_signal("dlc_updated"):
@@ -219,6 +224,7 @@ func _load_audio_settings() -> void:
 	if cfg.load(CFG_PATH) == OK:
 		muted = bool(cfg.get_value("audio", "sfx_muted", false))
 		bgm_muted = bool(cfg.get_value("audio", "bgm_muted", false))
+		bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.45)), 0.0, 1.0)
 		active_bgm_id = String(cfg.get_value("audio", "bgm_id", "default")).strip_edges()
 		if active_bgm_id == "":
 			active_bgm_id = "default"
@@ -237,6 +243,7 @@ func _save_audio_settings() -> void:
 	cfg.load(CFG_PATH)
 	cfg.set_value("audio", "sfx_muted", muted)
 	cfg.set_value("audio", "bgm_muted", bgm_muted)
+	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "bgm_id", active_bgm_id)
 	cfg.set_value("audio", "bgm_mode", bgm_mode)
 	cfg.set_value("audio", "bgm_playlist", bgm_playlist)
@@ -600,6 +607,31 @@ func cycle_bgm() -> Dictionary:
 	var ntitle: String = String(nxt.get("title", nid))
 	var ok: bool = set_active_bgm(nid)
 	return {"changed": ok, "title": ntitle, "downloading": not ok}
+
+func _apply_bgm_volume() -> void:
+	var silent: bool = bgm_volume <= 0.001
+	var db_off: float = linear_to_db(bgm_volume) if not silent else -80.0
+	if _bgm_player != null:
+		_bgm_player.volume_db = (RETRO_BGM_MAX_DB + db_off) if not silent else -80.0
+	if _lobby_player != null:
+		_lobby_player.volume_db = (BGM_MAX_DB + db_off) if not silent else -80.0
+	if _ludo_player != null:
+		_ludo_player.volume_db = (BGM_MAX_DB + db_off) if not silent else -80.0
+
+func get_bgm_volume() -> float:
+	return bgm_volume
+
+func set_bgm_volume(v: float) -> void:
+	bgm_volume = clampf(v, 0.0, 1.0)
+	if bgm_volume > 0.001 and bgm_muted:
+		bgm_muted = false
+		if _ludo_bgm_wanted:
+			set_ludo_bgm_active(true)
+		elif _lobby_bgm_wanted:
+			set_lobby_bgm_active(true)
+	_apply_bgm_volume()
+	_save_audio_settings()
+	bgm_volume_changed.emit(bgm_volume)
 
 func set_sfx_muted(v: bool) -> void:
 	muted = v

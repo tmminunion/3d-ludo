@@ -1157,7 +1157,7 @@ func _build_hud() -> void:
 	var audio_panel := PanelContainer.new()
 	audio_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	audio_panel.offset_left = -418; audio_panel.offset_right = -142
-	audio_panel.offset_top = 76; audio_panel.offset_bottom = 368
+	audio_panel.offset_top = 76; audio_panel.offset_bottom = 412
 	audio_panel.z_index = 50
 	audio_panel.visible = false
 	var ap_sb := StyleBoxFlat.new()
@@ -1191,6 +1191,47 @@ func _build_hud() -> void:
 	sfx_b.focus_mode = Control.FOCUS_NONE
 	sfx_b.add_theme_font_size_override("font_size", 12)
 	toggle_row.add_child(sfx_b)
+
+	var vol_row := HBoxContainer.new()
+	vol_row.add_theme_constant_override("separation", 5)
+	ap_vb.add_child(vol_row)
+
+	var vol_lbl := Label.new()
+	vol_lbl.text = "VOL"
+	vol_lbl.add_theme_font_size_override("font_size", 11)
+	vol_lbl.add_theme_color_override("font_color", GOLD)
+	vol_row.add_child(vol_lbl)
+
+	var vol_minus_b := Button.new()
+	vol_minus_b.text = "-"
+	vol_minus_b.custom_minimum_size = Vector2(28, 28)
+	vol_minus_b.focus_mode = Control.FOCUS_NONE
+	vol_minus_b.add_theme_font_size_override("font_size", 13)
+	vol_row.add_child(vol_minus_b)
+
+	var vol_slider := HSlider.new()
+	vol_slider.min_value = 0.0
+	vol_slider.max_value = 100.0
+	vol_slider.step = 5.0
+	vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vol_slider.focus_mode = Control.FOCUS_NONE
+	vol_row.add_child(vol_slider)
+
+	var vol_plus_b := Button.new()
+	vol_plus_b.text = "+"
+	vol_plus_b.custom_minimum_size = Vector2(28, 28)
+	vol_plus_b.focus_mode = Control.FOCUS_NONE
+	vol_plus_b.add_theme_font_size_override("font_size", 13)
+	vol_row.add_child(vol_plus_b)
+
+	var vol_pct_lbl := Label.new()
+	vol_pct_lbl.text = "45%"
+	vol_pct_lbl.custom_minimum_size = Vector2(36, 0)
+	vol_pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vol_pct_lbl.add_theme_font_size_override("font_size", 11)
+	vol_pct_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	vol_row.add_child(vol_pct_lbl)
 
 	var pl_sep := HSeparator.new()
 	ap_vb.add_child(pl_sep)
@@ -1278,7 +1319,10 @@ func _build_hud() -> void:
 
 	style_nav_btn.call(prev_b, NEON)
 	style_nav_btn.call(next_b, GOLD)
+	style_nav_btn.call(vol_minus_b, NEON)
+	style_nav_btn.call(vol_plus_b, GOLD)
 
+	var syncing_vol: Array = [false]
 	var refresh_audio_hud_ref: Array = [Callable()]
 	var refresh_audio_hud := func():
 		if not is_instance_valid(audio_panel):
@@ -1292,6 +1336,13 @@ func _build_hud() -> void:
 		style_audio_btn.call(sfx_b, so)
 		audio_b.icon_kind = "audio_muted" if (bo and so) else "audio"
 		audio_b.queue_redraw()
+
+		var cur_vol: float = float(sfx_n.call("get_bgm_volume")) if (sfx_n != null and sfx_n.has_method("get_bgm_volume")) else 0.45
+		var vol_pct: int = int(round(cur_vol * 100.0))
+		syncing_vol[0] = true
+		vol_slider.value = float(vol_pct)
+		syncing_vol[0] = false
+		vol_pct_lbl.text = "%d%%" % vol_pct
 
 		var cur_mode: String = String(sfx_n.call("get_bgm_mode")) if (sfx_n != null and sfx_n.has_method("get_bgm_mode")) else "map"
 		pl_mode_b.text = "PLAYLIST" if cur_mode == "playlist" else "MAP BGM"
@@ -1353,6 +1404,29 @@ func _build_hud() -> void:
 		var sfx_n: Node = get_node_or_null("/root/Sfx")
 		if sfx_n != null and sfx_n.has_method("toggle_sfx_mute"):
 			sfx_n.call("toggle_sfx_mute")
+		refresh_audio_hud.call()
+	)
+	vol_slider.value_changed.connect(func(v: float):
+		if bool(syncing_vol[0]):
+			return
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("set_bgm_volume"):
+			sfx_n.call("set_bgm_volume", v / 100.0)
+		vol_pct_lbl.text = "%d%%" % int(round(v))
+		var bo2: bool = bool(sfx_n.get("bgm_muted")) if (sfx_n != null and "bgm_muted" in sfx_n) else false
+		bgm_b.text = "MUSIK: OFF" if bo2 else "MUSIK: ON"
+		style_audio_btn.call(bgm_b, bo2)
+	)
+	vol_minus_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("get_bgm_volume") and sfx_n.has_method("set_bgm_volume"):
+			sfx_n.call("set_bgm_volume", float(sfx_n.call("get_bgm_volume")) - 0.10)
+		refresh_audio_hud.call()
+	)
+	vol_plus_b.pressed.connect(func():
+		var sfx_n: Node = get_node_or_null("/root/Sfx")
+		if sfx_n != null and sfx_n.has_method("get_bgm_volume") and sfx_n.has_method("set_bgm_volume"):
+			sfx_n.call("set_bgm_volume", float(sfx_n.call("get_bgm_volume")) + 0.10)
 		refresh_audio_hud.call()
 	)
 	pl_mode_b.pressed.connect(func():

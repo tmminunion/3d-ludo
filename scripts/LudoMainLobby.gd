@@ -77,6 +77,9 @@ var _lang_btn: Button = null
 var _bgm_btn: Button = null
 var _sfx_btn: Button = null
 var _bgm_track_btn: Button = null
+var _bgm_vol_slider: HSlider = null
+var _bgm_vol_lbl: Label = null
+var _syncing_bgm_vol: bool = false
 var _qa_badge: PanelContainer = null
 
 class GearButton extends Control:
@@ -1510,6 +1513,60 @@ func _build_settings_popover() -> void:
 	)
 	audio_row.add_child(_sfx_btn)
 
+	var vol_row := HBoxContainer.new()
+	vol_row.add_theme_constant_override("separation", 8)
+	vb.add_child(vol_row)
+
+	var vol_lbl := UiTheme.label("VOL MUSIK", 11, Color(0.86, 0.94, 1.0), 2)
+	vol_lbl.custom_minimum_size = Vector2(72, 0)
+	vol_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	vol_row.add_child(vol_lbl)
+
+	var vol_dn: Button = ToonKit.btn("-", "blue", 14, Vector2(36, 34))
+	vol_dn.pressed.connect(func():
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("get_bgm_volume") and sfx.has_method("set_bgm_volume"):
+			sfx.call("set_bgm_volume", float(sfx.call("get_bgm_volume")) - 0.10)
+		_refresh_audio_btns()
+	)
+	vol_row.add_child(vol_dn)
+
+	_bgm_vol_slider = HSlider.new()
+	_bgm_vol_slider.min_value = 0.0
+	_bgm_vol_slider.max_value = 100.0
+	_bgm_vol_slider.step = 5.0
+	_bgm_vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bgm_vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bgm_vol_slider.focus_mode = Control.FOCUS_NONE
+	_bgm_vol_slider.value_changed.connect(func(v: float):
+		if _syncing_bgm_vol:
+			return
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("set_bgm_volume"):
+			sfx.call("set_bgm_volume", v / 100.0)
+		if _bgm_vol_lbl != null:
+			_bgm_vol_lbl.text = "%d%%" % int(round(v))
+		var bgm_off2: bool = bool(sfx.get("bgm_muted")) if (sfx != null and "bgm_muted" in sfx) else false
+		if _bgm_btn != null:
+			_bgm_btn.text = "MUSIK : OFF" if bgm_off2 else "MUSIK : ON"
+			ToonStyle.style_button(_bgm_btn, ToonStyle.kind_color("red" if bgm_off2 else "green"), 14, 18)
+	)
+	vol_row.add_child(_bgm_vol_slider)
+
+	var vol_up: Button = ToonKit.btn("+", "blue", 14, Vector2(36, 34))
+	vol_up.pressed.connect(func():
+		var sfx: Node = get_node_or_null("/root/Sfx")
+		if sfx != null and sfx.has_method("get_bgm_volume") and sfx.has_method("set_bgm_volume"):
+			sfx.call("set_bgm_volume", float(sfx.call("get_bgm_volume")) + 0.10)
+		_refresh_audio_btns()
+	)
+	vol_row.add_child(vol_up)
+
+	_bgm_vol_lbl = UiTheme.label("45%", 12, Color(1.0, 0.90, 0.36), 2)
+	_bgm_vol_lbl.custom_minimum_size = Vector2(40, 0)
+	_bgm_vol_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	vol_row.add_child(_bgm_vol_lbl)
+
 	_bgm_track_btn = ToonKit.btn("LAGU : Bawaan", "blue", 13, Vector2(0, 42))
 	_bgm_track_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bgm_track_btn.pressed.connect(func():
@@ -1601,6 +1658,14 @@ func _refresh_audio_btns() -> void:
 	if _sfx_btn != null:
 		_sfx_btn.text = "SFX : OFF" if sfx_off else "SFX : ON"
 		ToonStyle.style_button(_sfx_btn, ToonStyle.kind_color("red" if sfx_off else "green"), 14, 18)
+	var cur_vol: float = float(sfx.call("get_bgm_volume")) if (sfx != null and sfx.has_method("get_bgm_volume")) else 0.45
+	var vol_pct: int = int(round(cur_vol * 100.0))
+	if _bgm_vol_slider != null:
+		_syncing_bgm_vol = true
+		_bgm_vol_slider.value = float(vol_pct)
+		_syncing_bgm_vol = false
+	if _bgm_vol_lbl != null:
+		_bgm_vol_lbl.text = "%d%%" % vol_pct
 	if _bgm_track_btn != null and sfx != null and sfx.has_method("get_active_bgm_title"):
 		var t_nm: String = String(sfx.call("get_active_bgm_title"))
 		var total_bgm: int = (sfx.call("list_available_bgms") as Array).size() if sfx.has_method("list_available_bgms") else 1
