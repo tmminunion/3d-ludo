@@ -1384,7 +1384,8 @@ func _build_hud() -> void:
 		var eli: Dictionary = LudoEmoteCatalog.get_lock_info(eid)
 		var e_unl: bool = bool(eli.get("unlocked", true))
 		var eb := Button.new()
-		var etex: Texture2D = LudoEmoteCatalog.get_emote_texture(eid)
+		var etex: Texture2D = LudoEmoteCatalog.get_emote_icon_texture(eid)
+		var e_is_gif: bool = bool(em.get("is_gif", false)) or bool(LudoEmoteCatalog.get_emote_anim_info(eid).get("is_animated", false))
 		if etex != null:
 			eb.icon = etex
 			eb.expand_icon = true
@@ -1392,6 +1393,18 @@ func _build_hud() -> void:
 			eb.text = "" if e_unl else "🔒"
 			if not e_unl:
 				eb.modulate = Color(0.65, 0.70, 0.80, 0.78)
+			if e_is_gif:
+				var gif_tag := Label.new()
+				gif_tag.text = "GIF"
+				gif_tag.add_theme_font_size_override("font_size", 11)
+				gif_tag.add_theme_color_override("font_color", Color(1.0, 0.92, 1.0))
+				gif_tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+				gif_tag.offset_left = -32
+				gif_tag.offset_right = -4
+				gif_tag.offset_top = 3
+				gif_tag.offset_bottom = 18
+				gif_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				eb.add_child(gif_tag)
 		else:
 			eb.text = eic if e_unl else ("🔒" + eic)
 			eb.add_theme_font_override("font", emoji_font)

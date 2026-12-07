@@ -254,8 +254,9 @@ func _on_manifest_done(result: int, code: int, _headers: PackedStringArray, body
 						var k_s: String = String(p.get("kind", "")).strip_edges().to_lower()
 						if k_s == "pawn" and _is_core_pawn_id(String(p.get("id", ""))):
 							continue
-						# Semua aset Mabar Ludo (map, dadu, pion, bendera) selalu auto-load agar tampil sinkron saat Mabar
-						var is_mabar_asset: bool = (k_s == "ludo" or k_s == "dice" or k_s == "pawn" or k_s == "flag")
+						# Semua aset Mabar Ludo (map, dadu, pion, bendera, emote/GIF) selalu auto-load agar tampil sinkron saat Mabar
+						var pid_lo: String = String(p.get("id", "")).strip_edges().to_lower()
+						var is_mabar_asset: bool = (k_s == "ludo" or k_s == "dice" or k_s == "pawn" or k_s == "flag" or pid_lo.begins_with("emote_"))
 						if is_act and (is_req or is_mabar_asset):
 							_enqueue_pkg_if_needed(p, false)
 		else:

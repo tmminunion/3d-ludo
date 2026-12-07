@@ -165,3 +165,11 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **14.3 Item 3 — Meteor Arena (`meteor`):** 2 zona merah peringatan 1 giliran + hantaman Meteor 3D tiap 4 ronde.
 - [x] **14.4 Item 4 — Ultimate Dadu (`skill_card`):** Bar ULTI (+50% makan, +25% angka 6) memicu Dadu Emas 6 otomatis saat 100%.
 - [x] **14.5 Item 5 — Rebut Mahkota (`king_crown`):** 1 Mahkota Emas 3D perebutan di jalur luar (+2 poin/giliran, rebut saat makan, menang instan di 15 poin atau Finish bawa mahkota).
+
+
+---
+
+## Phase 15: DLC Emote & GIF Animasi via 3D Ludo Studio (Default FREE Promo) (Done)
+- [x] **15.1 Auto-Download DLC Emote/GIF (`scripts/DlcManager.gd`):** Paket `emote_*` otomatis ikut diunduh saat startup bersama aset Mabar lain agar stiker/GIF tampil sinkron tanpa rebuild APK.
+- [x] **15.2 Katalog & Sprite Sheet Parser (`modes/ludo/LudoEmoteCatalog.gd`):** Dukungan `.png`/`.webp`/`.jpg`/`.img`, pembacaan metadata `frames`/`cols`/`rows`/`fps`/`is_gif` dari `meta_json`, crop Frame 0 (`AtlasTexture`) via `get_emote_icon_texture()`, dan prioritas emote DLC terbaru di baris atas grid.
+- [x] **15.3 Bubble 3D Animasi GIF & Badge (`modes/ludo/LudoVfx.gd`, `modes/ludo/LudoMode.gd`):** `Sprite3D` memutar `hframes`/`vframes`/`frame` sesuai `fps` untuk GIF animasi + normalisasi `pixel_size`, serta badge `GIF` pada tombol emote di panel.

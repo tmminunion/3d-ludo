@@ -24,6 +24,33 @@ static func get_emoji_font() -> Font:
 	return _emoji_font
 
 static var _tex_cache: Dictionary = {}
+static var _icon_cache: Dictionary = {}
+
+static func clear_cache() -> void:
+	_tex_cache.clear()
+	_icon_cache.clear()
+
+static func get_emote_anim_info(emote_id: String) -> Dictionary:
+	var eid: String = emote_id.strip_edges().to_lower()
+	if eid == "":
+		return {"is_animated": false, "frames": 1, "cols": 1, "rows": 1, "fps": 0.0}
+	var dlc: Node = _get_singleton("DlcManager")
+	if dlc != null and dlc.has_method("get_item_meta"):
+		var meta: Dictionary = dlc.call("get_item_meta", "emote_" + eid) as Dictionary
+		if not meta.is_empty():
+			var frames: int = maxi(1, int(meta.get("frames", 1)))
+			var cols: int = maxi(1, int(meta.get("cols", frames)))
+			var rows: int = maxi(1, int(meta.get("rows", 1)))
+			var fps: float = clampf(float(meta.get("fps", 10.0)), 1.0, 30.0)
+			var is_anim: bool = (frames > 1) and (cols * rows >= frames)
+			return {
+				"is_animated": is_anim,
+				"frames": frames,
+				"cols": cols,
+				"rows": rows,
+				"fps": fps if is_anim else 0.0,
+			}
+	return {"is_animated": false, "frames": 1, "cols": 1, "rows": 1, "fps": 0.0}
 
 static func get_emote_texture(emote_id: String) -> Texture2D:
 	var eid: String = emote_id.strip_edges().to_lower()
@@ -39,7 +66,11 @@ static func get_emote_texture(emote_id: String) -> Texture2D:
 			return t
 	for dlc_p in [
 		"user://dlc/cosmetics/emote_%s.png" % eid,
+		"user://dlc/cosmetics/emote_%s.webp" % eid,
+		"user://dlc/cosmetics/emote_%s.jpg" % eid,
 		"user://dlc/cosmetics/%s.png" % eid,
+		"user://dlc/cosmetics/%s.webp" % eid,
+		"user://dlc/maps/emote_%s.img" % eid,
 	]:
 		if FileAccess.file_exists(dlc_p):
 			var img := Image.new()
@@ -48,6 +79,30 @@ static func get_emote_texture(emote_id: String) -> Texture2D:
 				_tex_cache[eid] = it
 				return it
 	return null
+
+static func get_emote_icon_texture(emote_id: String) -> Texture2D:
+	var eid: String = emote_id.strip_edges().to_lower()
+	if eid == "":
+		return null
+	if _icon_cache.has(eid):
+		return _icon_cache[eid] as Texture2D
+	var base_tex: Texture2D = get_emote_texture(eid)
+	if base_tex == null:
+		return null
+	var anim: Dictionary = get_emote_anim_info(eid)
+	if bool(anim.get("is_animated", false)):
+		var cols: int = maxi(1, int(anim.get("cols", 1)))
+		var rows: int = maxi(1, int(anim.get("rows", 1)))
+		var fw: float = float(base_tex.get_width()) / float(cols)
+		var fh: float = float(base_tex.get_height()) / float(rows)
+		if fw >= 8.0 and fh >= 8.0:
+			var at := AtlasTexture.new()
+			at.atlas = base_tex
+			at.region = Rect2(0.0, 0.0, fw, fh)
+			_icon_cache[eid] = at
+			return at
+	_icon_cache[eid] = base_tex
+	return base_tex
 
 const BUILTIN_EMOTES: Array = [
 	{
@@ -397,6 +452,21 @@ static func _apply_live_meta(raw: Dictionary) -> Dictionary:
 	var ov_icon: String = String(meta.get("icon", "")).strip_edges()
 	if ov_icon != "":
 		out["icon"] = ov_icon
+	var ov_msg: String = String(meta.get("msg", "")).strip_edges()
+	if ov_msg != "":
+		out["msg"] = ov_msg
+	var ov_cat: String = String(meta.get("category", "")).strip_edges().to_lower()
+	if ov_cat == "emote" or ov_cat == "throw":
+		out["category"] = ov_cat
+	var ov_anim: String = String(meta.get("pawn_anim", "")).strip_edges().to_lower()
+	if ov_anim != "":
+		out["pawn_anim"] = ov_anim
+	var ov_col: String = String(meta.get("color", "")).strip_edges()
+	if ov_col.begins_with("#") and (ov_col.length() == 7 or ov_col.length() == 9):
+		out["color"] = ov_col
+	if meta.has("frames"):
+		out["frames"] = maxi(1, int(meta["frames"]))
+		out["is_gif"] = int(out["frames"]) > 1
 	var ov_rar: String = String(meta.get("rarity", "")).strip_edges().to_upper()
 	if ov_rar != "":
 		out["rarity"] = ov_rar
@@ -407,18 +477,16 @@ static func _apply_live_meta(raw: Dictionary) -> Dictionary:
 	return out
 
 static func list_emotes() -> Array:
-	var out: Array = []
+	var dlc_out: Array = []
+	var builtin_out: Array = []
 	var seen: Dictionary = {}
-	for raw in BUILTIN_EMOTES:
-		var it: Dictionary = _apply_live_meta(raw as Dictionary)
-		var eid: String = String(it["id"])
-		it["is_dlc"] = false
-		seen[eid] = true
-		if not bool(it.get("hidden", false)):
-			out.append(it)
 
-	# Gabungkan emote/lempar baru yang ditambahkan dari Admin Panel (id: `emote_<slug>`)
+	# Prioritaskan emote/GIF DLC terbaru dari 3D Ludo Studio di baris teratas
 	var dlc: Node = _get_singleton("DlcManager")
+	var builtin_ids: Dictionary = {}
+	for raw_b in BUILTIN_EMOTES:
+		builtin_ids[String((raw_b as Dictionary).get("id", ""))] = true
+
 	if dlc != null and dlc.has_method("get_packages"):
 		var pkgs: Array = dlc.call("get_packages") as Array
 		for p_v in pkgs:
@@ -431,7 +499,7 @@ static func list_emotes() -> Array:
 			if not bool(p.get("active", true)):
 				continue
 			var slug: String = pid.trim_prefix("emote_")
-			if slug == "" or seen.has(slug):
+			if slug == "" or seen.has(slug) or builtin_ids.has(slug):
 				continue
 			seen[slug] = true
 			var raw_title: String = String(p.get("title", slug)).strip_edges()
@@ -454,7 +522,19 @@ static func list_emotes() -> Array:
 				"is_dlc": true,
 			})
 			if not bool(dlc_item.get("hidden", false)):
-				out.append(dlc_item)
+				dlc_out.append(dlc_item)
+
+	for raw in BUILTIN_EMOTES:
+		var it: Dictionary = _apply_live_meta(raw as Dictionary)
+		var eid: String = String(it["id"])
+		it["is_dlc"] = false
+		seen[eid] = true
+		if not bool(it.get("hidden", false)):
+			builtin_out.append(it)
+
+	var out: Array = []
+	out.append_array(dlc_out)
+	out.append_array(builtin_out)
 	return out
 
 static func find_emote(emote_id: String) -> Dictionary:

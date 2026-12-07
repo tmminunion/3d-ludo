@@ -73,9 +73,22 @@ static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String
 		return
 	var etex: Texture2D = LudoEmoteCatalog.get_emote_texture(emote_id)
 	if etex != null:
+		var anim: Dictionary = LudoEmoteCatalog.get_emote_anim_info(emote_id)
+		var is_anim: bool = bool(anim.get("is_animated", false))
+		var cols: int = maxi(1, int(anim.get("cols", 1)))
+		var rows: int = maxi(1, int(anim.get("rows", 1)))
+		var frames: int = maxi(1, int(anim.get("frames", 1)))
+		var fps: float = clampf(float(anim.get("fps", 10.0)), 1.0, 30.0)
+		var frame_w: float = maxf(32.0, float(etex.get_width()) / float(cols))
+
 		var sp := Sprite3D.new()
 		sp.texture = etex
-		sp.pixel_size = 0.013
+		if is_anim:
+			sp.hframes = cols
+			sp.vframes = rows
+			sp.frame = 0
+		# Normalisasi ukuran dunia 3D (~1.65 unit) agar GIF 96/128/160px & PNG 128/256px tampil proporsional
+		sp.pixel_size = clampf(1.65 / frame_w, 0.005, 0.025)
 		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sp.no_depth_test = true
 		sp.transparent = true
@@ -83,11 +96,18 @@ static func spawn_emote_bubble(host: Node3D, base_pos: Vector3, icon_txt: String
 		sp.position = base_pos
 		sp.scale = Vector3(0.25, 0.25, 0.25)
 		host.add_child(sp)
+
+		var dur: float = 2.05 if is_anim else 1.45
 		var tws := host.create_tween()
 		tws.set_parallel(true)
 		tws.tween_property(sp, "scale", Vector3(1.25, 1.25, 1.25), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tws.tween_property(sp, "position:y", base_pos.y + 1.95, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tws.tween_property(sp, "modulate:a", 0.0, 0.45).set_delay(1.05)
+		tws.tween_property(sp, "position:y", base_pos.y + 1.95, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tws.tween_property(sp, "modulate:a", 0.0, 0.45).set_delay(dur - 0.45)
+		if is_anim:
+			tws.tween_method(func(elapsed: float):
+				if is_instance_valid(sp):
+					sp.frame = int(floor(elapsed * fps)) % frames
+			, 0.0, dur, dur)
 		tws.finished.connect(func():
 			if is_instance_valid(sp):
 				sp.queue_free()
