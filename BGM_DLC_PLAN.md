@@ -29,7 +29,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 
 ### Grup 3 — Fantasi, Sihir & Alam Mistis
 - [x] `bgm_kastil_penyihir` — **Kastil Penyihir** *(LIVE v1)* (waltz sihir ala Chrono Cross: *celesta*, harpa, biola melankolis & flute misterius)
-- [ ] `bgm_hutan_naga` — **Hutan Naga Kayangan** (hutan epik penuh keajaiban: harpa cepat, seruling panpipe, biola petualang & gendang suku lembut)
+- [x] `bgm_hutan_naga` — **Hutan Naga Kayangan** *(LIVE v1)* (hutan epik penuh keajaiban: harpa cepat, seruling panpipe, biola petualang & gendang suku lembut)
 - [ ] `bgm_hutan_jamur` — **Kota Jamur Kunang** (pizzicato string jenaka, marimba kayu, lonceng peri & gitar akustik malam)
 - [ ] `bgm_taman_sakura` — **Taman Sakura Torii** (koto Jepang, seruling shakuhachi, gitar nilon akustik & denting lonceng sakura)
 - [ ] `bgm_istana_langit` — **Istana Langit** (orkestra surgawi ringan: harpa melayang, biola tinggi, flute & pad vokal tanpa lirik lembut)
