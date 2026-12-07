@@ -45,6 +45,7 @@ var _grid: GridContainer = null
 var _pawn_root: HBoxContainer = null
 var _pawn_filter: String = "all" # "all" | "core" | "dlc"
 var _pawn_filter_btns: Dictionary = {}
+var _pawn_scroll: ScrollContainer = null
 var _pawn_grid: GridContainer = null
 var _sel_pawn_id: String = ""
 var _preview_team_idx: int = 0
@@ -572,20 +573,47 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_v.add_child(list_panel)
 
-	var sc := ScrollContainer.new()
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	sc.scroll_deadzone = 12
-	list_panel.body.add_child(sc)
+	var nav_bar := HBoxContainer.new()
+	nav_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_bar.add_theme_constant_override("separation", 8)
+	list_panel.body.add_child(nav_bar)
+
+	var nav_hint := UiTheme.label("Geser vertikal atau ketuk ATAS / BAWAH", 11, ToonStyle.TEXT_SOFT, 1)
+	nav_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	nav_bar.add_child(nav_hint)
+
+	var up_b: Button = ToonKit.btn("ATAS", "blue", 12, Vector2(82, 34))
+	up_b.pressed.connect(func():
+		if _pawn_scroll != null:
+			_pawn_scroll.scroll_vertical = maxi(0, _pawn_scroll.scroll_vertical - 320)
+	)
+	nav_bar.add_child(up_b)
+
+	var dn_b: Button = ToonKit.btn("BAWAH", "gold", 12, Vector2(88, 34))
+	dn_b.pressed.connect(func():
+		if _pawn_scroll != null:
+			_pawn_scroll.scroll_vertical += 320
+	)
+	nav_bar.add_child(dn_b)
+
+	_pawn_scroll = ScrollContainer.new()
+	_pawn_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pawn_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pawn_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_pawn_scroll.scroll_deadzone = 10
+	_pawn_scroll.follow_focus = false
+	_pawn_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	list_panel.body.add_child(_pawn_scroll)
 
 	_pawn_grid = GridContainer.new()
 	_pawn_grid.columns = 3
 	_pawn_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pawn_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_pawn_grid.add_theme_constant_override("h_separation", 10)
 	_pawn_grid.add_theme_constant_override("v_separation", 10)
-	sc.add_child(_pawn_grid)
+	_pawn_scroll.add_child(_pawn_grid)
 
 func _switch_category(cid: String) -> void:
 	_active_cat = cid
@@ -642,30 +670,48 @@ func _rebuild_pawn_grid() -> void:
 		var is_dlc: bool = (String(d.get("source", "core")) == "dlc")
 		var is_inst: bool = bool(d.get("installed", false))
 
-		var card := Button.new()
-		card.focus_mode = Control.FOCUS_NONE
+		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 156)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var csb: StyleBoxFlat = ToonStyle.sbox(
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var csb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(
 			Color(0.14, 0.36, 0.84) if is_sel else ToonStyle.PANEL_DEEP,
 			16,
 			ToonStyle.GOLD if is_eq else (Color(1, 1, 1) if is_sel else ToonStyle.PANEL_LIGHT),
 			3 if (is_sel or is_eq) else 2,
 			5 if (is_sel or is_eq) else 4,
 			4
+		), 8.0, 8.0, 8.0, 8.0)
+		card.add_theme_stylebox_override("panel", csb)
+		var cap_pid: String = pid
+		var drag_st := {"down": false, "start": Vector2.ZERO, "last_y": 0.0, "moved": false}
+		card.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				var mb := ev as InputEventMouseButton
+				if mb.pressed:
+					drag_st["down"] = true
+					drag_st["start"] = mb.global_position
+					drag_st["last_y"] = mb.global_position.y
+					drag_st["moved"] = false
+				elif bool(drag_st["down"]):
+					drag_st["down"] = false
+					if not bool(drag_st["moved"]) and mb.global_position.distance_to(drag_st["start"] as Vector2) < 14.0:
+						_select_pawn(cap_pid)
+			elif ev is InputEventMouseMotion and bool(drag_st["down"]):
+				var mm := ev as InputEventMouseMotion
+				var dy: float = mm.global_position.y - float(drag_st["last_y"])
+				drag_st["last_y"] = mm.global_position.y
+				if absf(mm.global_position.y - (drag_st["start"] as Vector2).y) > 8.0:
+					drag_st["moved"] = true
+				if _pawn_scroll != null and absf(dy) > 0.5:
+					_pawn_scroll.scroll_vertical = maxi(0, _pawn_scroll.scroll_vertical - int(round(dy)))
 		)
-		card.add_theme_stylebox_override("normal", csb)
-		card.add_theme_stylebox_override("hover", csb)
-		card.add_theme_stylebox_override("pressed", csb)
-		card.pressed.connect(func(): _select_pawn(pid))
 		_pawn_grid.add_child(card)
 
 		var vb := VBoxContainer.new()
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 8
-		vb.offset_right = -8
-		vb.offset_top = 8
-		vb.offset_bottom = -8
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.alignment = BoxContainer.ALIGNMENT_CENTER
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 5)
