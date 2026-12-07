@@ -24,6 +24,7 @@ extends RefCounted
 signal ludo_packet(pkt: Dictionary)
 signal skin_received(team_idx: int, pawn_id: String, dice_id: String, flag_id: String)
 signal emote_received(team_idx: int, kind: String)
+signal gmode_received(state: Dictionary)
 
 const ROOM_CODE_LEN: int = 6   # kode room = 6 angka (sama dengan TDM); room Ludo dibedakan server lewat `mode=ludo`
 const T_ROLL_REQ: String = "ludo_roll_req"
@@ -34,8 +35,9 @@ const T_AI: String = "ludo_ai"
 const T_END: String = "ludo_end"
 const T_SKIN: String = "ludo_skin"
 const T_EMOTE: String = "ludo_emote"
+const T_GMODE: String = "ludo_gmode"
 
-const HOST_ONLY: Array = ["ludo_roll", "ludo_pick", "ludo_ai", "ludo_end"]   # hanya sah bila dikirim host
+const HOST_ONLY: Array = ["ludo_roll", "ludo_pick", "ludo_ai", "ludo_end", "ludo_gmode"]   # hanya sah bila dikirim host
 const GUEST_REQ: Array = ["ludo_roll_req", "ludo_pick_req"]                  # permintaan pemain; host yang memutuskan
 const MAX_QUEUE: int = 64
 
@@ -134,6 +136,9 @@ func send_emote(team: int, kind: String) -> bool:
 func send_skin(team: int, pawn_id: String, dice_id: String, flag_id: String = "") -> bool:
 	return _send({"t": T_SKIN, "team": team, "pawn_id": pawn_id.strip_edges().substr(0, 48), "dice_id": dice_id.strip_edges().substr(0, 48), "flag_id": flag_id.strip_edges().substr(0, 48)})
 
+func send_gmode(state: Dictionary) -> bool:
+	return _send({"t": T_GMODE, "state": state})
+
 func _send(pkt: Dictionary) -> bool:
 	if not is_online():
 		return false
@@ -175,6 +180,9 @@ static func validate_shape(pkt: Dictionary) -> String:
 		T_SKIN, T_EMOTE:
 			if not _int_in(pkt.get("team"), 0, 3):
 				return "team"
+		T_GMODE:
+			if not (pkt.get("state") is Dictionary):
+				return "state"
 		_:
 			return "t"
 	return ""
@@ -214,6 +222,9 @@ func _on_packet(pkt: Dictionary) -> void:
 		return
 	if t == T_EMOTE:
 		emote_received.emit(int(pkt.get("team", -1)), String(pkt.get("kind", "")))
+		return
+	if t == T_GMODE:
+		gmode_received.emit(pkt.get("state", {}) as Dictionary)
 		return
 	if _queue.size() >= MAX_QUEUE:
 		_queue.pop_front()

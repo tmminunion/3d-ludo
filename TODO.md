@@ -165,6 +165,7 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **14.3 Item 3 — Meteor Arena (`meteor`):** 2 zona merah peringatan 1 giliran + hantaman Meteor 3D tiap 4 ronde.
 - [x] **14.4 Item 4 — Ultimate Dadu (`skill_card`):** Bar ULTI (+50% makan, +25% angka 6) memicu Dadu Emas 6 otomatis saat 100%.
 - [x] **14.5 Item 5 — Rebut Mahkota (`king_crown`):** 1 Mahkota Emas 3D perebutan di jalur luar (+2 poin/giliran, rebut saat makan, menang instan di 15 poin atau Finish bawa mahkota).
+- [x] **14.6 Sinkronisasi Mabar Online (`LudoNet.gd`, `LudoSync.gd`, `LudoLobby.gd`, `LudoMode.gd`):** Host menyiarkan pilihan mode di lobi (`ludo_gmode_lobby`) & snapshot state Host-Authoritative (`ludo_gmode`) sehingga posisi 3D Power-Up, Meteor, arah Reverse, Bar ULTI, Mahkota Emas, serta efek Swap/Dash/Ranjau/Meteor 100% sinkron di semua HP.
 
 
 ---

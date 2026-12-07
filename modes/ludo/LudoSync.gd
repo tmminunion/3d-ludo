@@ -15,6 +15,7 @@ signal peer_left_team(team_idx: int, peer_name: String)
 signal connection_lost
 signal peer_skin_received(team_idx: int, pawn_id: String, dice_id: String, flag_id: String)
 signal peer_emote_received(team_idx: int, kind: String)
+signal peer_gmode_received(state: Dictionary)
 
 var _net = null                          # LudoNet (RefCounted)
 var _mabar: Node = null                  # autoload /root/MabarNet
@@ -110,6 +111,8 @@ func setup(mabar_cfg: Dictionary, team_color_to_ludo: Array, mabar_net: Node) ->
 		_net.skin_received.connect(_on_net_skin_received)
 	if not _net.emote_received.is_connected(_on_net_emote_received):
 		_net.emote_received.connect(_on_net_emote_received)
+	if not _net.gmode_received.is_connected(_on_net_gmode_received):
+		_net.gmode_received.connect(_on_net_gmode_received)
 	_net.set_assignment(_peer_to_team)
 
 	if _mabar.has_signal("roster_updated") and not _mabar.roster_updated.is_connected(_on_roster_updated):
@@ -282,6 +285,16 @@ func broadcast_end(placements: Array) -> bool:
 	if not is_host():
 		return false
 	return bool(_net.send_end(placements))
+
+func broadcast_gmode(state: Dictionary) -> bool:
+	if not is_host():
+		return false
+	return bool(_net.send_gmode(state))
+
+func _on_net_gmode_received(state: Dictionary) -> void:
+	if _is_host:
+		return
+	peer_gmode_received.emit(state)
 
 # Ambil paket berikutnya yang cocok dengan fase lokal.
 # Host mengabaikan pantulan paket HOST_ONLY miliknya sendiri agar tidak eksekusi ganda.

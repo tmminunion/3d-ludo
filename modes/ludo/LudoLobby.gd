@@ -604,10 +604,14 @@ func _board_thumb_tex(board_id: String) -> Texture2D:
 
 # ---------------------------------------------------------------- DAFTAR PAPAN / PION GLB / DADU / BENDERA
 func _step_gameplay_mode(dir: int) -> void:
+	if _net_active() and not MabarNet.is_host:
+		return
 	var cur_i: int = _gameplay_mode_index(_gameplay_mode)
 	var next_i: int = (cur_i + dir + GAMEPLAY_MODES.size()) % GAMEPLAY_MODES.size()
 	_gameplay_mode = String((GAMEPLAY_MODES[next_i] as Dictionary).get("id", "classic"))
 	_refresh_option_buttons()
+	if _net_active() and MabarNet.is_host:
+		MabarNet.send_packet({"t": "ludo_gmode_lobby", "gameplay_mode": _gameplay_mode})
 
 func _gameplay_mode_index(mid: String) -> int:
 	for i in range(GAMEPLAY_MODES.size()):
@@ -1182,12 +1186,22 @@ func _on_mabar_roster(peers: Array, _specs: int) -> void:
 		_mabar_peer_colors[MabarNet.peer_id] = my_pc
 		_sync_peer_color_in_roster(MabarNet.peer_id, my_pc)
 		MabarNet.send_packet({"t": "ludo_color", "color": my_pc})
+		if MabarNet.is_host:
+			MabarNet.send_packet({"t": "ludo_gmode_lobby", "gameplay_mode": _gameplay_mode})
 	sync_state(_state)
 
 func _on_mabar_packet(pkt: Dictionary) -> void:
 	if not _net_active():
 		return
-	if String(pkt.get("t", "")) != "ludo_color":
+	var pt: String = String(pkt.get("t", ""))
+	if pt == "ludo_gmode_lobby":
+		if not MabarNet.is_host:
+			var gm: String = String(pkt.get("gameplay_mode", "classic")).strip_edges().to_lower()
+			if gm in ["classic", "powerup", "reverse", "meteor", "skill_card", "king_crown"]:
+				_gameplay_mode = gm
+				_refresh_option_buttons()
+		return
+	if pt != "ludo_color":
 		return
 	var from_pid: int = int(pkt.get("from", 0))
 	var col: int = clampi(int(pkt.get("color", 0)), 0, 3)
