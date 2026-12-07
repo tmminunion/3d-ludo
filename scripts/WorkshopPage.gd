@@ -28,6 +28,12 @@ const PER_PAGE: int = 6
 var _cat_btns: Dictionary = {}
 var _vp_lbl: Label = null
 var _status_lbl: Label = null
+var _voucher_modal: Control = null
+var _voucher_input: LineEdit = null
+var _voucher_msg_lbl: Label = null
+var _voucher_qa_box: HBoxContainer = null
+var _voucher_http: HTTPRequest = null
+var _voucher_btn: Button = null
 
 # Area Grid Reguler (Dadu / Map / Bendera / Kosmetik)
 var _pager_box: HBoxContainer = null
@@ -87,7 +93,167 @@ func _on_profile_synced(_ok: bool, _player: Dictionary) -> void:
 	_refresh_active_view()
 
 func _on_dlc_updated() -> void:
+	_refresh_voucher_badge()
 	_refresh_active_view()
+
+func _refresh_voucher_badge() -> void:
+	if _voucher_btn == null:
+		return
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	var qa_on: bool = dlc != null and dlc.has_method("is_qa_mode") and bool(dlc.call("is_qa_mode"))
+	_voucher_btn.text = "QA ON ✓" if qa_on else "VOUCHER"
+
+func _open_voucher_modal() -> void:
+	if _voucher_modal == null:
+		_build_voucher_modal()
+	if _voucher_input != null:
+		_voucher_input.text = ""
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	var qa_on: bool = dlc != null and dlc.has_method("is_qa_mode") and bool(dlc.call("is_qa_mode"))
+	if _voucher_qa_box != null:
+		_voucher_qa_box.visible = qa_on
+	if _voucher_msg_lbl != null:
+		_voucher_msg_lbl.text = "Mode DLC Preview (QA) sedang AKTIF." if qa_on else "Masukkan kode voucher promo atau kode akses DLC Preview (QA)."
+	_voucher_modal.visible = true
+
+func _build_voucher_modal() -> void:
+	_voucher_http = HTTPRequest.new()
+	_voucher_http.timeout = 15.0
+	add_child(_voucher_http)
+	_voucher_http.request_completed.connect(_on_voucher_http_done)
+
+	var overlay := ColorRect.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.02, 0.06, 0.16, 0.78)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(overlay)
+	_voucher_modal = overlay
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(cc)
+
+	var panel := ToonKit.ToonPanel.new("KODE VOUCHER & DLC PREVIEW")
+	panel.custom_minimum_size = Vector2(540, 290)
+	cc.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 12)
+	panel.body.add_child(vb)
+
+	_voucher_msg_lbl = UiTheme.label("Masukkan kode voucher promo atau kode akses DLC Preview (QA).", 14, Color(0.90, 0.96, 1.0), 3)
+	_voucher_msg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_voucher_msg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_voucher_msg_lbl)
+
+	_voucher_input = LineEdit.new()
+	_voucher_input.placeholder_text = "Ketik kode voucher (mis. PROMO / QA-LUDO-2026)"
+	_voucher_input.custom_minimum_size = Vector2(0, 50)
+	_voucher_input.add_theme_font_size_override("font_size", 18)
+	_voucher_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_voucher_input)
+
+	var act_row := HBoxContainer.new()
+	act_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	act_row.add_theme_constant_override("separation", 12)
+	vb.add_child(act_row)
+
+	var claim_b: Button = ToonKit.btn("KLAIM KODE", "green", 15, Vector2(180, 48))
+	claim_b.pressed.connect(_submit_voucher_code)
+	act_row.add_child(claim_b)
+
+	var close_b: Button = ToonKit.btn("TUTUP", "blue", 15, Vector2(130, 48))
+	close_b.pressed.connect(func():
+		if _voucher_modal != null:
+			_voucher_modal.visible = false
+	)
+	act_row.add_child(close_b)
+
+	_voucher_qa_box = HBoxContainer.new()
+	_voucher_qa_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_voucher_qa_box.add_theme_constant_override("separation", 10)
+	_voucher_qa_box.visible = false
+	vb.add_child(_voucher_qa_box)
+
+	var ref_b: Button = ToonKit.btn("REFRESH DLC QA", "gold", 13, Vector2(175, 42))
+	ref_b.pressed.connect(func():
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("refresh_now"):
+			dlc.call("refresh_now")
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Menyegarkan katalog DLC Preview (QA)..."
+	)
+	_voucher_qa_box.add_child(ref_b)
+
+	var exit_qa_b: Button = ToonKit.btn("KELUAR MODE QA", "red", 13, Vector2(175, 42))
+	exit_qa_b.pressed.connect(func():
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("disable_qa_mode"):
+			dlc.call("disable_qa_mode")
+		_refresh_voucher_badge()
+		if _voucher_qa_box != null:
+			_voucher_qa_box.visible = false
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Mode QA dimatikan. Kembali ke katalog DLC publik."
+	)
+	_voucher_qa_box.add_child(exit_qa_b)
+
+func _submit_voucher_code() -> void:
+	if _voucher_input == null or _voucher_http == null:
+		return
+	var code: String = _voucher_input.text.strip_edges()
+	if code == "":
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Kode voucher belum diisi."
+		return
+	var up: String = code.to_upper()
+	if up == "QA-OFF" or up == "EXIT-QA":
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("disable_qa_mode"):
+			dlc.call("disable_qa_mode")
+		_refresh_voucher_badge()
+		if _voucher_qa_box != null:
+			_voucher_qa_box.visible = false
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Mode QA dimatikan. Kembali ke katalog DLC publik."
+		return
+	if _voucher_msg_lbl != null:
+		_voucher_msg_lbl.text = "Memeriksa kode voucher ke server..."
+	_voucher_http.cancel_request()
+	var dlc_n: Node = get_node_or_null("/root/DlcManager")
+	var base: String = String(dlc_n.get("api_base")) if dlc_n != null else "https://thecuptip.nufat.id"
+	var body: String = JSON.stringify({"action": "verify_qa_voucher", "code": code})
+	_voucher_http.set_meta("pending_code", code)
+	_voucher_http.request(base.rstrip("/") + "/api/dlc", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
+
+func _on_voucher_http_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Gagal terhubung ke server voucher (periksa internet)."
+		return
+	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not (parsed is Dictionary):
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "Respon server voucher tidak valid."
+		return
+	var d: Dictionary = parsed as Dictionary
+	if bool(d.get("ok", false)) and bool(d.get("qa_preview", false)):
+		var used_code: String = String(_voucher_http.get_meta("pending_code", "")).strip_edges()
+		var dlc: Node = get_node_or_null("/root/DlcManager")
+		if dlc != null and dlc.has_method("enable_qa_mode"):
+			dlc.call("enable_qa_mode", used_code)
+		_refresh_voucher_badge()
+		if _voucher_qa_box != null:
+			_voucher_qa_box.visible = true
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "✅ " + String(d.get("message", "Mode DLC Preview (QA) AKTIF!"))
+		if _status_lbl != null:
+			_status_lbl.text = "🧪 Mode DLC Preview (QA) AKTIF — DLC status Review dimuat!"
+	else:
+		if _voucher_msg_lbl != null:
+			_voucher_msg_lbl.text = "❌ " + String(d.get("error", "Kode voucher tidak valid atau sudah kedaluwarsa."))
 
 func _refresh_wallet() -> void:
 	var vp: int = 0
@@ -153,6 +319,11 @@ func _build_ui() -> void:
 	_vp_lbl = UiTheme.label("VP 0", 16, Color(1.0, 0.90, 0.36), 4)
 	vp_box.add_child(_vp_lbl)
 	head.add_child(vp_box)
+
+	_voucher_btn = ToonKit.btn("VOUCHER", "gold", 14, Vector2(126, 48))
+	_voucher_btn.pressed.connect(_open_voucher_modal)
+	head.add_child(_voucher_btn)
+	_refresh_voucher_badge()
 
 	# Baris 5 Tab Kategori Besar Ramah Jempol (tinggi 56px, lebar penuh merata)
 	var top_ctl := HBoxContainer.new()

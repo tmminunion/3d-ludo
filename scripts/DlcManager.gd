@@ -14,6 +14,8 @@ const DEFAULT_API_BASE: String = "https://thecuptip.nufat.id"
 const GAME_ID: String = "ludo3d"
 const DLC_ROOT: String = "user://dlc"
 const MANIFEST_PATH: String = "user://dlc/manifest.json"
+const QA_USER_CFG_PATH: String = "user://qa_mode.cfg"
+const QA_BUILD_CFG_PATH: String = "res://qa_build.cfg"
 const MapLoader = preload("res://scripts/MapLoader.gd")
 const UiTheme = preload("res://scripts/UiTheme.gd")
 
@@ -21,6 +23,9 @@ var api_base: String = DEFAULT_API_BASE
 var packages: Array = []
 var last_debug_status: String = ""
 var _server_time_offset: int = 0
+var _qa_mode_enabled: bool = false
+var _qa_build_baked: bool = false
+var _qa_key: String = ""
 
 var _installed: Dictionary = {}
 var _thumb_tex_cache: Dictionary = {}        # pkg_id -> {version, sha256, kind, path, thumb_path}
@@ -62,9 +67,69 @@ func _ready() -> void:
 	add_child(_http_track)
 	_http_track.request_completed.connect(_on_track_done)
 
+	_load_qa_config()
 	_load_local_manifest()
 	_mount_all_installed_pcks()
 	call_deferred("_bind_ranking_signals")
+
+
+func _load_qa_config() -> void:
+	_qa_mode_enabled = false
+	_qa_build_baked = false
+	_qa_key = ""
+	if FileAccess.file_exists(QA_BUILD_CFG_PATH):
+		var cf := ConfigFile.new()
+		if cf.load(QA_BUILD_CFG_PATH) == OK:
+			var ch: String = String(cf.get_value("qa", "channel", "review")).strip_edges().to_lower()
+			var k: String = String(cf.get_value("qa", "qa_key", "QA-LUDO-2026")).strip_edges()
+			if ch == "review" or ch == "qa":
+				_qa_build_baked = true
+				_qa_mode_enabled = true
+				_qa_key = k
+				return
+	if FileAccess.file_exists(QA_USER_CFG_PATH):
+		var ucf := ConfigFile.new()
+		if ucf.load(QA_USER_CFG_PATH) == OK:
+			if bool(ucf.get_value("qa", "enabled", false)):
+				_qa_mode_enabled = true
+				_qa_key = String(ucf.get_value("qa", "qa_key", "")).strip_edges()
+
+
+func is_qa_mode() -> bool:
+	return _qa_mode_enabled
+
+
+func is_qa_build() -> bool:
+	return _qa_build_baked
+
+
+func get_qa_channel() -> String:
+	return "review" if _qa_mode_enabled else "published"
+
+
+func enable_qa_mode(code: String) -> void:
+	_qa_mode_enabled = true
+	_qa_key = code.strip_edges()
+	var ucf := ConfigFile.new()
+	ucf.set_value("qa", "enabled", true)
+	ucf.set_value("qa", "qa_key", _qa_key)
+	ucf.save(QA_USER_CFG_PATH)
+	refresh_now()
+
+
+func disable_qa_mode() -> void:
+	if _qa_build_baked:
+		return
+	_qa_mode_enabled = false
+	_qa_key = ""
+	if FileAccess.file_exists(QA_USER_CFG_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(QA_USER_CFG_PATH))
+	refresh_now()
+
+
+func refresh_now() -> void:
+	_manifest_retries = 0
+	_request_manifest()
 
 
 func _bind_ranking_signals() -> void:
@@ -226,6 +291,8 @@ func _request_manifest() -> void:
 		return
 	_http_manifest.cancel_request()
 	var url: String = "%s/api/dlc?game=%s" % [api_base.rstrip("/"), GAME_ID]
+	if _qa_mode_enabled and _qa_key != "":
+		url += "&channel=review&qa_key=%s" % _qa_key.uri_encode()
 	var err: int = _http_manifest.request(url)
 	if err != OK:
 		_manifest_done = true

@@ -177,8 +177,8 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 
 ---
 
-## Phase 16: Sistem QA DLC (`draft` → `review` → `published`) + Mode QA & APK `3D Ludo QA` (Planned — detail di `PLAN_DLC_QA.md`)
-- [ ] **16.1 Server QA Status (`crate-buddies` `api/dlc.js`):** Tambah kolom `qa_status` (`draft | review | published | archived`), `qa_notes`, filter `?channel=review&qa_key=...` (`no-store`), dan aksi `set_qa_status` (migrasi aman: DLC lama `active=1` otomatis `published`).
-- [ ] **16.2 Studio QA Controls (`3d-ludo-studio`):** Default publish ke `review` (Siap QA), filter status (`Draft / Review / Published / Archived`), serta tombol 1-klik **Kirim ke QA** & **Approve & Publish Live** di `LivePackagesSection.tsx`.
-- [ ] **16.3 Client Opsi A — Mode QA di APK Utama (`scripts/DlcManager.gd` + UI Settings/Lobi):** Toggle Mode QA via PIN (simpan di `user://qa_mode.cfg`), request `?channel=review`, tombol Refresh DLC instan, dan badge `QA MODE` di lobi.
-- [ ] **16.4 Client Opsi B — APK Staging Terpisah Tanpa Clone (`.github/workflows/build-qa-apk.yml`):** Build otomatis `id.nufat.ludo3d.qa` (`3D Ludo QA`) dengan `qa_build.cfg` aktif dari repo yang sama agar bisa di-install berdampingan dengan APK Play Store.
+## Phase 16: Sistem QA DLC (`draft` → `review` → `published`) + Mode QA & APK `3D Ludo QA` (Done — detail di `PLAN_DLC_QA.md`)
+- [x] **16.1 Server QA Status (`crate-buddies` `api/dlc.js`):** Tambah kolom `qa_status` (`draft | review | published | archived`), `qa_notes`, filter `?channel=review&qa_key=...` (`no-store`), aksi `set_qa_status`, dan endpoint publik `verify_qa_voucher`.
+- [x] **16.2 Studio QA Controls (`3d-ludo-studio`):** Default publish ke `review` (Siap QA), filter status (`Draft / Review / Published / Archived`), serta tombol 1-klik **Kirim ke QA** & **Approve & Publish Live** di `LivePackagesSection.tsx`.
+- [x] **16.3 Client Opsi A — Shop Kode Voucher & Mode QA (`scripts/DlcManager.gd`, `scripts/WorkshopPage.gd`, `scripts/LudoMainLobby.gd`):** Tombol **VOUCHER** di Shop sebagai gerbang kode promo & kode DLC Preview (`QA-LUDO-2026` / `QA-OFF`), simpan di `user://qa_mode.cfg`, request `?channel=review`, dan badge `QA PREVIEW` di lobi.
+- [x] **16.4 Client Opsi B — APK Staging Terpisah Tanpa Clone (`.github/workflows/build-qa-apk.yml`):** Build otomatis `id.nufat.ludo3d.qa` (`3D Ludo QA`) dengan `qa_build.cfg` aktif dari repo yang sama agar bisa di-install berdampingan dengan APK Play Store.

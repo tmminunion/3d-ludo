@@ -77,6 +77,7 @@ var _lang_btn: Button = null
 var _bgm_btn: Button = null
 var _sfx_btn: Button = null
 var _bgm_track_btn: Button = null
+var _qa_badge: PanelContainer = null
 
 class GearButton extends Control:
 	signal pressed
@@ -793,6 +794,7 @@ func _ready() -> void:
 	_rebuild_cards()
 	refresh_profile_badge()
 	_refresh_lobby_badges()
+	_refresh_qa_badge()
 	_apply_language()
 	call_deferred("_select_board_by_index", _find_board_idx(_selected_board), false)
 
@@ -840,6 +842,45 @@ func _on_dlc_updated() -> void:
 	_boards = _load_all_boards()
 	_rebuild_cards()
 	_select_board_by_index(_find_board_idx(_selected_board), false)
+	_refresh_qa_badge()
+
+func _refresh_qa_badge() -> void:
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	var qa_on: bool = dlc != null and dlc.has_method("is_qa_mode") and bool(dlc.call("is_qa_mode"))
+	var qa_baked: bool = dlc != null and dlc.has_method("is_qa_build") and bool(dlc.call("is_qa_build"))
+	if not qa_on:
+		if _qa_badge != null:
+			_qa_badge.visible = false
+		return
+	if _qa_badge == null:
+		var p := PanelContainer.new()
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+		p.offset_left = 14
+		p.offset_top = -40
+		p.offset_right = 230
+		p.offset_bottom = -10
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.68, 0.14, 0.78, 0.90)
+		sb.border_color = Color(1.0, 0.84, 0.25, 0.95)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		p.add_theme_stylebox_override("panel", sb)
+		var l := Label.new()
+		l.name = "QaLbl"
+		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+		p.add_child(l)
+		add_child(p)
+		_qa_badge = p
+	var lbl: Label = _qa_badge.get_node_or_null("QaLbl") as Label
+	if lbl != null:
+		lbl.text = "QA BUILD · DLC REVIEW" if qa_baked else "QA PREVIEW · DLC REVIEW"
+	_qa_badge.visible = true
 
 func _on_rc_profile_updated(_ok: bool, _pl: Dictionary) -> void:
 	refresh_profile_badge()

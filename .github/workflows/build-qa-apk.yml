@@ -1,0 +1,103 @@
+name: Build 3D Ludo QA APK (DLC Review Staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      qa_key:
+        description: 'Kode QA Preview (kosongkan untuk memakai secret LUDO_QA_KEY / default QA-LUDO-2026)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.5.2-stable
+  GODOT_TEMPLATE_DIR: 4.5.2.stable
+
+jobs:
+  build-qa-apk:
+    name: Export 3D Ludo QA APK (id.nufat.ludo3d.qa)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cek sintaks GDScript
+        run: |
+          python3 -m pip install --quiet "gdtoolkit==4.*"
+          python3 tools/check_gd.py
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cache Godot Engine & Export Templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android-templates-v1
+
+      - name: Download Godot 4 & Android Export Templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl_extract
+          mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+
+      - name: Configure QA Package Identity & Bake qa_build.cfg
+        env:
+          INPUT_QA_KEY: ${{ inputs.qa_key }}
+          SECRET_QA_KEY: ${{ secrets.LUDO_QA_KEY }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, re
+          qa_key = (os.environ.get("INPUT_QA_KEY") or os.environ.get("SECRET_QA_KEY") or "QA-LUDO-2026").strip()
+          with open("qa_build.cfg", "w", encoding="utf-8") as f:
+              f.write('[qa]\nchannel="review"\nqa_key="%s"\n' % qa_key.replace('"', ''))
+
+          p = "export_presets.cfg"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r'package/unique_name="[^"]+"', 'package/unique_name="id.nufat.ludo3d.qa"', s)
+          s = re.sub(r'package/name="[^"]+"', 'package/name="3D Ludo QA"', s)
+          # Pastikan qa_build.cfg ikut terbundel di PCK/APK
+          def add_qa_cfg(m):
+              val = m.group(1)
+              if "qa_build.cfg" not in val:
+                  val = (val + ", qa_build.cfg").lstrip(", ")
+              return f'include_filter="{val}"'
+          s = re.sub(r'include_filter="([^"]*)"', add_qa_cfg, s)
+          open(p, "w", encoding="utf-8").write(s)
+          print("Configured 3D Ludo QA (id.nufat.ludo3d.qa) with qa_build.cfg")
+          PYEOF
+
+      - name: Export 3D Ludo QA APK
+        run: |
+          GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          set -o pipefail
+          : > /tmp/export-qa.log
+          "$GODOT" --headless --path . --export-debug "Android" "3D-Ludo-QA.apk" 2>&1 | tee -a /tmp/export-qa.log
+          ls -lh "3D-Ludo-QA.apk"
+          if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-qa.log; then
+            echo "::error::Godot script error detected during QA export!"
+            grep -nE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-qa.log | head -n 30
+            exit 1
+          fi
+
+      - name: Upload 3D Ludo QA APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3D-Ludo-QA-APK
+          path: 3D-Ludo-QA.apk
+          retention-days: 14
