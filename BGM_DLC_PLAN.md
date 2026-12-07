@@ -19,7 +19,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 - [x] `bgm_raja_ampat` — **Raja Ampat Karst** (*The Jade Lagoon* — gitar nilon akustik, harpa Celtic, seruling bambu, marimba pulau) — **LIVE v1**
 - [x] `bgm_samudra_karang` — **Laguna Karang Mutiara** *(LIVE v1)* (harpa berkilau, gitar akustik lembut, *celesta* bawah laut & seruling tenang)
 - [x] `bgm_sawah_padi` — **Sawah Padi Nusantara** *(LIVE v1)* (gitar akustik pastoral, suling Sunda, petikan kecapi/harpa & perkusi bambu hangat)
-- [ ] `bgm_sawah_aurora` — **Sawah Aurora** (versi malam magis: harpa lembut, suling ber-reverb, *string pad* berkilau & lonceng angin)
+- [x] `bgm_sawah_aurora` — **Sawah Aurora** *(LIVE v1)* (versi malam magis: harpa lembut, suling ber-reverb, *string pad* berkilau & lonceng angin)
 - [ ] `bgm_pasar_apung` — **Pasar Apung Lampion** (ritme sungai ceria ala *Termina*, gitar akustik, akordeon/mandolin ringan & perkusi kayu)
 
 ### Grup 2 — Budaya Nusantara & Ikonik
