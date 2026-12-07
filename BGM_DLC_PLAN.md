@@ -9,7 +9,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 
 ## Arsitektur & Integrasi Studio
 - [x] **Client `3d-ludo`**: `Sfx.set_ludo_map_bgm(board_id)` membaca override `meta_json.bgm_id` dari Studio → fallback otomatis ke `bgm_<board_id>` → fallback aman ke `ludo_theme.mp3`.
-- [ ] **Studio `3d-ludo-studio`**: Tambahkan dropdown **Pilih Track BGM DLC (`bgm_id`)** pada panel Live Override Map (`DlcAdminPanel` / Map Editor) yang mengambil daftar live `kind == "bgm"` dari `/api/dlc`.
+- [x] **Studio `3d-ludo-studio`**: Tambahkan dropdown **Pilih Track BGM DLC (`bgm_id`)** pada panel Live Override Map (`DlcAdminPanel` / Map Editor) yang mengambil daftar live `kind == "bgm"` dari `/api/dlc`.
 
 ---
 
@@ -17,7 +17,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 
 ### Grup 1 — Tropis, Laut & Nusantara Alami
 - [x] `bgm_raja_ampat` — **Raja Ampat Karst** (*The Jade Lagoon* — gitar nilon akustik, harpa Celtic, seruling bambu, marimba pulau) — **LIVE v1**
-- [ ] `bgm_samudra_karang` — **Laguna Karang Mutiara** (harpa berkilau, gitar akustik lembut, *celesta* bawah laut & seruling tenang)
+- [x] `bgm_samudra_karang` — **Laguna Karang Mutiara** *(LIVE v1)* (harpa berkilau, gitar akustik lembut, *celesta* bawah laut & seruling tenang)
 - [ ] `bgm_sawah_padi` — **Sawah Padi Nusantara** (gitar akustik pastoral, suling Sunda, petikan kecapi/harpa & perkusi bambu hangat)
 - [ ] `bgm_sawah_aurora` — **Sawah Aurora** (versi malam magis: harpa lembut, suling ber-reverb, *string pad* berkilau & lonceng angin)
 - [ ] `bgm_pasar_apung` — **Pasar Apung Lampion** (ritme sungai ceria ala *Termina*, gitar akustik, akordeon/mandolin ringan & perkusi kayu)
