@@ -241,6 +241,44 @@ jobs:
                   open("project.godot", "w", encoding="utf-8").write(pg)
           PYEOF
 
+      - name: Build plugin Firebase Analytics (Android, aktif jika FIREBASE_GOOGLE_SERVICES_B64 diset)
+        id: firebase_analytics
+        continue-on-error: true
+        env:
+          FIREBASE_GS_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_B64 }}
+        run: |
+          set -e
+          if [ -z "$FIREBASE_GS_B64" ]; then
+            echo "FIREBASE_GOOGLE_SERVICES_B64 belum diset — melewati plugin Firebase Analytics."
+            exit 0
+          fi
+          echo "$FIREBASE_GS_B64" | base64 -d > android/build/google-services.json
+          (cd android_plugin_firebase && gradle --no-daemon --console=plain -q assembleRelease)
+          mkdir -p android/plugins
+          cp android_plugin_firebase/build/outputs/aar/*-release.aar android/plugins/LudoFirebaseAnalytics.aar
+          cp android_plugin_firebase/LudoFirebaseAnalytics.gdap android/plugins/
+          python3 - <<PYEOF
+          from pathlib import Path
+          # Aktifkan plugin di preset Android AAB
+          ep = Path("export_presets.cfg")
+          es = ep.read_text(encoding="utf-8")
+          key = "[preset.1.options]\n"
+          if key in es and "plugins/LudoFirebaseAnalytics=true" not in es:
+              es = es.replace(key, key + "\nplugins/LudoFirebaseAnalytics=true\n", 1)
+              ep.write_text(es, encoding="utf-8")
+
+          # Pasang plugin Google Services di android/build/build.gradle agar google-services.json diproses
+          bg = Path("android/build/build.gradle")
+          if bg.exists():
+              bs = bg.read_text(encoding="utf-8")
+              if "com.google.gms:google-services" not in bs:
+                  if "dependencies {" in bs:
+                      bs = bs.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+              if "com.google.gms.google-services" not in bs:
+                  bs += "\napply plugin: 'com.google.gms.google-services'\n"
+              bg.write_text(bs, encoding="utf-8")
+          PYEOF
+
       - name: Import Assets & Export Release APK + Signed AAB
         run: |
           GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"

@@ -44,6 +44,9 @@ var _manifest_done: bool = false
 var _manifest_retries: int = 0
 var _sync_total: int = 1
 var _sync_done: int = 0
+var _sync_started_ms: int = 0
+var _sync_failed: int = 0
+var _sync_analytics_sent: bool = false
 
 
 func _ready() -> void:
@@ -277,6 +280,9 @@ func _mount_pck(pkg_id: String, path: String) -> bool:
 
 func begin_startup_sync() -> void:
 	_sync_started = true
+	_sync_started_ms = Time.get_ticks_msec()
+	_sync_failed = 0
+	_sync_analytics_sent = false
 	_manifest_done = false
 	_manifest_retries = 0
 	_sync_total = 1
@@ -421,6 +427,13 @@ func _is_queued_dest(dest: String) -> bool:
 
 func _pump_downloads() -> void:
 	if not _dl_active.is_empty() or _dl_queue.is_empty():
+		if _manifest_done and _dl_active.is_empty() and _dl_queue.is_empty() and not _sync_analytics_sent:
+			_sync_analytics_sent = true
+			AnalyticsManager.log_event("dlc_autoload_done", {
+				"total_items": _sync_total,
+				"failed_count": _sync_failed,
+				"load_ms": maxi(0, Time.get_ticks_msec() - _sync_started_ms),
+			})
 		return
 	if _http_dl == null:
 		_dl_queue.clear()
@@ -587,6 +600,7 @@ func _on_dl_done(result: int, code: int, _headers: PackedStringArray, body: Pack
 			_dl_queue.append(retry_job)
 			get_tree().create_timer(1.5).timeout.connect(_pump_downloads, CONNECT_ONE_SHOT)
 			return
+		_sync_failed += 1
 
 	_sync_done += 1
 	_pump_downloads()

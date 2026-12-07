@@ -650,6 +650,24 @@ func record_match_result(report: Dictionary) -> Dictionary:
 			rp_delta = -5 if rank_points < 200 else -12
 	rank_points = maxi(0, rank_points + rp_delta)
 	tier = _compute_tier(rank_points)
+	AnalyticsManager.log_event("match_complete", {
+		"map_id": map_s,
+		"mode": mode_s,
+		"difficulty": diff_s,
+		"won": won,
+		"rank_place": placement,
+		"kills": kills,
+		"deaths": maxi(0, int(report.get("deaths", 0))),
+		"rank_delta": rp_delta,
+		"duration_sec": duration_s,
+	})
+	AnalyticsManager.set_user_property("rank_tier", tier)
+	if _tier_rank(tier) > _tier_rank(tier_before):
+		AnalyticsManager.log_event("rank_tier_up", {
+			"old_tier": tier_before,
+			"new_tier": tier,
+			"total_rp": rank_points,
+		})
 
 	# Perkiraan VP lokal (aturan sama dengan server; angka resmi menyusul saat sinkron)
 	streak = (streak + 1) if won else 0
@@ -1659,6 +1677,11 @@ func equip_cosmetic(slot: String, item_id: String) -> bool:
 	equipped_cosmetics[clean_slot] = clean_id
 	_save_local()
 	cosmetics_changed.emit(get_equipped_cosmetics())
+	AnalyticsManager.log_event("dlc_equip", {
+		"category": clean_slot,
+		"item_id": clean_id,
+		"is_dlc": not DlcManager.get_package(clean_id).is_empty(),
+	})
 
 	_ensure_http_nodes()
 	_ensure_player_id()

@@ -644,7 +644,9 @@ func start_mode(cfg: Dictionary) -> void:
 	var pc_idx: int = clampi(int(cfg.get("player_color", 0)), 0, 3)
 	var mabar_cfg: Dictionary = opts.get("mabar", {}) as Dictionary
 	var mabar_node: Node = get_node_or_null("/root/MabarNet")
+	var _analytics_mabar: bool = false
 	if _sync.setup(mabar_cfg, TEAM_COLOR_TO_LUDO, mabar_node):
+		_analytics_mabar = true
 		if not _sync.peer_left_team.is_connected(_on_sync_peer_left):
 			_sync.peer_left_team.connect(_on_sync_peer_left)
 		if not _sync.connection_lost.is_connected(_on_sync_connection_lost):
@@ -663,6 +665,15 @@ func start_mode(cfg: Dictionary) -> void:
 			_active_teams = [_human_team, (_human_team + 2) % 4]
 		else:
 			_active_teams = [_human_team, (_human_team + 1) % 4, (_human_team + 2) % 4, (_human_team + 3) % 4]
+	AnalyticsManager.log_event("match_start", {
+		"map_id": _board_id,
+		"mode": "mabar" if _analytics_mabar else "solo",
+		"gameplay_mode": _gameplay_mode,
+		"player_count": _player_count,
+		"map_bonus_rp": LudoCatalog.get_board_rank_bonus(_board_id),
+		"dice_id": _dice_id,
+		"flag_id": _flag_id,
+	})
 
 	_board_def = LudoCatalog.load_board(_board_id)
 	# Muat aturan spesifik per papan dari JSON (fallback ke aturan Ludo klasik)

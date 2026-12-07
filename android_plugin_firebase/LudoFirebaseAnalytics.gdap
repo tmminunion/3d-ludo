@@ -1,0 +1,7 @@
+[config]
+name="LudoFirebaseAnalytics"
+binary_type="local"
+binary="LudoFirebaseAnalytics.aar"
+
+[dependencies]
+remote=["com.google.firebase:firebase-analytics:22.2.0"]
