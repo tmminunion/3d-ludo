@@ -226,3 +226,35 @@ static func style_progress_bar(pb: ProgressBar, accent: Color = CYAN, radius: in
 	fl.border_color = accent.lightened(0.35)
 	fl.border_width_top = 1
 	pb.add_theme_stylebox_override("fill", fl)
+
+# Ubah ToonKit.ToonPanel (VBoxContainer dengan ribbon + outer + inner biru cerah) menjadi panel Dark Obsidian Pro Esports
+static func apply_to_toon_panel(tp: Control, accent: Color = CYAN) -> void:
+	if tp == null or tp.get_child_count() < 2:
+		return
+	var rib := tp.get_child(0) as PanelContainer
+	if rib != null:
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = SURFACE_DEEP
+		rsb.set_corner_radius_all(10)
+		rsb.anti_aliasing = true
+		rsb.border_color = accent
+		rsb.border_width_left = 1
+		rsb.border_width_right = 1
+		rsb.border_width_top = 2
+		rsb.border_width_bottom = 2
+		rsb.shadow_color = Color(accent.r, accent.g, accent.b, 0.25)
+		rsb.shadow_size = 8
+		rib.add_theme_stylebox_override("panel", with_margins(rsb, 18.0, 4.0, 18.0, 5.0))
+	var outer := tp.get_child(1) as PanelContainer
+	if outer != null:
+		outer.add_theme_stylebox_override("panel", panel_box(accent, 14, 0.0))
+		if outer.get_child_count() >= 1:
+			var inner := outer.get_child(0) as PanelContainer
+			if inner != null:
+				var isb := StyleBoxFlat.new()
+				isb.bg_color = Color(0.03, 0.06, 0.13, 0.72)
+				isb.set_corner_radius_all(12)
+				isb.anti_aliasing = true
+				isb.border_color = BORDER_SUBTLE
+				isb.set_border_width_all(1)
+				inner.add_theme_stylebox_override("panel", with_margins(isb, 12.0, 22.0, 12.0, 12.0))

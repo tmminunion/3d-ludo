@@ -644,7 +644,7 @@ func _render_leaderboard() -> void:
 func _make_podium_card(d: Dictionary, rank_num: int, is_me: bool) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 128 if rank_num == 1 else 112)
+	card.custom_minimum_size = Vector2(0, 142 if rank_num == 1 else 124)
 	card.size_flags_vertical = Control.SIZE_SHRINK_END
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_theme_stylebox_override("panel", EsportsStyle.podium_box(rank_num))
@@ -655,31 +655,63 @@ func _make_podium_card(d: Dictionary, rank_num: int, is_me: bool) -> PanelContai
 	vb.add_theme_constant_override("separation", 4)
 	card.add_child(vb)
 
-	var top_l := UiTheme.label(("👑 #1 CHAMPION" if rank_num == 1 else ("🥈 #2" if rank_num == 2 else "🥉 #3")), 12 if rank_num == 1 else 11, col, 2)
-	top_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(top_l)
+	var top_hb := HBoxContainer.new()
+	top_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_hb.add_theme_constant_override("separation", 5)
+	vb.add_child(top_hb)
+	if rank_num == 1:
+		top_hb.add_child(_icon_tex(ICO_CROWN, 18))
+	else:
+		top_hb.add_child(_icon_tex(ICO_STAR, 14))
+	var top_l := UiTheme.label(("#1 CHAMPION" if rank_num == 1 else ("#2 RUNNER UP" if rank_num == 2 else "#3 BRONZE")), 12 if rank_num == 1 else 11, col, 2)
+	top_hb.add_child(top_l)
+
+	# Avatar bulat + Emblem Tier di tengah podium
+	var mid_hb := HBoxContainer.new()
+	mid_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(mid_hb)
+
+	var av_sz: int = 44 if rank_num == 1 else 36
+	var av_ring := PanelContainer.new()
+	av_ring.custom_minimum_size = Vector2(av_sz, av_sz)
+	av_ring.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	av_ring.add_theme_stylebox_override("panel", EsportsStyle.card_box(col, true, false, int(av_sz * 0.5), 0.0))
+	var av_tex := TextureRect.new()
+	av_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	av_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	av_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var av_id: String = String(d.get("avatar_id", "av_01"))
+	var av_t: Texture2D = AvatarCatalog.load_avatar(av_id)
+	if av_t != null:
+		av_tex.texture = av_t
+	av_ring.add_child(av_tex)
+	mid_hb.add_child(av_ring)
+
+	var rp: int = int(d.get("rank_points", 0))
+	var tier_s: String = String(d.get("tier", "Prajurit"))
+	var rk_tex := TextureRect.new()
+	rk_tex.custom_minimum_size = Vector2(36 if rank_num == 1 else 30, 36 if rank_num == 1 else 30)
+	rk_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rk_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rk_tex.texture = CyberPageKit.rank_texture(CyberPageKit.major_index_for_rp(rp))
+	mid_hb.add_child(rk_tex)
 
 	var nm: String = String(d.get("nickname", "Pemain")).strip_edges()
 	if nm == "":
 		nm = "Pemain"
 	if is_me:
 		nm += " (KAMU)"
-	var nm_l := UiTheme.label(nm, 15 if rank_num == 1 else 14, EsportsStyle.TEXT_PRIMARY, 2)
+	var nm_l := UiTheme.label(nm, 15 if rank_num == 1 else 13, EsportsStyle.TEXT_PRIMARY, 2)
 	nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	vb.add_child(nm_l)
 
-	var rp: int = int(d.get("rank_points", 0))
-	var tier_s: String = String(d.get("tier", "Prajurit"))
-	var rp_l := UiTheme.label("%d PTS · %s" % [rp, tier_s.to_upper()], 12, col.lightened(0.15), 2)
-	rp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(rp_l)
-
 	var wins: int = int(d.get("wins", 0))
 	var mp: int = int(d.get("matches_played", 0))
-	var sub_l := UiTheme.label("%d Win / %d Match" % [wins, mp], 10, EsportsStyle.TEXT_MUTED, 1)
-	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(sub_l)
+	var rp_l := UiTheme.label("%d PTS · %s · %dW/%dM" % [rp, tier_s.to_upper(), wins, mp], 11, col.lightened(0.15), 1)
+	rp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(rp_l)
 	return card
 
 func _render_missions() -> void:

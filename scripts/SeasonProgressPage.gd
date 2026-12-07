@@ -214,7 +214,7 @@ func _build_ui() -> void:
 
 	# --- Kolom Kiri: Esports Player Card Pangkat Aktif ---
 	var hero_panel := ToonKit.ToonPanel.new("PANGKAT AKTIF")
-	hero_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.GOLD, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(hero_panel, EsportsStyle.GOLD)
 	hero_panel.custom_minimum_size = Vector2(304, 0)
 	hero_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hero_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -329,7 +329,7 @@ func _build_ui() -> void:
 
 	# Kanan Atas: Panel JALUR TEMBUSAN RANK
 	var track_panel := ToonKit.ToonPanel.new("JALUR TEMBUSAN RANK")
-	track_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(track_panel, EsportsStyle.CYAN)
 	track_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	right_vb.add_child(track_panel)
@@ -341,7 +341,7 @@ func _build_ui() -> void:
 
 	# Kanan Bawah: Panel DESKRIPSI RANK + 4 KOTAK HADIAH COMPACT
 	_sub_panel = ToonKit.ToonPanel.new("DESKRIPSI RANK")
-	_sub_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.MAGENTA, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(_sub_panel, EsportsStyle.MAGENTA)
 	_sub_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sub_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_vb.add_child(_sub_panel)

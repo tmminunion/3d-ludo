@@ -136,6 +136,7 @@ func _build_voucher_modal() -> void:
 	overlay.add_child(cc)
 
 	var panel := ToonKit.ToonPanel.new("KODE VOUCHER & DLC PREVIEW")
+	EsportsStyle.apply_to_toon_panel(panel, EsportsStyle.GOLD)
 	panel.custom_minimum_size = Vector2(540, 290)
 	cc.add_child(panel)
 
@@ -397,7 +398,7 @@ func _build_ui() -> void:
 
 func _build_regular_grid_view(parent_v: VBoxContainer) -> void:
 	var panel := ToonKit.ToonPanel.new("KATALOG ITEM & DLC")
-	panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(panel, EsportsStyle.CYAN)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent_v.add_child(panel)
@@ -420,7 +421,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 
 	# KIRI: Live 3D Studio Preview (38%)
 	var left_panel := ToonKit.ToonPanel.new("PREVIEW 3D LIVE")
-	left_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.GOLD, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(left_panel, EsportsStyle.GOLD)
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_panel.size_flags_stretch_ratio = 0.38
@@ -436,10 +437,10 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	vp_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vp_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var vpsb := StyleBoxFlat.new()
-	vpsb.bg_color = ToonStyle.PANEL_DEEP
-	vpsb.border_color = ToonStyle.GOLD
-	vpsb.set_border_width_all(3)
-	vpsb.set_corner_radius_all(18)
+	vpsb.bg_color = EsportsStyle.SURFACE_DEEP
+	vpsb.border_color = Color(EsportsStyle.CYAN.r, EsportsStyle.CYAN.g, EsportsStyle.CYAN.b, 0.55)
+	vpsb.set_border_width_all(2)
+	vpsb.set_corner_radius_all(12)
 	vp_frame.add_theme_stylebox_override("panel", vpsb)
 	lv.add_child(vp_frame)
 
@@ -578,7 +579,10 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 		f_row.add_child(fb)
 		_pawn_filter_btns[fid] = fb
 
-	var sync_b: Button = ToonKit.btn("SYNC DLC", "gold", 14, Vector2(126, 48))
+	var sync_b := Button.new()
+	sync_b.text = "SYNC DLC"
+	sync_b.custom_minimum_size = Vector2(120, 44)
+	EsportsStyle.style_btn(sync_b, "gold", 13, 10)
 	sync_b.pressed.connect(func():
 		var dlc: Node = get_node_or_null("/root/DlcManager")
 		if dlc != null and dlc.has_method("begin_startup_sync"):
@@ -589,7 +593,7 @@ func _build_pawn_gallery_view(parent_v: VBoxContainer) -> void:
 	f_row.add_child(sync_b)
 
 	var list_panel := ToonKit.ToonPanel.new("KOLEKSI KARAKTER PION 3D (.GLB)")
-	list_panel.add_theme_stylebox_override("panel", EsportsStyle.panel_box(EsportsStyle.CYAN, 12, 12.0))
+	EsportsStyle.apply_to_toon_panel(list_panel, EsportsStyle.CYAN)
 	list_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_v.add_child(list_panel)
