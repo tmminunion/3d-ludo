@@ -155,3 +155,13 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 - [x] **13.4 Raja Ampat Karst (`raja_ampat`, `+3 PTS`):** Pulau karst hijau di 4 sudut (`yard_deco: karst_island`), jembatan batu-kayu di atas laguna biru (`elevation: rolling 0.28`), menara pandang karst di pusat (`center_style: karst_tower`), zona aman kompas emas, aturan klasik (`+0` capture).
 - [x] **13.5 Kota Jamur Kunang-Kunang (`hutan_jamur`, `+4 PTS`):** Petak topi jamur warna-warni (`elevation: rolling 0.36`), jamur raksasa bercahaya di tengah (`center_style: giant_mushroom`), gugus jamur menyala di 4 markas (`yard_deco: glow_mushroom`), zona aman kelopak bunga bercahaya, aturan `6×2`.
 - [x] **13.6 Aset Poster & Backdrop + Katalog, Server Rank & Studio Manifest:** Generate `poster_<id>.jpg` & `bg_<id>.jpg` (1280×720) untuk ke-5 map, daftarkan di `LudoCatalog.gd`, `LudoMainLobby.gd`, `RANK_RULES.md`, server `_ludo_rank.js`, dan `web-studio/data/manifest.json`.
+
+---
+
+## Phase 14: 5 Mode Gameplay Anti-Mainstream — All Maps & Map Khusus (Planned — detail di `PLAN_GAMEPLAY_MODES.md`)
+- [ ] **14.0 Fondasi Selector Mode & Config Per-Map (`LudoLobby.gd`, `LudoMode.gd`, `LudoSync.gd`):** Tambah pilihan mode gameplay di Sub-Menu (bisa dipakai di semua map atau dikunci/preset khusus map via `rules.gameplay_mode` & `allowed_modes`).
+- [ ] **14.1 Item 1 — Ludo Turbo Power-Up & Swap (`powerup`):** Kotak misteri 3D (Perisai Emas, Tukar Posisi/Swap, Dash +3, Ranjau Petak) — semua map / signature `hutan_jamur`, `candy_lollipop`, `neon_nexus`.
+- [ ] **14.2 Item 2 — Reverse Chaos (`reverse`):** 4 Petak Portal Panah yang membalik arah putaran papan — semua map / signature `kastil_penyihir`, `sky_island`, `copper_lab`.
+- [ ] **14.3 Item 3 — Meteor Arena (`meteor`):** Zona merah peringatan 1 giliran + hantaman Meteor/Petir 3D — semua map / signature `bromo_lava`, `gurun_malam`, `hutan_naga`.
+- [ ] **14.4 Item 4 — Ultimate Dadu (`skill_card`):** Bar ULTI dengan 3 kartu (Dadu Kendali 1–6, Dadu Ganda, Bekukan Lawan) — semua map / signature `royal_gold`, `istana_langit`, `taman_sakura`.
+- [ ] **14.5 Item 5 — Rebut Mahkota (`king_crown`):** 1 Mahkota Emas 3D perebutan di jalur luar (+2 poin/giliran, menang di 15 poin atau Finish bawa mahkota) — semua map / signature `candi_nusantara`, `monas_jakarta`, `raja_ampat`, `pasar_apung`.
