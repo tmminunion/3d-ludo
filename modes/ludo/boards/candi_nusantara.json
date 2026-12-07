@@ -37,6 +37,10 @@
     "tile_style": "stone",
     "yard_elevation": 0.44,
     "home_step_rise": 0.22,
+    "elevation": {
+      "style": "pyramid",
+      "amp": 0.65
+    },
     "center_style": "stupa",
     "yard_deco": "stupa",
     "lounge_enabled": true

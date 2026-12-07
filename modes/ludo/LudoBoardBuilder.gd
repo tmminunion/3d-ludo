@@ -2492,16 +2492,81 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 
 		# Penanda Bintang Aman 3D + bingkai neon lembut
 		if safe_stars.has(idx):
-			var st := MeshInstance3D.new()
-			var stm := CylinderMesh.new()
-			stm.top_radius = 0.28
-			stm.bottom_radius = 0.32
-			stm.height = 0.07
-			stm.radial_segments = 5
-			st.mesh = stm
-			st.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
-			st.material_override = star_m
-			root.add_child(st)
+			if center_style == "stupa":
+				# Zona Aman Khusus Candi: Medali Surya Majapahit 8-sudut + cincin batu-emas + 4 pilar gapura sudut mini
+				var sz_pos: Vector3 = grid_to_world(cell, tile_h + t_elev)
+				var stone_m := _mat(Color(0.32, 0.28, 0.25), 0.72, 0.08, 0.0)
+				var gold_m := _mat(star_col, 0.24, 0.76, 0.22)
+				var gem_m := _mat(Color(1.0, 0.88, 0.45), 0.14, 0.30, 0.42)
+
+				# Cincin oktagonal pelindung di dasar petak
+				var ring := MeshInstance3D.new()
+				var ring_m := TorusMesh.new()
+				ring_m.inner_radius = 0.35
+				ring_m.outer_radius = 0.41
+				ring_m.rings = 8
+				ring_m.ring_segments = 8
+				ring.mesh = ring_m
+				ring.position = sz_pos + Vector3(0.0, 0.025, 0.0)
+				ring.material_override = gold_m
+				root.add_child(ring)
+
+				# Bintang 8-sudut Surya Majapahit (2 lapis bujur sangkar emas silang 45 derajat)
+				for rot_deg in [0.0, 45.0]:
+					var sq := MeshInstance3D.new()
+					var sqm := BoxMesh.new()
+					sqm.size = Vector3(0.44, 0.04, 0.44)
+					sq.mesh = sqm
+					sq.position = sz_pos + Vector3(0.0, 0.024, 0.0)
+					sq.rotation_degrees = Vector3(0.0, rot_deg, 0.0)
+					sq.material_override = gold_m
+					root.add_child(sq)
+
+				# Kubah mutiara pusat
+				var orb := MeshInstance3D.new()
+				var orbm := CylinderMesh.new()
+				orbm.top_radius = 0.11
+				orbm.bottom_radius = 0.16
+				orbm.height = 0.055
+				orbm.radial_segments = 8
+				orb.mesh = orbm
+				orb.position = sz_pos + Vector3(0.0, 0.042, 0.0)
+				orb.material_override = gem_m
+				root.add_child(orb)
+
+				# 4 Pilar Gapura Mini di 4 sudut petak (tidak menghalangi pion di tengah)
+				for sx in [-0.41, 0.41]:
+					for sz in [-0.41, 0.41]:
+						var pil := MeshInstance3D.new()
+						var pilm := BoxMesh.new()
+						pilm.size = Vector3(0.11, 0.22, 0.11)
+						pil.mesh = pilm
+						pil.position = sz_pos + Vector3(sx, 0.11, sz)
+						pil.material_override = stone_m
+						root.add_child(pil)
+
+						var cap := MeshInstance3D.new()
+						var capm := CylinderMesh.new()
+						capm.top_radius = 0.015
+						capm.bottom_radius = 0.075
+						capm.height = 0.08
+						capm.radial_segments = 4
+						cap.mesh = capm
+						cap.position = sz_pos + Vector3(sx, 0.25, sz)
+						cap.rotation_degrees = Vector3(0.0, 45.0, 0.0)
+						cap.material_override = gold_m
+						root.add_child(cap)
+			else:
+				var st := MeshInstance3D.new()
+				var stm := CylinderMesh.new()
+				stm.top_radius = 0.28
+				stm.bottom_radius = 0.32
+				stm.height = 0.07
+				stm.radial_segments = 5
+				st.mesh = stm
+				st.position = grid_to_world(cell, tile_h + 0.035 + t_elev)
+				st.material_override = star_m
+				root.add_child(st)
 
 	# 4. 4x5 Petak Jalur Pulang Menanjak Bertahap Menuju Tengah
 	var home_tiles: Dictionary = {}
