@@ -37,7 +37,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 ### Grup 4 — Elemen Ekstrem (Es, Gurun, Lava)
 - [x] `bgm_kutub_kristal` — **Gletser Aurora Kristal** *(LIVE v1)* (kristal *glockenspiel*, harpa dingin, piano akustik & biola jernih penuh nostalgia)
 - [x] `bgm_gurun_malam` — **Gurun Malam** *(LIVE v1)* (oud/gitar akustik bergaya gurun bintang, seruling eksotis, tamborin halus & string hangat)
-- [ ] `bgm_bromo_lava` — **Kawah Bromo Lava** (ritme petualangan intens ala *Dragon God*: gitar flamenco cepat, biola dramatis & perkusi taiko ringan)
+- [x] `bgm_bromo_lava` — **Kawah Bromo Lava** (ritme petualangan intens ala *Dragon God*: gitar flamenco cepat, biola dramatis & perkusi taiko ringan)
 
 ### Grup 5 — Dunia Permen, Kerajaan & Futuristik
 - [ ] `bgm_candy_lollipop` — **Candy Lollipop** (marimba ceria, ukulele/gitar akustik riang, akordeon manis & pizzicato)
