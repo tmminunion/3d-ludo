@@ -13,6 +13,8 @@ var _ludo_player: AudioStreamPlayer
 var _ludo_stream: AudioStream
 var active_bgm_id: String = "default"
 var _pending_bgm_id: String = ""
+var _active_map_bgm_id: String = ""
+var _pending_map_bgm_id: String = ""
 var _ludo_bgm_wanted: bool = false
 var _lobby_bgm_wanted: bool = false
 var _next_idx: int = 0
@@ -215,12 +217,57 @@ func _save_audio_settings() -> void:
 	cfg.save(CFG_PATH)
 
 func _on_dlc_bgm_updated() -> void:
+	if _pending_map_bgm_id != "" and _ludo_bgm_wanted:
+		var try_map: String = _pending_map_bgm_id
+		if _apply_map_bgm_pkg(try_map):
+			_pending_map_bgm_id = ""
+			return
 	if _pending_bgm_id != "":
 		var try_id: String = _pending_bgm_id
 		if set_active_bgm(try_id):
 			_pending_bgm_id = ""
 	elif active_bgm_id != "default":
 		set_active_bgm(active_bgm_id)
+
+func _apply_map_bgm_pkg(pkg_id: String) -> bool:
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc == null or not dlc.has_method("get_bgm_path"):
+		return false
+	var fpath: String = String(dlc.call("get_bgm_path", pkg_id))
+	if fpath == "":
+		return false
+	var st: AudioStream = _load_runtime_bgm_file(fpath)
+	if st == null:
+		return false
+	_active_map_bgm_id = pkg_id
+	_ludo_stream = st
+	if _ludo_player != null:
+		_ludo_player.stream = st
+		if _ludo_bgm_wanted and not bgm_muted:
+			_ludo_player.play()
+	return true
+
+func set_ludo_map_bgm(board_id: String) -> void:
+	var bid: String = board_id.strip_edges().to_lower()
+	_active_map_bgm_id = ""
+	_pending_map_bgm_id = ""
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if bid != "" and dlc != null and dlc.has_method("get_package"):
+		var pkg_id: String = "bgm_" + bid
+		var pkg: Dictionary = dlc.call("get_package", pkg_id) as Dictionary
+		if not pkg.is_empty():
+			if _apply_map_bgm_pkg(pkg_id):
+				set_ludo_bgm_active(true)
+				return
+			# Unduh on-demand di latar belakang, sementara putar musik default
+			_pending_map_bgm_id = pkg_id
+			if dlc.has_method("download_package"):
+				dlc.call("download_package", pkg_id)
+	# Fallback ke musik pertandingan default
+	_ludo_stream = _load_ludo_music()
+	if _ludo_player != null and _ludo_stream != null:
+		_ludo_player.stream = _ludo_stream
+	set_ludo_bgm_active(true)
 
 func _load_runtime_bgm_file(file_path: String) -> AudioStream:
 	if file_path == "" or not FileAccess.file_exists(file_path):

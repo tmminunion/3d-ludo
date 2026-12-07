@@ -370,7 +370,12 @@ func _launch_match(opts: Dictionary) -> void:
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
 	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
-	_set_bgm(true)
+	var sfx_m: Node = get_node_or_null("/root/Sfx")
+	var map_bid: String = String(opts.get("board_id", _lobby_state.get("board_id", "")))
+	if sfx_m != null and sfx_m.has_method("set_ludo_map_bgm"):
+		sfx_m.call("set_ludo_map_bgm", map_bid)
+	else:
+		_set_bgm(true)
 	var cfg: Dictionary = {
 		"options": opts,
 		"difficulty": String(_lobby_state.get("diff", "normal")),
