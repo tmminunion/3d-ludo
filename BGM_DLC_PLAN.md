@@ -24,7 +24,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 
 ### Grup 2 — Budaya Nusantara & Ikonik
 - [x] `bgm_candi_nusantara` — **Candi Nusantara** *(LIVE v1)* (gamelan lembut berpadu biola nostalgik, seruling bambu & gitar akustik khidmat)
-- [ ] `bgm_rumah_adat` — **Rumah Adat Nusantara** (gitar akustik hangat, sasando/harpa, biola folk Nusantara & perkusi ringan)
+- [x] `bgm_rumah_adat` — **Rumah Adat Nusantara** *(LIVE v1)* (gitar akustik hangat, sasando/harpa, biola folk Nusantara & perkusi ringan)
 - [ ] `bgm_monas_jakarta` — **Monas Jakarta** (petualangan senja kota: gitar akustik ritmis, biola ceria, flute & bass akustik ringan)
 
 ### Grup 3 — Fantasi, Sihir & Alam Mistis
