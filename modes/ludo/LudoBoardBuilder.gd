@@ -775,24 +775,16 @@ static func _generate_flag_texture(flag_def: Dictionary, team_col: Color) -> Tex
 				if in_base or in_l or in_m or in_r:
 					img.set_pixel(x, y, acc_c)
 	elif pattern == "star":
-		# Garis horizontal kembar + bintang besar di tengah
-		for y in range(14, 22):
-			for x in range(8, w - 8):
-				img.set_pixel(x, y, acc_c)
-		for y in range(h - 22, h - 14):
-			for x in range(8, w - 8):
-				img.set_pixel(x, y, acc_c)
+		# Emblem berlian esport geometris (netral, bukan simbol kenegaraan)
 		var cx_f: float = float(w) * 0.5
 		var cy_f: float = float(h) * 0.5
-		for y in range(26, h - 26):
-			for x in range(56, w - 56):
-				var dx: float = float(x) - cx_f
-				var dy: float = float(y) - cy_f
-				var ang: float = atan2(dy, dx) + PI * 0.5
-				var rad: float = sqrt(dx * dx + dy * dy)
-				var star_r: float = 20.0 + 14.0 * cos(ang * 5.0)
-				if rad <= star_r:
-					img.set_pixel(x, y, acc_c)
+		for y in range(16, h - 16):
+			for x in range(24, w - 24):
+				var adx: float = absf(float(x) - cx_f) / 52.0
+				var ady: float = absf(float(y) - cy_f) / 40.0
+				var md: float = adx + ady
+				if md <= 1.0:
+					img.set_pixel(x, y, dark_c if (md >= 0.62 and md <= 0.80) else acc_c)
 	else:
 		# Klasik: pita putih diagonal bersih + emblem lingkaran tengah
 		for y in range(6, h - 6):
