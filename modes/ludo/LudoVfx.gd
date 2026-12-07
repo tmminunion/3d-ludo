@@ -229,3 +229,136 @@ static func launch_throwable_3d(host: Node3D, start_p: Vector3, end_p: Vector3, 
 		if on_impact.is_valid():
 			on_impact.call()
 	)
+
+static func spawn_capture_impact(host: Node3D, pos: Vector3, attacker_col: Color) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	# Pilar cahaya dramatis sesaat saat pion lawan tertangkap
+	var beam := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.52
+	cm.bottom_radius = 0.22
+	cm.height = 4.6
+	cm.radial_segments = 14
+	beam.mesh = cm
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(attacker_col.r, attacker_col.g, attacker_col.b, 0.72)
+	bmat.emission_enabled = true
+	bmat.emission = attacker_col.lerp(GOLD, 0.45)
+	bmat.emission_energy_multiplier = 2.6
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.material_override = bmat
+	beam.position = Vector3(pos.x, pos.y + 2.1, pos.z)
+	beam.scale = Vector3(0.35, 0.2, 0.35)
+	host.add_child(beam)
+
+	var tw := host.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(beam, "scale", Vector3(1.35, 1.15, 1.35), 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(bmat, "albedo_color:a", 0.0, 0.46).set_delay(0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(beam):
+			beam.queue_free()
+	)
+
+	spawn_shockwave(host, pos, Color(1.0, 0.26, 0.20), 2.8)
+	spawn_shockwave(host, pos + Vector3(0.0, 0.12, 0.0), attacker_col.lerp(GOLD, 0.35), 2.0)
+	spawn_vfx_burst(host, pos + Vector3(0.0, 0.55, 0.0), attacker_col, 18, 1.85, 2.2)
+
+static func spawn_firework(host: Node3D, launch_pos: Vector3, col: Color, burst_height: float = 5.4) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var rocket := MeshInstance3D.new()
+	var rm := SphereMesh.new()
+	rm.radius = 0.14
+	rm.height = 0.28
+	rocket.mesh = rm
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = col.lightened(0.3)
+	rmat.emission_enabled = true
+	rmat.emission = col
+	rmat.emission_energy_multiplier = 3.0
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rocket.material_override = rmat
+	rocket.position = launch_pos
+	host.add_child(rocket)
+
+	var apex := launch_pos + Vector3(randf_range(-0.55, 0.55), burst_height, randf_range(-0.55, 0.55))
+	var rtw := host.create_tween()
+	rtw.tween_property(rocket, "position", apex, 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rtw.finished.connect(func():
+		if is_instance_valid(rocket):
+			rocket.queue_free()
+		if not is_instance_valid(host):
+			return
+		spawn_shockwave(host, apex, col, 2.6)
+		var pal: Array = [col, GOLD, Color(1.0, 0.96, 0.80), NEON, Color(1.0, 0.36, 0.78)]
+		for i in range(18):
+			var sp := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.095
+			sm.height = 0.19
+			sp.mesh = sm
+			var c_use: Color = pal[i % pal.size()] as Color
+			var smat := StandardMaterial3D.new()
+			smat.albedo_color = c_use
+			smat.emission_enabled = true
+			smat.emission = c_use
+			smat.emission_energy_multiplier = 2.6
+			smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sp.material_override = smat
+			sp.position = apex
+			host.add_child(sp)
+
+			var yaw: float = (float(i) / 18.0) * TAU + randf_range(-0.18, 0.18)
+			var elev: float = randf_range(-0.35, 0.85)
+			var rad: float = randf_range(1.6, 2.9)
+			var out_p := apex + Vector3(cos(yaw) * cos(elev) * rad, sin(elev) * rad * 0.85, sin(yaw) * cos(elev) * rad)
+			var fall_p := out_p + Vector3(0.0, -1.65, 0.0)
+			var stw := host.create_tween()
+			stw.tween_property(sp, "position", out_p, 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			stw.tween_property(sp, "position", fall_p, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			stw.parallel().tween_property(smat, "albedo_color:a", 0.0, 0.58)
+			stw.finished.connect(func():
+				if is_instance_valid(sp):
+					sp.queue_free()
+			)
+	)
+
+static func spawn_confetti_rain(host: Node3D, center: Vector3, count: int = 28, radius: float = 4.6, drop_height: float = 5.8) -> void:
+	if host == null or not is_instance_valid(host):
+		return
+	var pal: Array = [GOLD, NEON, Color(1.0, 0.34, 0.52), Color(0.26, 0.96, 0.58), Color(0.76, 0.44, 1.0), Color(1.0, 0.72, 0.20)]
+	for i in range(count):
+		var cf := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.22, 0.03, 0.13)
+		cf.mesh = bm
+		var c_use: Color = pal[i % pal.size()] as Color
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = c_use
+		mat.emission_enabled = true
+		mat.emission = c_use
+		mat.emission_energy_multiplier = 1.25
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cf.material_override = mat
+		var ang: float = randf() * TAU
+		var r: float = sqrt(randf()) * radius
+		var start_p := center + Vector3(cos(ang) * r, drop_height + randf_range(0.0, 2.2), sin(ang) * r)
+		var end_p := center + Vector3(cos(ang) * r + randf_range(-0.9, 0.9), -0.25, sin(ang) * r + randf_range(-0.9, 0.9))
+		cf.position = start_p
+		cf.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+		host.add_child(cf)
+		var dur: float = randf_range(1.35, 2.15)
+		var tw := host.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(cf, "position", end_p, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(cf, "rotation", cf.rotation + Vector3(randf_range(4.0, 8.0), randf_range(4.0, 8.0), randf_range(3.0, 7.0)), dur)
+		tw.tween_property(mat, "albedo_color:a", 0.0, 0.45).set_delay(dur - 0.45)
+		tw.chain().tween_callback(func():
+			if is_instance_valid(cf):
+				cf.queue_free()
+		)

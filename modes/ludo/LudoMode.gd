@@ -83,6 +83,17 @@ var _cam_drag_touch_id: int = -1
 var _cam_drag_last_pos: Vector2 = Vector2.ZERO
 var _cam_touches: Dictionary = {}
 var _cam_pinch_prev_dist: float = 0.0
+var _cam_cine_mode: String = "" # "" | "capture" | "victory"
+var _cam_cine_weight: float = 0.0
+var _cam_cine_target: Vector3 = Vector3.ZERO
+var _cam_cine_dist: float = 11.2
+var _cam_cine_pitch: float = deg_to_rad(34.0)
+var _cam_cine_yaw_off: float = 0.0
+var _cam_shake_amp: float = 0.0
+var _cam_cine_tw: Tween = null
+var _cine_banner: Control = null
+var _victory_orbit_active: bool = false
+var _victory_vfx_cd: float = 0.0
 var _ludo_env: Environment = null
 var _backdrop_quad: MeshInstance3D = null
 var _backdrop_base_col: Color = Color(1, 1, 1)
@@ -732,6 +743,7 @@ func _apply_exclusive_environment(ludo_env: Environment) -> void:
 		add_child(own_we)
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	if _sync != null:
 		_sync.teardown()
 	for lt in _hidden_parent_lights:
@@ -829,21 +841,32 @@ func _pulse_backdrop(accent: Color, strength: float = 0.28) -> void:
 func _apply_camera_pose() -> void:
 	if _cam == null:
 		return
-	var pitch: float = clampf(_cam_orbit_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
-	var dist: float = clampf(_cam_orbit_dist, CAM_DIST_MIN, CAM_DIST_MAX)
-	var t_top: float = clampf((pitch - CAM_PITCH_DEFAULT) / maxf(0.01, CAM_PITCH_TOP - CAM_PITCH_DEFAULT), 0.0, 1.0)
-	var target := Vector3(0.0, lerpf(-0.25, 0.0, t_top), lerpf(0.25, 0.0, t_top))
+	var base_pitch: float = clampf(_cam_orbit_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
+	var base_dist: float = clampf(_cam_orbit_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	var t_top: float = clampf((base_pitch - CAM_PITCH_DEFAULT) / maxf(0.01, CAM_PITCH_TOP - CAM_PITCH_DEFAULT), 0.0, 1.0)
+	var base_target := Vector3(0.0, lerpf(-0.25, 0.0, t_top), lerpf(0.25, 0.0, t_top))
+	var w: float = clampf(_cam_cine_weight, 0.0, 1.0)
+	var pitch: float = lerpf(base_pitch, _cam_cine_pitch, w)
+	var dist: float = lerpf(base_dist, _cam_cine_dist, w)
+	var yaw: float = _cam_orbit_yaw + _cam_cine_yaw_off * w
+	var target: Vector3 = base_target.lerp(_cam_cine_target, w)
 	var horiz_r: float = cos(pitch) * dist
 	var height_y: float = sin(pitch) * dist
-	var pos := Vector3(
-		sin(_cam_orbit_yaw) * horiz_r,
+	var pos := target + Vector3(
+		sin(yaw) * horiz_r,
 		height_y,
-		cos(_cam_orbit_yaw) * horiz_r
+		cos(yaw) * horiz_r
 	)
+	if _cam_shake_amp > 0.001:
+		pos += Vector3(
+			randf_range(-_cam_shake_amp, _cam_shake_amp),
+			randf_range(-_cam_shake_amp * 0.7, _cam_shake_amp * 0.7),
+			randf_range(-_cam_shake_amp, _cam_shake_amp)
+		)
 	_cam.position = pos
 	_cam.look_at(target, Vector3.UP)
 	if _cam_fill_light != null:
-		_cam_fill_light.rotation = Vector3(-pitch * 0.8, _cam_orbit_yaw + deg_to_rad(18.0), 0.0)
+		_cam_fill_light.rotation = Vector3(-pitch * 0.8, yaw + deg_to_rad(18.0), 0.0)
 	_fit_backdrop()
 
 func _yard_dice_center(team_idx: int) -> Vector3:
@@ -2294,9 +2317,10 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 							opw["steps"] = -1
 							var home_p: Vector3 = LudoBoardBuilder.pawn_world_pos(int(other_t), opi, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
 							var onode: Node3D = opw["node"] as Node3D
+							var cap_pos: Vector3 = onode.position
 							onode.rotation.x = 0.0
 							onode.rotation.z = 0.0
-							var arc_mid: Vector3 = onode.position.lerp(home_p, 0.5) + Vector3(0.0, 3.2, 0.0)
+							var arc_mid: Vector3 = cap_pos.lerp(home_p, 0.5) + Vector3(0.0, 3.2, 0.0)
 							var rtw := create_tween()
 							rtw.tween_property(onode, "position", arc_mid, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 							rtw.parallel().tween_property(onode, "rotation:y", onode.rotation.y + TAU * 1.5, 0.44)
@@ -2314,8 +2338,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 								_last_attacker_team = team_idx
 							if bool((_players.get(other_t, {}) as Dictionary).get("is_ai", false)) and randf() < 0.55:
 								_execute_rich_emote(other_t, "angry" if randf() < 0.6 else "annoyed", team_idx)
-							_spawn_shockwave(onode.position, Color(1.0, 0.32, 0.24), 2.2)
-							_spawn_vfx_burst(onode.position + Vector3(0.0, 0.6, 0.0), GOLD, 14, 1.5, 1.8)
+							_play_capture_cinematic(cap_pos, _team_colors[team_idx] as Color, String(pd["name"]), String(vpd["name"]))
 							_pulse_backdrop(_team_colors[team_idx] as Color, 0.34)
 							if _bonus_on_capture:
 								bonus_turn = true
@@ -2823,7 +2846,7 @@ func _confirm_exit() -> void:
 
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.03, 0.09, 0.72)
+	dim.color = Color(0.01, 0.03, 0.09, 0.56)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	ov.add_child(dim)
 
@@ -3027,7 +3050,7 @@ func _finish_game(winner_t: int) -> void:
 	_refresh_hud()
 	_record_ranking_once()
 
-	_show_victory_modal(human_won, String(wpd["name"]), int(hpd["stars"]), int(hpd["captures"]), human_place)
+	_play_victory_cinematic(winner_t, human_won, String(wpd["name"]), int(hpd["stars"]), int(hpd["captures"]), human_place)
 
 func _record_ranking_once() -> void:
 	if _recorded:
@@ -3116,7 +3139,7 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 		return
 	var dim := ColorRect.new()
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.03, 0.09, 0.72)
+	dim.color = Color(0.01, 0.03, 0.09, 0.56)
 	_hud_layer.add_child(dim)
 	_victory_panel = dim
 
@@ -3427,6 +3450,22 @@ func _process(delta: float) -> void:
 	if _retaliate_btn != null and _retaliate_btn.visible and Time.get_ticks_msec() >= _retaliate_hide_ms:
 		_retaliate_btn.visible = false
 	_anim_t += delta
+	var cine_dirty: bool = false
+	if _cam_shake_amp > 0.001:
+		_cam_shake_amp = maxf(0.0, _cam_shake_amp - delta * 1.15)
+		cine_dirty = true
+	if _victory_orbit_active:
+		_cam_orbit_yaw += delta * 0.42
+		cine_dirty = true
+		_victory_vfx_cd -= delta
+		if _victory_vfx_cd <= 0.0:
+			_victory_vfx_cd = 2.35
+			var wcol: Color = (_team_colors[_winner_team] as Color) if (_winner_team >= 0 and _winner_team < _team_colors.size()) else GOLD
+			var ctr_p: Vector3 = LudoBoardBuilder.center_portal_pos(_tile_h, _home_step_rise)
+			LudoVfx.spawn_firework(self, ctr_p + Vector3(randf_range(-3.8, 3.8), 0.1, randf_range(-3.8, 3.8)), wcol, randf_range(4.4, 5.8))
+			LudoVfx.spawn_confetti_rain(self, ctr_p, 16, 4.2, 5.4)
+	if cine_dirty:
+		_apply_camera_pose()
 	if _is_online_mabar():
 		_pump_sync_packets()
 	if _crown_node != null:
@@ -3867,6 +3906,149 @@ func _spawn_shockwave(pos: Vector3, col: Color, max_scale: float = 2.4) -> void:
 
 func _spawn_vfx_burst(pos: Vector3, col: Color, count: int = 12, spread: float = 1.4, height: float = 1.6) -> void:
 	LudoVfx.spawn_vfx_burst(self, pos, col, count, spread, height)
+
+func _show_cinematic_banner(title_txt: String, sub_txt: String, accent: Color, hold_sec: float = 0.95) -> void:
+	if _hud_layer == null or not is_inside_tree():
+		return
+	if _cine_banner != null and is_instance_valid(_cine_banner):
+		_cine_banner.queue_free()
+		_cine_banner = null
+	var host := CenterContainer.new()
+	host.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	host.offset_top = 68.0
+	host.offset_bottom = 152.0
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(host)
+	_cine_banner = host
+
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", _panel_sb(Color(0.04, 0.06, 0.14, 0.90), accent, 18, 3))
+	host.add_child(pill)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(vb)
+
+	var l1 := UiTheme.label(title_txt, 22, accent.lightened(0.25), 5)
+	l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(l1)
+	if sub_txt != "":
+		var l2 := UiTheme.label(sub_txt, 13, Color(0.94, 0.96, 1.0), 3)
+		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l2)
+
+	pill.pivot_offset = Vector2(180, 32)
+	pill.scale = Vector2(0.72, 0.72)
+	pill.modulate.a = 0.0
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.tween_property(pill, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(pill, "modulate:a", 1.0, 0.14)
+	tw.chain().tween_interval(hold_sec)
+	tw.chain().tween_property(pill, "modulate:a", 0.0, 0.24)
+	tw.chain().tween_callback(func():
+		if is_instance_valid(host):
+			host.queue_free()
+		if _cine_banner == host:
+			_cine_banner = null
+	)
+
+func _play_capture_cinematic(impact_pos: Vector3, attacker_col: Color, attacker_name: String, victim_name: String) -> void:
+	LudoVfx.spawn_capture_impact(self, impact_pos, attacker_col)
+	if _phase == "game_over" or _victory_orbit_active:
+		return
+	_cam_cine_mode = "capture"
+	_cam_cine_target = impact_pos + Vector3(0.0, 0.45, 0.0)
+	_cam_cine_dist = 11.2
+	_cam_cine_pitch = deg_to_rad(34.0)
+	_cam_cine_yaw_off = deg_to_rad(14.0 if randf() < 0.5 else -14.0)
+	_cam_shake_amp = 0.24
+	if _cam_cine_tw != null and _cam_cine_tw.is_valid():
+		_cam_cine_tw.kill()
+	_cam_cine_tw = create_tween()
+	_cam_cine_tw.set_ignore_time_scale(true)
+	_cam_cine_tw.tween_method(func(w: float):
+		_cam_cine_weight = w
+		_apply_camera_pose()
+	, _cam_cine_weight, 1.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_cam_cine_tw.tween_interval(0.42)
+	_cam_cine_tw.tween_method(func(w: float):
+		_cam_cine_weight = w
+		_apply_camera_pose()
+	, 1.0, 0.0, 0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_cine_tw.tween_callback(func():
+		if _cam_cine_mode == "capture":
+			_cam_cine_mode = ""
+	)
+	# Micro slow-mo dramatis 0.16s (real-time, pasti kembali ke 1.0)
+	Engine.time_scale = 0.52
+	get_tree().create_timer(0.16, true, false, true).timeout.connect(func():
+		Engine.time_scale = 1.0
+	)
+	_show_cinematic_banner("KO! · PION TERMAKAN!", "%s  ⚔  %s" % [attacker_name.to_upper(), victim_name.to_upper()], attacker_col.lerp(GOLD, 0.35), 0.72)
+
+func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String, stars: int, caps: int, placement: int) -> void:
+	Engine.time_scale = 1.0
+	var wcol: Color = (_team_colors[winner_t] as Color) if (winner_t >= 0 and winner_t < _team_colors.size()) else GOLD
+	var ctr_p: Vector3 = LudoBoardBuilder.center_portal_pos(_tile_h, _home_step_rise)
+
+	# 1. Kamera zoom-in & mulai orbit 360° megah di puncak panggung
+	_cam_cine_mode = "victory"
+	_cam_cine_target = ctr_p + Vector3(0.0, 0.55, 0.0)
+	_cam_cine_dist = 13.8
+	_cam_cine_pitch = deg_to_rad(30.0)
+	_cam_cine_yaw_off = 0.0
+	_victory_orbit_active = true
+	_victory_vfx_cd = 2.2
+	if _cam_cine_tw != null and _cam_cine_tw.is_valid():
+		_cam_cine_tw.kill()
+	_cam_cine_tw = create_tween()
+	_cam_cine_tw.set_ignore_time_scale(true)
+	_cam_cine_tw.tween_method(func(w: float):
+		_cam_cine_weight = w
+		_apply_camera_pose()
+	, _cam_cine_weight, 1.0, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	# 2. Selebrasi pion + VFX Gelombang 1, 2, 3 (Pilar Cahaya, Kembang Api 3D, Hujan Confetti)
+	_play_sfx("victory", 2.5)
+	_pulse_backdrop(GOLD if human_won else wcol, 0.48)
+	for ti in _active_teams:
+		if int(ti) == winner_t:
+			_trigger_team_emote(int(ti), "dance")
+		else:
+			_trigger_team_emote(int(ti), "dizzy")
+
+	LudoVfx.spawn_capture_impact(self, ctr_p, GOLD if human_won else wcol)
+	LudoVfx.spawn_firework(self, ctr_p + Vector3(0.0, 0.1, 0.0), GOLD, 5.4)
+	LudoVfx.spawn_confetti_rain(self, ctr_p, 30, 4.8, 6.0)
+
+	get_tree().create_timer(0.62, true, false, true).timeout.connect(func():
+		if not is_inside_tree():
+			return
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(-3.4, 0.0, -2.0), NEON, 5.0)
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(3.4, 0.0, 2.0), wcol, 5.2)
+	)
+	get_tree().create_timer(1.28, true, false, true).timeout.connect(func():
+		if not is_inside_tree():
+			return
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(-2.6, 0.0, 2.8), Color(1.0, 0.38, 0.76), 5.3)
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(2.6, 0.0, -2.8), GOLD, 5.5)
+		LudoVfx.spawn_confetti_rain(self, ctr_p, 26, 5.2, 6.2)
+	)
+
+	# 3. Banner perayaan sinematik 1.9 detik, lalu tampilkan modal hasil di atas panggung yang tetap berputar
+	var b_title: String = "JUARA LUDO 3D!" if human_won else "PEMENANG: %s!" % winner_name.to_upper()
+	var b_sub: String = "SELAMAT %s · PERINGKAT #%d" % [winner_name.to_upper(), placement]
+	_show_cinematic_banner(b_title, b_sub, GOLD if human_won else wcol, 1.85)
+
+	get_tree().create_timer(2.10, true, false, true).timeout.connect(func():
+		if is_inside_tree() and _victory_panel == null:
+			_show_victory_modal(human_won, winner_name, stars, caps, placement)
+	)
 
 func _play_endgame_celebration(human_won: bool) -> void:
 	for ti in _active_teams:
