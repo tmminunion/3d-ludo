@@ -6,59 +6,142 @@ const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 const BuddyCosmetics = preload("res://scripts/BuddyCosmetics.gd")
 const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
-static var _global_anim_cache: Dictionary = {} # anim_key -> Animation
-static var _global_anim_scanned: bool = false
-
-static func get_global_pawn_anims() -> Dictionary:
-	if _global_anim_scanned:
-		return _global_anim_cache
-	_global_anim_scanned = true
-	for dir_path in ["res://assets/anims", "user://dlc/anims"]:
-		var d: DirAccess = DirAccess.open(dir_path)
-		if d == null:
-			continue
-		d.list_dir_begin()
-		var fn: String = d.get_next()
-		while fn != "":
-			if not d.current_is_dir() and fn.to_lower().ends_with(".glb"):
-				var full_p: String = dir_path.path_join(fn)
-				var slug: String = fn.get_basename().to_lower()
-				var doc := GLTFDocument.new()
-				var state := GLTFState.new()
-				if doc.append_from_file(full_p, state) == OK:
-					var sc: Node = doc.generate_scene(state)
-					if sc != null:
-						var ap: AnimationPlayer = sc.find_child("AnimationPlayer", true, false) as AnimationPlayer
-						if ap != null:
-							for aname in ap.get_animation_list():
-								var anim_res: Animation = ap.get_animation(aname)
-								if anim_res != null:
-									var akey: String = String(aname).to_lower().strip_edges()
-									_global_anim_cache[akey] = anim_res.duplicate(true)
-									if not _global_anim_cache.has(slug):
-										_global_anim_cache[slug] = anim_res.duplicate(true)
-						sc.queue_free()
-			fn = d.get_next()
-		d.list_dir_end()
-	return _global_anim_cache
-
 class PawnIdlePivot extends Node3D:
+	static var _global_anim_cache: Dictionary = {} # anim_key -> Animation
+	static var _global_anim_scanned: bool = false
+
+	static func get_global_pawn_anims() -> Dictionary:
+		if _global_anim_scanned:
+			return _global_anim_cache
+		_global_anim_scanned = true
+		for dir_path in ["res://assets/anims", "user://dlc/anims"]:
+			var d: DirAccess = DirAccess.open(dir_path)
+			if d == null:
+				continue
+			d.list_dir_begin()
+			var fn: String = d.get_next()
+			while fn != "":
+				if not d.current_is_dir() and fn.to_lower().ends_with(".glb"):
+					var full_p: String = dir_path.path_join(fn)
+					var slug: String = fn.get_basename().to_lower()
+					var doc := GLTFDocument.new()
+					var state := GLTFState.new()
+					if doc.append_from_file(full_p, state) == OK:
+						var sc: Node = doc.generate_scene(state)
+						if sc != null:
+							var ap: AnimationPlayer = sc.find_child("AnimationPlayer", true, false) as AnimationPlayer
+							if ap != null:
+								for aname in ap.get_animation_list():
+									var anim_res: Animation = ap.get_animation(aname)
+									if anim_res != null:
+										var akey: String = String(aname).to_lower().strip_edges()
+										_global_anim_cache[akey] = anim_res.duplicate(true)
+										if not _global_anim_cache.has(slug):
+											_global_anim_cache[slug] = anim_res.duplicate(true)
+							sc.queue_free()
+				fn = d.get_next()
+			d.list_dir_end()
+		return _global_anim_cache
+
 	var ring_ref: Node3D = null
 	var _t: float = 0.0
 	var _speed: float = 1.0
 	var _anim_player: AnimationPlayer = null
 	var _idle_clip: String = ""
 	var _using_glb_clip: bool = false
+	var _limbs: Dictionary = {}      # "head"|"arm_l"|"arm_r"|"leg_l"|"leg_r" -> Node3D
+	var _limb_rest: Dictionary = {}  # key -> Vector3 rotation awal
+
+	func _cache_limbs() -> void:
+		var pairs: Array = [
+			["head", "Head"],
+			["arm_l", "ArmL"],
+			["arm_r", "ArmR"],
+			["leg_l", "LegL"],
+			["leg_r", "LegR"],
+		]
+		for pair_v in pairs:
+			var pair: Array = pair_v as Array
+			var n: Node3D = find_child(String(pair[1]), true, false) as Node3D
+			if n != null:
+				_limbs[String(pair[0])] = n
+				_limb_rest[String(pair[0])] = n.rotation
+
+	func _reset_limbs() -> void:
+		for k_v in _limbs.keys():
+			var n: Node3D = _limbs[k_v] as Node3D
+			if n != null and is_instance_valid(n):
+				n.rotation = _limb_rest.get(k_v, Vector3.ZERO) as Vector3
+
+	func _animate_limbs(kind: String, t_el: float, p: float) -> void:
+		if _limbs.is_empty():
+			return
+		var env: float = sin(p * PI)
+		var head: Node3D = _limbs.get("head", null) as Node3D
+		var arm_l: Node3D = _limbs.get("arm_l", null) as Node3D
+		var arm_r: Node3D = _limbs.get("arm_r", null) as Node3D
+		var leg_l: Node3D = _limbs.get("leg_l", null) as Node3D
+		var leg_r: Node3D = _limbs.get("leg_r", null) as Node3D
+		var rh: Vector3 = _limb_rest.get("head", Vector3.ZERO) as Vector3
+		var ral: Vector3 = _limb_rest.get("arm_l", Vector3.ZERO) as Vector3
+		var rar: Vector3 = _limb_rest.get("arm_r", Vector3.ZERO) as Vector3
+		var rll: Vector3 = _limb_rest.get("leg_l", Vector3.ZERO) as Vector3
+		var rlr: Vector3 = _limb_rest.get("leg_r", Vector3.ZERO) as Vector3
+		if kind == "wave":
+			if arm_r != null:
+				arm_r.rotation = rar + Vector3(-1.35 * env, 0.0, (-0.55 + sin(t_el * 16.0) * 0.45) * env)
+			if arm_l != null:
+				arm_l.rotation = ral + Vector3(0.18 * env, 0.0, 0.16 * env)
+			if head != null:
+				head.rotation = rh + Vector3(-0.08 * env, sin(t_el * 7.0) * 0.22 * env, 0.14 * env)
+		elif kind == "disco" or kind == "dance":
+			var beat: float = t_el * (11.5 if kind == "disco" else 9.5)
+			var sw: float = sin(beat)
+			if arm_l != null:
+				arm_l.rotation = ral + Vector3((-0.75 + sw * 0.65) * env, 0.0, (0.45 + sw * 0.35) * env)
+			if arm_r != null:
+				arm_r.rotation = rar + Vector3((-0.75 - sw * 0.65) * env, 0.0, (-0.45 + sw * 0.35) * env)
+			if leg_l != null:
+				leg_l.rotation = rll + Vector3(sw * 0.38 * env, 0.0, 0.0)
+			if leg_r != null:
+				leg_r.rotation = rlr + Vector3(-sw * 0.38 * env, 0.0, 0.0)
+			if head != null:
+				head.rotation = rh + Vector3(absf(sw) * 0.18 * env, sin(beat * 0.5) * 0.28 * env, sin(beat * 0.5) * 0.16 * env)
+		elif kind == "cheer" or kind == "victory":
+			var pump: float = absf(sin(t_el * 10.5))
+			if arm_l != null:
+				arm_l.rotation = ral + Vector3((-1.65 - pump * 0.28) * env, 0.0, 0.42 * env)
+			if arm_r != null:
+				arm_r.rotation = rar + Vector3((-1.65 - pump * 0.28) * env, 0.0, -0.42 * env)
+			if head != null:
+				head.rotation = rh + Vector3(-0.18 * env, sin(t_el * 8.0) * 0.20 * env, 0.0)
+		elif kind == "taunt":
+			var w_t: float = sin(t_el * 16.0)
+			if arm_l != null:
+				arm_l.rotation = ral + Vector3(-0.65 * env, 0.0, (0.55 + w_t * 0.35) * env)
+			if arm_r != null:
+				arm_r.rotation = rar + Vector3(-0.65 * env, 0.0, (-0.55 + w_t * 0.35) * env)
+			if head != null:
+				head.rotation = rh + Vector3(0.0, w_t * 0.42 * env, -w_t * 0.16 * env)
+		elif kind == "dizzy":
+			var d_env: float = 1.0 - p
+			if head != null:
+				head.rotation = rh + Vector3(cos(t_el * 14.0) * 0.26 * d_env, 0.0, sin(t_el * 14.0) * 0.32 * d_env)
+			if arm_l != null:
+				arm_l.rotation = ral + Vector3(0.0, 0.0, 0.65 * d_env)
+			if arm_r != null:
+				arm_r.rotation = rar + Vector3(0.0, 0.0, -0.65 * d_env)
 
 	func _ready() -> void:
 		_t = randf_range(0.0, TAU)
 		_speed = randf_range(0.92, 1.08)
+		_cache_limbs()
 		# Jika model .glb membawa AnimationPlayer bawaan (mis. clip Idle), langsung putar & inject Global Anim Pack bila ada
 		_anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 		if _anim_player != null:
 			var has_skel: bool = find_child("Skeleton3D", true, false) != null
 			if has_skel:
-				var g_anims: Dictionary = LudoBoardBuilder.get_global_pawn_anims()
+				var g_anims: Dictionary = get_global_pawn_anims()
 				if not g_anims.is_empty():
 					var lib: AnimationLibrary = _anim_player.get_animation_library("global") if _anim_player.has_animation_library("global") else AnimationLibrary.new()
 					var added: int = 0
@@ -141,10 +224,12 @@ class PawnIdlePivot extends Node3D:
 				if _using_glb_clip and _anim_player != null and _idle_clip != "":
 					_anim_player.play(_idle_clip, 0.18)
 				_using_glb_clip = false
+				_reset_limbs()
 				rotation = Vector3.ZERO
 				position.y = 0.0
 				scale = Vector3.ONE
 			elif not _using_glb_clip:
+				_animate_limbs(_emote_kind, _emote_t, p)
 				if _emote_kind == "spin":
 					var arc: float = sin(p * PI)
 					position.y = arc * 0.58
