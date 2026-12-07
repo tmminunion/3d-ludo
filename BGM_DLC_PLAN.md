@@ -23,7 +23,7 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 - [x] `bgm_pasar_apung` — **Pasar Apung Lampion** *(LIVE v1)* (ritme sungai ceria ala *Termina*, gitar akustik, akordeon/mandolin ringan & perkusi kayu)
 
 ### Grup 2 — Budaya Nusantara & Ikonik
-- [ ] `bgm_candi_nusantara` — **Candi Nusantara** (gamelan lembut berpadu biola nostalgik, seruling bambu & gitar akustik khidmat)
+- [x] `bgm_candi_nusantara` — **Candi Nusantara** *(LIVE v1)* (gamelan lembut berpadu biola nostalgik, seruling bambu & gitar akustik khidmat)
 - [ ] `bgm_rumah_adat` — **Rumah Adat Nusantara** (gitar akustik hangat, sasando/harpa, biola folk Nusantara & perkusi ringan)
 - [ ] `bgm_monas_jakarta` — **Monas Jakarta** (petualangan senja kota: gitar akustik ritmis, biola ceria, flute & bass akustik ringan)
 
