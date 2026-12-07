@@ -364,7 +364,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add project.godot export_presets.cfg
           git commit -m "chore(release): bump production version to v${{ steps.meta.outputs.version_name }} (code ${{ steps.meta.outputs.version_code }}) [skip ci]"
-          git push origin HEAD:main
+          git pull --rebase origin main && git push origin HEAD:main
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
