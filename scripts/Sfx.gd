@@ -253,7 +253,25 @@ func set_ludo_map_bgm(board_id: String) -> void:
 	_pending_map_bgm_id = ""
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if bid != "" and dlc != null and dlc.has_method("get_package"):
-		var pkg_id: String = "bgm_" + bid
+		# 1) Cek override live dari 3D Ludo Studio (meta_json.bgm_id pada board_<id> atau <id>)
+		var pkg_id: String = ""
+		if dlc.has_method("get_item_meta"):
+			for mkey in ["board_" + bid, bid]:
+				var meta: Dictionary = dlc.call("get_item_meta", mkey) as Dictionary
+				var ov_bgm: String = String(meta.get("bgm_id", "")).strip_edges().to_lower()
+				if ov_bgm != "":
+					pkg_id = ov_bgm
+					break
+		# Jika Studio menyetel "default", langsung pakai musik bawaan
+		if pkg_id == "default":
+			_ludo_stream = _load_ludo_music()
+			if _ludo_player != null and _ludo_stream != null:
+				_ludo_player.stream = _ludo_stream
+			set_ludo_bgm_active(true)
+			return
+		# 2) Default konvensi per-map: bgm_<board_id>
+		if pkg_id == "":
+			pkg_id = "bgm_" + bid
 		var pkg: Dictionary = dlc.call("get_package", pkg_id) as Dictionary
 		if not pkg.is_empty():
 			if _apply_map_bgm_pkg(pkg_id):
