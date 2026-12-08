@@ -2580,8 +2580,83 @@ static func _build_volcano_3d(rock_c: Color, lava_c: Color, scale_f: float = 1.0
 		vein.rotation = Vector3(sin(ang) * 0.48, -ang, -cos(ang) * 0.48)
 		vein.material_override = lava_m
 		n.add_child(vein)
+	_add_volcano_life(n, lava_m, lava_c)
 	n.scale = Vector3.ONE * scale_f
 	return n
+
+# Animasi puncak gunung: asap mengepul, percikan lava/abu menyala, dan kolam lava berdenyut.
+static func _add_volcano_life(n: Node3D, lava_m: StandardMaterial3D, lava_c: Color) -> void:
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.vertex_color_use_as_albedo = true
+	smoke_mat.albedo_color = Color(1, 1, 1, 1)
+	var smoke := CPUParticles3D.new()
+	smoke.name = "VolcanoSmoke"
+	smoke.position = Vector3(0.0, 1.26, 0.0)
+	smoke.amount = 16
+	smoke.lifetime = 4.0
+	smoke.preprocess = 4.0
+	smoke.local_coords = false
+	smoke.direction = Vector3(0.0, 1.0, 0.0)
+	smoke.spread = 16.0
+	smoke.initial_velocity_min = 0.35
+	smoke.initial_velocity_max = 0.6
+	smoke.gravity = Vector3(0.10, 0.08, 0.0)
+	smoke.scale_amount_min = 0.55
+	smoke.scale_amount_max = 0.9
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 0.35))
+	sc.add_point(Vector2(1.0, 1.7))
+	smoke.scale_amount_curve = sc
+	var sg := Gradient.new()
+	sg.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	sg.colors = PackedColorArray([Color(0.30, 0.22, 0.20, 0.0), Color(0.34, 0.28, 0.27, 0.62), Color(0.20, 0.18, 0.18, 0.0)])
+	smoke.color_ramp = sg
+	var smm := SphereMesh.new()
+	smm.radius = 0.2
+	smm.height = 0.4
+	smm.radial_segments = 8
+	smm.rings = 4
+	smm.material = smoke_mat
+	smoke.mesh = smm
+	n.add_child(smoke)
+
+	var ember_mat := StandardMaterial3D.new()
+	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ember_mat.vertex_color_use_as_albedo = true
+	ember_mat.albedo_color = Color(1, 1, 1, 1)
+	var ember := CPUParticles3D.new()
+	ember.name = "VolcanoEmbers"
+	ember.position = Vector3(0.0, 1.24, 0.0)
+	ember.amount = 22
+	ember.lifetime = 1.7
+	ember.preprocess = 1.7
+	ember.local_coords = false
+	ember.direction = Vector3(0.0, 1.0, 0.0)
+	ember.spread = 32.0
+	ember.initial_velocity_min = 1.0
+	ember.initial_velocity_max = 2.0
+	ember.gravity = Vector3(0.0, -2.6, 0.0)
+	ember.scale_amount_min = 0.5
+	ember.scale_amount_max = 1.0
+	var eg := Gradient.new()
+	eg.offsets = PackedFloat32Array([0.0, 0.6, 1.0])
+	eg.colors = PackedColorArray([Color(1.0, 0.85, 0.35, 1.0), lava_c, Color(0.5, 0.1, 0.05, 0.0)])
+	ember.color_ramp = eg
+	var em := SphereMesh.new()
+	em.radius = 0.05
+	em.height = 0.1
+	em.radial_segments = 6
+	em.rings = 3
+	em.material = ember_mat
+	ember.mesh = em
+	n.add_child(ember)
+
+	n.tree_entered.connect(func() -> void:
+		var tw := n.create_tween().set_loops()
+		tw.tween_property(lava_m, "emission_energy_multiplier", 1.6, 1.1).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(lava_m, "emission_energy_multiplier", 0.7, 1.1).set_trans(Tween.TRANS_SINE))
 
 static func _build_lava_spire_3d(rock_c: Color, lava_c: Color, scale_f: float = 1.0) -> Node3D:
 	var n := Node3D.new()
