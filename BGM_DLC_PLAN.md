@@ -73,7 +73,7 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 ### Grup 4 — Elemen Ekstrem (Ludo Party)
 - [x] `bgm_kutub_kristal_ludo` — **Gletser Aurora Kristal (Ludo Party)** (sleigh bells ceria, xylophone es, pizzicato lincah & piano ragtime ringan)
 - [x] `bgm_gurun_malam_ludo` — **Gurun Malam (Ludo Party)** (oud ceria cepat, darbuka groovy, marimba oasis & flute jenaka)
-- [ ] `bgm_bromo_lava_ludo` — **Kawah Bromo Lava (Ludo Party)** (gitar flamenco upbeat, marimba ritmis, perkusi konga/bongo enerjik & brass ceria)
+- [x] `bgm_bromo_lava_ludo` — **Kawah Bromo Lava (Ludo Party)** (gitar flamenco upbeat, marimba ritmis, perkusi konga/bongo enerjik & brass ceria)
 
 ### Grup 5 — Dunia Permen, Kerajaan & Futuristik (Ludo Party)
 - [ ] `bgm_candy_lollipop_ludo` — **Candy Lollipop (Ludo Party)** (toy piano, xylophone super ceria, tuba bouncy & klakson kartun lembut)
