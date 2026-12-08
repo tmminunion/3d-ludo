@@ -507,56 +507,56 @@ static func _build_cinematic_lut(env_d: Dictionary) -> Texture2D:
 	var preset: String = String(env_d.get("lut_preset", "cinematic_day")).strip_edges().to_lower()
 	if preset == "none" or preset == "off":
 		return null
-	# Kurva filmik estetik (Pixar/Nintendo daylight):
-	# - Titik hitam & shadow (0.0 & 0.25) benar-benar DIANGKAT di atas linear dengan nuansa dingin-lembut agar tidak pernah hitam pekat
-	# - Midtone bersih & seimbang, highlight (0.75 & 1.0) lembut creamy hangat tanpa klipping plastik
-	var blk_c := Color(0.055, 0.065, 0.095)
-	var sh_c := Color(0.275, 0.285, 0.315)
-	var md_c := Color(0.520, 0.522, 0.520)
-	var hi_c := Color(0.775, 0.772, 0.755)
-	var wht_c := Color(0.990, 0.985, 0.965)
+	# Kurva fotografis tajam & bersih (gaya jepretan kamera flagship / iPhone Pro Max):
+	# - Titik hitam dalam (tanpa lifted-black berkabut) & shadow tegas untuk mikrokontras 3D
+	# - Midtone netral jernih, highlight terkendali tanpa silau pucat
+	var blk_c := Color(0.008, 0.010, 0.014)
+	var sh_c := Color(0.222, 0.228, 0.238)
+	var md_c := Color(0.502, 0.504, 0.506)
+	var hi_c := Color(0.760, 0.760, 0.756)
+	var wht_c := Color(0.992, 0.992, 0.988)
 	if preset == "cyber_copper":
-		blk_c = Color(0.055, 0.062, 0.088)
-		sh_c = Color(0.270, 0.278, 0.308)
-		md_c = Color(0.525, 0.512, 0.502)
-		hi_c = Color(0.785, 0.768, 0.742)
-		wht_c = Color(0.995, 0.980, 0.955)
+		blk_c = Color(0.009, 0.010, 0.014)
+		sh_c = Color(0.222, 0.224, 0.234)
+		md_c = Color(0.508, 0.500, 0.495)
+		hi_c = Color(0.768, 0.758, 0.744)
+		wht_c = Color(0.995, 0.988, 0.978)
 	elif preset == "royal_velvet":
-		blk_c = Color(0.065, 0.055, 0.105)
-		sh_c = Color(0.280, 0.268, 0.325)
-		md_c = Color(0.520, 0.514, 0.538)
-		hi_c = Color(0.782, 0.770, 0.755)
-		wht_c = Color(0.992, 0.982, 0.962)
+		blk_c = Color(0.010, 0.008, 0.018)
+		sh_c = Color(0.225, 0.220, 0.242)
+		md_c = Color(0.504, 0.500, 0.512)
+		hi_c = Color(0.764, 0.758, 0.754)
+		wht_c = Color(0.992, 0.988, 0.984)
 	elif preset == "warm_sunset":
-		blk_c = Color(0.070, 0.055, 0.085)
-		sh_c = Color(0.285, 0.268, 0.295)
-		md_c = Color(0.530, 0.512, 0.498)
-		hi_c = Color(0.790, 0.765, 0.735)
-		wht_c = Color(0.995, 0.978, 0.948)
+		blk_c = Color(0.012, 0.009, 0.014)
+		sh_c = Color(0.230, 0.222, 0.230)
+		md_c = Color(0.512, 0.502, 0.494)
+		hi_c = Color(0.772, 0.756, 0.738)
+		wht_c = Color(0.996, 0.986, 0.972)
 	elif preset == "pastel_candy":
-		blk_c = Color(0.075, 0.058, 0.110)
-		sh_c = Color(0.295, 0.270, 0.335)
-		md_c = Color(0.535, 0.515, 0.548)
-		hi_c = Color(0.795, 0.775, 0.785)
-		wht_c = Color(1.000, 0.985, 0.995)
+		blk_c = Color(0.012, 0.010, 0.018)
+		sh_c = Color(0.232, 0.224, 0.244)
+		md_c = Color(0.510, 0.502, 0.514)
+		hi_c = Color(0.768, 0.758, 0.766)
+		wht_c = Color(0.996, 0.990, 0.996)
 	elif preset == "neon_cyber":
-		blk_c = Color(0.045, 0.052, 0.115)
-		sh_c = Color(0.255, 0.265, 0.340)
-		md_c = Color(0.510, 0.520, 0.555)
-		hi_c = Color(0.770, 0.785, 0.805)
-		wht_c = Color(0.985, 0.992, 1.000)
+		blk_c = Color(0.006, 0.008, 0.020)
+		sh_c = Color(0.214, 0.222, 0.252)
+		md_c = Color(0.496, 0.506, 0.524)
+		hi_c = Color(0.756, 0.766, 0.782)
+		wht_c = Color(0.988, 0.994, 1.000)
 	elif preset == "aqua_reef":
-		blk_c = Color(0.035, 0.080, 0.115)
-		sh_c = Color(0.235, 0.305, 0.340)
-		md_c = Color(0.495, 0.545, 0.555)
-		hi_c = Color(0.765, 0.805, 0.795)
-		wht_c = Color(0.985, 1.000, 0.995)
+		blk_c = Color(0.006, 0.014, 0.020)
+		sh_c = Color(0.210, 0.236, 0.248)
+		md_c = Color(0.492, 0.514, 0.518)
+		hi_c = Color(0.754, 0.772, 0.770)
+		wht_c = Color(0.988, 0.998, 0.996)
 	elif preset == "arctic_aurora":
-		blk_c = Color(0.042, 0.072, 0.125)
-		sh_c = Color(0.248, 0.295, 0.355)
-		md_c = Color(0.505, 0.538, 0.568)
-		hi_c = Color(0.775, 0.808, 0.825)
-		wht_c = Color(0.990, 0.998, 1.000)
+		blk_c = Color(0.008, 0.012, 0.022)
+		sh_c = Color(0.216, 0.232, 0.254)
+		md_c = Color(0.498, 0.512, 0.526)
+		hi_c = Color(0.758, 0.772, 0.782)
+		wht_c = Color(0.990, 0.996, 1.000)
 	if env_d.has("lut_shadow"):
 		sh_c = _col(env_d.get("lut_shadow"), sh_c)
 	if env_d.has("lut_mid"):
@@ -3240,49 +3240,49 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	# Gunakan Sky IBL untuk ambient & refleksi agar material metalik (kepala pion, trim) memantulkan langit lembut, bukan hitam
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = _col(env_d.get("ambient_color", "#c8dff8"), Color(0.78, 0.87, 0.97))
-	env.ambient_light_sky_contribution = 0.62
-	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.58)), 0.44, 0.78)
+	env.ambient_light_sky_contribution = 0.42
+	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.45)), 0.30, 0.56)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.02
-	env.tonemap_white = 6.5 # roll-off highlight creamy: petak putih, dadu & warna tim tetap lembut & harmonis
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 0.96
+	env.tonemap_white = 4.5 # highlight bersih & tajam gaya kamera flagship, tanpa silau pucat
 	env.glow_enabled = true
-	env.glow_intensity = 0.22
-	env.glow_strength = 0.85
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.35
+	env.glow_intensity = 0.10
+	env.glow_strength = 0.60
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.85
 	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.01
-	env.adjustment_contrast = clampf(float(env_d.get("contrast", 1.02)), 0.95, 1.08)
-	env.adjustment_saturation = clampf(float(env_d.get("saturation", 0.98)), 0.88, 1.08)
+	env.adjustment_brightness = 1.00
+	env.adjustment_contrast = clampf(float(env_d.get("contrast", 1.07)), 1.02, 1.12)
+	env.adjustment_saturation = clampf(float(env_d.get("saturation", 1.05)), 0.96, 1.12)
 	var lut_tex: Texture2D = _build_cinematic_lut(env_d)
 	if lut_tex != null:
 		env.adjustment_color_correction = lut_tex
 	# Matikan fog di papan agar warna tajam & tidak berkabut pucat
 	env.fog_enabled = false
 
-	# Soft Daylight Studio 3-Point Lighting: matahari hangat + sky bounce sejuk + orbit fill lembut
+	# Crisp Pro Daylight 3-Point Lighting: key sun tegas + bayangan tajam + fill proporsional agar dimensi 3D kontras
 	var sun := DirectionalLight3D.new()
 	sun.light_color = _col(env_d.get("sun_color", "#fff4de"), Color(1.0, 0.96, 0.87))
-	sun.light_energy = clampf(float(env_d.get("sun_energy", 0.82)), 0.60, 1.05)
+	sun.light_energy = clampf(float(env_d.get("sun_energy", 0.84)), 0.62, 0.94)
 	sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.28
-	sun.shadow_blur = 2.2
+	sun.shadow_opacity = 0.46
+	sun.shadow_blur = 0.90
 	root.add_child(sun)
 
 	var fill_l := DirectionalLight3D.new()
 	fill_l.light_color = _col(env_d.get("fill_color", "#b8dcff"), trim_col.lightened(0.38))
-	fill_l.light_energy = 0.34
+	fill_l.light_energy = 0.20
 	fill_l.rotation_degrees = Vector3(-32.0, -146.0, 0.0)
 	fill_l.shadow_enabled = false
 	root.add_child(fill_l)
 
-	# Lampu isian mengikuti orbit kamera 360° — selalu menerangi sisi yang menghadap pemain (dinding markas & wajah pion)
+	# Lampu isian mengikuti orbit kamera 360° — tetap menerangi wajah pion tanpa meratakan kontras 3D
 	var cam_fill := DirectionalLight3D.new()
 	cam_fill.name = "CameraOrbitFill"
 	cam_fill.light_color = Color(1.0, 0.98, 0.95)
-	cam_fill.light_energy = 0.32
+	cam_fill.light_energy = 0.18
 	cam_fill.rotation_degrees = Vector3(-26.0, 0.0, 0.0)
 	cam_fill.shadow_enabled = false
 	root.add_child(cam_fill)

@@ -8,13 +8,13 @@
     "sky_horizon": "#ffdbe8",
     "ground_bottom": "#2c3c34",
     "ambient_color": "#ffeef4",
-    "ambient_energy": 0.68,
+    "ambient_energy": 0.44,
     "sun_color": "#fff0e0",
-    "sun_energy": 0.98,
+    "sun_energy": 0.82,
     "fog_color": "#f0c8d8",
     "fog_density": 0.0024,
-    "saturation": 1.04,
-    "contrast": 1.02,
+    "saturation": 1.07,
+    "contrast": 1.08,
     "lut_preset": "cinematic_day",
     "fill_color": "#ffc6db"
   },
@@ -27,7 +27,7 @@
     "center_color": "#592828",
     "crown_color": "#f5c445",
     "tile_height": 0.26,
-    "glow_intensity": 0.70,
+    "glow_intensity": 0.7,
     "team_colors": [
       "#e24255",
       "#3686ea",
@@ -36,10 +36,10 @@
     ],
     "tile_style": "stone",
     "yard_elevation": 0.42,
-    "home_step_rise": 0.20,
+    "home_step_rise": 0.2,
     "elevation": {
       "style": "pyramid",
-      "amp": 0.50
+      "amp": 0.5
     },
     "center_style": "pagoda",
     "yard_deco": "sakura_tree",
@@ -51,21 +51,46 @@
     "max_six_chain": 3,
     "blockade": true,
     "rank_bonus_rp": 4,
-    "safe_stars": [0, 8, 13, 21, 26, 34, 39, 47],
+    "safe_stars": [
+      0,
+      8,
+      13,
+      21,
+      26,
+      34,
+      39,
+      47
+    ],
     "blurb": "Blokade x2 aktif! 2 pion setim menutup jalur. Petak Gerbang Torii aman."
   },
   "props": [
     {
       "type": "island",
-      "pos": [0, -1.65, 0],
-      "scale": [18.5, 2.2, 18.5],
+      "pos": [
+        0,
+        -1.65,
+        0
+      ],
+      "scale": [
+        18.5,
+        2.2,
+        18.5
+      ],
       "color": "#3d5444",
       "accent": "#ff9ebd"
     },
     {
       "type": "ring",
-      "pos": [0, -0.35, 0],
-      "scale": [10.8, 0.14, 10.8],
+      "pos": [
+        0,
+        -0.35,
+        0
+      ],
+      "scale": [
+        10.8,
+        0.14,
+        10.8
+      ],
       "color": "#e84840",
       "accent": "#ffb8cf"
     }

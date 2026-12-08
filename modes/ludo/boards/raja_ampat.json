@@ -8,13 +8,13 @@
     "sky_horizon": "#9ee8ff",
     "ground_bottom": "#08546e",
     "ambient_color": "#dff9ff",
-    "ambient_energy": 0.70,
+    "ambient_energy": 0.44,
     "sun_color": "#fff6dc",
-    "sun_energy": 1.04,
+    "sun_energy": 0.84,
     "fog_color": "#7fd8f0",
     "fog_density": 0.0022,
-    "saturation": 1.06,
-    "contrast": 1.03,
+    "saturation": 1.08,
+    "contrast": 1.08,
     "lut_preset": "cinematic_day",
     "fill_color": "#6ce6e0"
   },
@@ -51,21 +51,46 @@
     "max_six_chain": 3,
     "blockade": false,
     "rank_bonus_rp": 3,
-    "safe_stars": [0, 8, 13, 21, 26, 34, 39, 47],
+    "safe_stars": [
+      0,
+      8,
+      13,
+      21,
+      26,
+      34,
+      39,
+      47
+    ],
     "blurb": "Aturan klasik (+0 giliran saat makan). Petak kompas emas tetap aman."
   },
   "props": [
     {
       "type": "island",
-      "pos": [0, -1.65, 0],
-      "scale": [18.5, 2.2, 18.5],
+      "pos": [
+        0,
+        -1.65,
+        0
+      ],
+      "scale": [
+        18.5,
+        2.2,
+        18.5
+      ],
       "color": "#0d6b7c",
       "accent": "#34e8d2"
     },
     {
       "type": "ring",
-      "pos": [0, -0.35, 0],
-      "scale": [10.8, 0.14, 10.8],
+      "pos": [
+        0,
+        -0.35,
+        0
+      ],
+      "scale": [
+        10.8,
+        0.14,
+        10.8
+      ],
       "color": "#2ae6ce",
       "accent": "#ffd147"
     }
