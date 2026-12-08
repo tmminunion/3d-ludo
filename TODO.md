@@ -220,3 +220,27 @@ Konsep: urutan 52 petak + kolom home TIDAK berubah (aturan & gameplay sama); han
 ## Phase 20: Mode Mabar Offline 1 HP / Local Pass & Play PvP 1–4 Pemain (Done)
 - [x] **20.1 Clean 4-Tile Color Picker (`modes/ludo/LudoLobby.gd`):** Pilihan mode **`OFFLINE · MABAR 1 HP (PvP)`** menampilkan 4 kotak warna simpel (**Biru, Merah, Kuning, Hijau**) tanpa input nama dan tanpa tombol berlebih; tap langsung kotak warna untuk siklus **`HUMAN` → `AI` → `OFF`**, default 2P diagonal siap main, dengan validasi minimal 2 warna aktif & minimal 1 `HUMAN`.
 - [x] **20.2 Gameplay Pass & Play + Smart Auto Camera ON/OFF (`modes/ludo/LudoMode.gd`):** Dukung `opts["local_pvp"]` 2P/3P/4P campuran Human & AI; tombol **`AUTO CAM: ON / OFF`** di kanan atas (tersimpan otomatis di `user://ludo_cam_prefs.cfg`): saat **OFF** kamera berjalan 100% normal (bebas geser/zoom manual + tombol kamera toggle 3D/Atas), saat **ON** Smart Adaptive Camera aktif (Solo vs AI stabil di sudut Human, Mabar 1 HP ≥2 Human rotasi lembut/cooling `TRANS_SINE` antar Human dengan countdown mulai setelah kamera on posisi, serta auto-elevate halus `48°` → `56°` → `62°` saat papan ramai / pilih pion). Victory Modal khusus Pass & Play tidak mengubah PTS rank kompetitif online saat ≥2 pemain manusia.
+
+---
+
+## Phase 21: Ide Lanjutan — Efek Papan, Momen Gameplay, Pion & UI Hasil (Backlog)
+Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling terasa & nyambung dengan rank kill/mati; efek global papan murah dan langsung terlihat di semua map; layar hasil menyatukan gaya dengan profil). Sisanya menyusul.
+
+### Papan dan map
+- [ ] **21.1 Efek global papan:** bintang safe tile berdenyut, kilau emas menyapu trim papan, bayangan awan bergerak di atas papan. (Sisa dari daftar ide sebelumnya; berlaku untuk semua map lewat `LudoBoardBuilder.gd`.)
+- [ ] **21.2 Cuaca dinamis per map:** hujan sakura, salju turun di Kutub Kristal, abu vulkanik di Bromo, kunang-kunang di Hutan Jamur. Bisa dipilih acak tiap ronde (opsi `weather` di JSON map).
+- [ ] **21.3 Siang-malam bertahap:** pencahayaan dan langit berubah pelan selama pertandingan; lentera/lampu menyala saat malam.
+- [ ] **21.4 Jejak langkah pion:** debu di gurun, percikan di Bromo, riak di Pasar Apung, jejak salju di Kutub.
+
+### Momen gameplay
+- [ ] **21.5 Animasi makan pion (kill) per map (prioritas 1):** pion yang kena pecah menjadi efek bertema map — serpihan es, kelopak sakura, gelembung, dll. (`LudoVfx.spawn_capture_impact()`); nyambung dengan sistem rank yang menghitung kill. Jaga prinsip Phase 19.3 (tanpa pilar cahaya vertikal tinggi, kamera tetap nyaman).
+- [ ] **21.6 Efek pion masuk zona aman:** ikon zona aman menyala sesaat dan berputar saat pion mendarat.
+- [ ] **21.7 Perayaan finish:** konfeti + efek bertema map di objek pusat saat pion sampai home.
+
+### Pion dan UI
+- [ ] **21.8 Idle pion:** pion bernapas / mengayun pelan saat menunggu giliran (tidak mengganggu animasi lompat & emote Phase 18).
+- [ ] **21.9 Podium hasil akhir:** juara 1–4 berdiri di podium 3D bersama pion masing-masing, tampil di layar hasil.
+- [ ] **21.10 Layar hasil emboss biru-emas:** meniru gaya halaman profil sekaligus menampilkan perubahan rank (+kill, −mati) yang sudah dihitung (lihat `RANK_RULES.md`).
+
+### Catatan terbuka
+- [ ] **21.11 Pion DLC Naga Mungil belum bisa dimainkan** (dilaporkan 2026-12-06): paket sudah live di server (`naga_mungil`, v1, free, `ludo3d`) tetapi belum terpakai di pertandingan. Diagnosa: pastikan terunduh ke `user://dlc/pawns/naga_mungil.glb`, lolos validasi GLB, muncul di galeri, dan terpilih saat mulai ronde.
