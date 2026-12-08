@@ -36,6 +36,7 @@
     ],
     "tile_style": "marble",
     "yard_elevation": 0.42,
+    "safe_icon": "flame",
     "center_style": "monas",
     "lounge_enabled": true,
     "yard_deco": ""

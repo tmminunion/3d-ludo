@@ -37,6 +37,7 @@
     "tile_style": "stone",
     "yard_elevation": 0.42,
     "home_step_rise": 0.12,
+    "safe_icon": "crescent",
     "center_style": "blackhole",
     "yard_deco": "dunes",
     "lounge_enabled": true

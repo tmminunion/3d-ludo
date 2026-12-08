@@ -2917,6 +2917,132 @@ static func _build_glow_mushroom_3d(cap_c: Color, glow_c: Color, scale_f: float 
 	n.scale = Vector3.ONE * scale_f
 	return n
 
+static func _si_add(root: Node3D, mesh: Mesh, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.scale = scl
+	mi.material_override = mat
+	root.add_child(mi)
+
+static func _si_box(x: float, y: float, z: float) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(x, y, z)
+	return b
+
+static func _si_ball(r: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = 12
+	m.rings = 6
+	return m
+
+static func _si_cyl(rt: float, rb: float, h: float, seg: int = 16) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = rt
+	c.bottom_radius = rb
+	c.height = h
+	c.radial_segments = seg
+	return c
+
+# Ikon zona aman unik per map (dipilih lewat "safe_icon" di JSON papan): heart, snowflake, sparkle4, cloud, gear,
+# crescent, hex, crown, leaf, rune, flame, house, grain, drop, pearl.
+static func _build_safe_icon(root: Node3D, icon: String, p: Vector3, col: Color, accent: Color) -> bool:
+	if icon == "":
+		return false
+	var m := _mat(col, 0.22, 0.45, 0.55)
+	var a := _mat(accent, 0.26, 0.50, 0.40)
+	var ring_m := TorusMesh.new()
+	ring_m.inner_radius = 0.37
+	ring_m.outer_radius = 0.42
+	ring_m.rings = 20
+	ring_m.ring_segments = 6
+	_si_add(root, ring_m, p + Vector3(0.0, 0.025, 0.0), a)
+	var y: float = 0.05
+	match icon:
+		"heart":
+			_si_add(root, _si_ball(0.105), p + Vector3(-0.074, y + 0.03, -0.074), m, Vector3.ZERO, Vector3(1.0, 0.55, 1.0))
+			_si_add(root, _si_ball(0.105), p + Vector3(0.074, y + 0.03, -0.074), m, Vector3.ZERO, Vector3(1.0, 0.55, 1.0))
+			_si_add(root, _si_box(0.21, 0.07, 0.21), p + Vector3(0.0, y + 0.03, 0.0), m, Vector3(0.0, 45.0, 0.0))
+		"snowflake":
+			for r in [0.0, 60.0, 120.0]:
+				_si_add(root, _si_box(0.56, 0.04, 0.05), p + Vector3(0.0, y, 0.0), m, Vector3(0.0, r, 0.0))
+				_si_add(root, _si_box(0.20, 0.035, 0.035), p + Vector3(0.0, y + 0.01, 0.0), a, Vector3(0.0, r + 45.0, 0.0))
+			_si_add(root, _si_ball(0.06), p + Vector3(0.0, y + 0.02, 0.0), a)
+		"sparkle4":
+			_si_add(root, _si_box(0.58, 0.05, 0.07), p + Vector3(0.0, y, 0.0), m)
+			_si_add(root, _si_box(0.58, 0.05, 0.07), p + Vector3(0.0, y, 0.0), m, Vector3(0.0, 90.0, 0.0))
+			_si_add(root, _si_box(0.34, 0.045, 0.06), p + Vector3(0.0, y + 0.005, 0.0), a, Vector3(0.0, 45.0, 0.0))
+			_si_add(root, _si_box(0.34, 0.045, 0.06), p + Vector3(0.0, y + 0.005, 0.0), a, Vector3(0.0, -45.0, 0.0))
+			_si_add(root, _si_ball(0.07), p + Vector3(0.0, y + 0.03, 0.0), m)
+		"cloud":
+			_si_add(root, _si_ball(0.13), p + Vector3(-0.12, y + 0.03, 0.02), m, Vector3.ZERO, Vector3(1.0, 0.6, 1.0))
+			_si_add(root, _si_ball(0.17), p + Vector3(0.0, y + 0.05, -0.02), m, Vector3.ZERO, Vector3(1.0, 0.6, 1.0))
+			_si_add(root, _si_ball(0.12), p + Vector3(0.13, y + 0.03, 0.03), m, Vector3.ZERO, Vector3(1.0, 0.6, 1.0))
+		"gear":
+			_si_add(root, _si_cyl(0.19, 0.19, 0.05, 20), p + Vector3(0.0, y, 0.0), m)
+			for i in range(8):
+				var ang: float = TAU * float(i) / 8.0
+				_si_add(root, _si_box(0.09, 0.05, 0.10), p + Vector3(cos(ang) * 0.23, y, sin(ang) * 0.23), m, Vector3(0.0, -rad_to_deg(ang), 0.0))
+			_si_add(root, _si_cyl(0.07, 0.07, 0.07, 12), p + Vector3(0.0, y + 0.01, 0.0), a)
+		"crescent":
+			for i in range(9):
+				var t: float = float(i) / 8.0
+				var ang2: float = deg_to_rad(lerpf(100.0, 260.0, t))
+				var rr: float = 0.05 + 0.07 * sin(t * PI)
+				_si_add(root, _si_ball(rr), p + Vector3(cos(ang2) * 0.19 + 0.05, y + 0.02, sin(ang2) * 0.19), m, Vector3.ZERO, Vector3(1.0, 0.6, 1.0))
+			_si_add(root, _si_ball(0.04), p + Vector3(0.14, y + 0.03, 0.0), a)
+		"hex":
+			_si_add(root, _si_cyl(0.25, 0.25, 0.05, 6), p + Vector3(0.0, y, 0.0), m)
+			_si_add(root, _si_cyl(0.14, 0.14, 0.07, 6), p + Vector3(0.0, y + 0.01, 0.0), a, Vector3(0.0, 30.0, 0.0))
+		"crown":
+			_si_add(root, _si_box(0.38, 0.09, 0.14), p + Vector3(0.0, y, 0.0), m)
+			for sx in [-0.14, 0.0, 0.14]:
+				var h: float = 0.16 if sx == 0.0 else 0.12
+				_si_add(root, _si_cyl(0.0, 0.055, h, 4), p + Vector3(sx, y + 0.045 + h * 0.5, 0.0), m, Vector3(0.0, 45.0, 0.0))
+				_si_add(root, _si_ball(0.03), p + Vector3(sx, y + 0.06 + h, 0.0), a)
+		"leaf":
+			_si_add(root, _si_ball(0.12), p + Vector3(-0.07, y + 0.02, 0.0), m, Vector3(0.0, 35.0, 0.0), Vector3(0.55, 0.25, 1.7))
+			_si_add(root, _si_ball(0.12), p + Vector3(0.07, y + 0.02, 0.0), m, Vector3(0.0, -35.0, 0.0), Vector3(0.55, 0.25, 1.7))
+			_si_add(root, _si_box(0.03, 0.03, 0.34), p + Vector3(0.0, y, 0.05), a)
+		"rune":
+			var rm := TorusMesh.new()
+			rm.inner_radius = 0.21
+			rm.outer_radius = 0.26
+			rm.rings = 20
+			rm.ring_segments = 6
+			_si_add(root, rm, p + Vector3(0.0, y, 0.0), m)
+			_si_add(root, _si_box(0.20, 0.06, 0.20), p + Vector3(0.0, y + 0.01, 0.0), a, Vector3(0.0, 45.0, 0.0))
+		"flame":
+			_si_add(root, _si_cyl(0.0, 0.15, 0.32, 10), p + Vector3(0.0, y + 0.16, 0.0), m)
+			_si_add(root, _si_cyl(0.0, 0.08, 0.18, 8), p + Vector3(0.0, y + 0.10, 0.0), a)
+		"house":
+			_si_add(root, _si_box(0.28, 0.13, 0.22), p + Vector3(0.0, y + 0.05, 0.0), a)
+			var roof := PrismMesh.new()
+			roof.size = Vector3(0.38, 0.15, 0.28)
+			_si_add(root, roof, p + Vector3(0.0, y + 0.19, 0.0), m)
+		"grain":
+			for i in range(5):
+				var ang3: float = deg_to_rad(-40.0 + 20.0 * float(i))
+				_si_add(root, _si_ball(0.1), p + Vector3(sin(ang3) * 0.12, y + 0.02, -cos(ang3) * 0.12 + 0.04), m, Vector3(0.0, rad_to_deg(ang3), 0.0), Vector3(0.45, 0.3, 1.5))
+			_si_add(root, _si_box(0.03, 0.03, 0.14), p + Vector3(0.0, y, 0.15), a)
+		"drop":
+			_si_add(root, _si_ball(0.13), p + Vector3(0.0, y + 0.07, 0.04), m)
+			_si_add(root, _si_cyl(0.0, 0.115, 0.22, 12), p + Vector3(0.0, y + 0.17, 0.0), m)
+		"pearl":
+			_si_add(root, _si_ball(0.14), p + Vector3(0.0, y + 0.09, 0.0), _mat(Color(0.98, 0.95, 0.98), 0.12, 0.3, 0.35))
+			var pr := TorusMesh.new()
+			pr.inner_radius = 0.19
+			pr.outer_radius = 0.23
+			pr.rings = 18
+			pr.ring_segments = 6
+			_si_add(root, pr, p + Vector3(0.0, y, 0.0), m)
+		_:
+			return false
+	return true
+
 static func _build_themed_safe_zone(root: Node3D, style: String, sz_pos: Vector3, star_col: Color, trim_col: Color) -> bool:
 	if style == "volcano":
 		var obs_m := _mat(Color(0.18, 0.14, 0.14), 0.74, 0.12, 0.0)
@@ -3089,6 +3215,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	var yard_elev: float = clampf(float(brd_d.get("yard_elevation", 0.42)), 0.0, 0.85)
 	var center_style: String = String(brd_d.get("center_style", "blackhole")).strip_edges().to_lower()
 	var yard_deco: String = String(brd_d.get("yard_deco", "")).strip_edges().to_lower()
+	var safe_icon: String = String(brd_d.get("safe_icon", "")).strip_edges().to_lower()
 	var home_step_rise: float = clampf(float(brd_d.get("home_step_rise", 0.05)), 0.02, 0.30)
 	var lounge_enabled: bool = bool(brd_d.get("lounge_enabled", true))
 	var elev_raw: Variant = brd_d.get("elevation", {})
@@ -3296,6 +3423,8 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 						cap.material_override = gold_m
 						root.add_child(cap)
 			elif _build_themed_safe_zone(root, center_style, grid_to_world(cell, tile_h + t_elev), star_col, trim_col):
+				pass
+			elif _build_safe_icon(root, safe_icon, grid_to_world(cell, tile_h + t_elev), star_col, trim_col):
 				pass
 			else:
 				var st := MeshInstance3D.new()

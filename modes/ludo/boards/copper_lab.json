@@ -36,6 +36,7 @@
     ],
     "tile_style": "metallic",
     "yard_elevation": 0.44,
+    "safe_icon": "gear",
     "center_style": "tesla_coil",
     "lounge_enabled": true,
     "yard_deco": "tesla_coil"

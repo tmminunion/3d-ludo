@@ -37,6 +37,7 @@
     "tile_style": "root",
     "yard_elevation": 0.42,
     "home_step_rise": 0.1,
+    "safe_icon": "leaf",
     "center_style": "dragon_coil",
     "yard_deco": "fairy_lantern",
     "lounge_enabled": true,

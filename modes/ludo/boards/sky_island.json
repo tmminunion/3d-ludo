@@ -36,6 +36,7 @@
     ],
     "tile_style": "futuristic",
     "yard_elevation": 0.42,
+    "safe_icon": "cloud",
     "center_style": "sky_tower",
     "lounge_enabled": true,
     "yard_deco": "sky_tower"

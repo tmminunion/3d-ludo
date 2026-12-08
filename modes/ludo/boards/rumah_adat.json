@@ -37,6 +37,7 @@
     "tile_style": "wood",
     "yard_elevation": 0.46,
     "home_step_rise": 0.14,
+    "safe_icon": "house",
     "center_style": "rumah_adat",
     "yard_deco": "rumah_adat",
     "lounge_enabled": true

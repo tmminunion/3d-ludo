@@ -37,6 +37,7 @@
     "tile_style": "rune",
     "yard_elevation": 0.42,
     "home_step_rise": 0.1,
+    "safe_icon": "rune",
     "center_style": "magic_crystal",
     "yard_deco": "wizard_tower",
     "lounge_enabled": true,

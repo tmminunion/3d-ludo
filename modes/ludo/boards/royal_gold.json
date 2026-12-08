@@ -36,6 +36,7 @@
     ],
     "tile_style": "marble",
     "yard_elevation": 0.46,
+    "safe_icon": "crown",
     "center_style": "crown",
     "lounge_enabled": true,
     "yard_deco": "royal_pillar"

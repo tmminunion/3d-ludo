@@ -36,6 +36,7 @@
     ],
     "tile_style": "futuristic",
     "yard_elevation": 0.44,
+    "safe_icon": "hex",
     "center_style": "blackhole",
     "lounge_enabled": true,
     "yard_deco": "neon_pylon"

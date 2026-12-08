@@ -37,6 +37,7 @@
     "tile_style": "ice",
     "yard_elevation": 0.45,
     "home_step_rise": 0.13,
+    "safe_icon": "snowflake",
     "center_style": "ice_crystal",
     "yard_deco": "ice_crystal",
     "lounge_enabled": true

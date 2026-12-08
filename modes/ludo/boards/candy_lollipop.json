@@ -37,6 +37,7 @@
     "tile_style": "candy",
     "yard_elevation": 0.44,
     "home_step_rise": 0.12,
+    "safe_icon": "heart",
     "center_style": "lollipop",
     "yard_deco": "lollipop",
     "lounge_enabled": true

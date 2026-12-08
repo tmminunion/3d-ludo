@@ -37,6 +37,7 @@
     "tile_style": "wood",
     "yard_elevation": 0.46,
     "home_step_rise": 0.14,
+    "safe_icon": "grain",
     "center_style": "saung",
     "yard_deco": "padi",
     "lounge_enabled": true
