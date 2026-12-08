@@ -243,4 +243,4 @@ Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling 
 - [ ] **21.10 Layar hasil emboss biru-emas:** meniru gaya halaman profil sekaligus menampilkan perubahan rank (+kill, −mati) yang sudah dihitung (lihat `RANK_RULES.md`).
 
 ### Catatan terbuka
-- [ ] **21.11 Pion DLC Naga Mungil belum bisa dimainkan** (dilaporkan 2026-12-06): paket sudah live di server (`naga_mungil`, v1, free, `ludo3d`) tetapi belum terpakai di pertandingan. Diagnosa: pastikan terunduh ke `user://dlc/pawns/naga_mungil.glb`, lolos validasi GLB, muncul di galeri, dan terpilih saat mulai ronde.
+- [x] **21.11 Pion DLC Naga Mungil bisa dimainkan** (dilaporkan sudah beres 2026-12-08): paket `naga_mungil` v1 (free, `ludo3d`) terunduh dan terpakai di pertandingan.
