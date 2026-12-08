@@ -3755,6 +3755,11 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			sp.material_override = crown_mat
 			crown_node.add_child(sp)
 
+	var center_life := CenterLifeController.new()
+	center_life.name = "CenterLife"
+	center_life.setup(center_style, root, crown_node, center_h, trim_col, crown_col, star_col)
+	root.add_child(center_life)
+
 	# 7. Area "Ngopi Santai" (Chill Cafe Lounge) di Sisi Luar 4 Markas untuk Pion Finish
 	var steam_puffs: Array = []
 	if lounge_enabled:
@@ -5535,3 +5540,272 @@ class SkyPalaceLifeController extends Node3D:
 			)
 			var pulse: float = 0.72 + 0.35 * sin(_t * 2.4 + ph)
 			n.scale = Vector3(pulse, pulse, pulse)
+
+
+# ---------------------------------------------------------------- ANIMASI OBJEK PUSAT (semua map)
+class CenterLifeController extends Node3D:
+	var _t: float = 0.0
+	var _anims: Array = []   # {kind, node, ...}
+	var _style: String = ""
+	var _root: Node3D = null
+	var _crown: Node3D = null
+	var _ch: float = 0.0
+	var _c1: Color = Color.WHITE
+	var _c2: Color = Color.WHITE
+	var _c3: Color = Color.WHITE
+
+	func setup(style: String, root: Node3D, crown: Node3D, center_h: float, c_trim: Color, c_crown: Color, c_star: Color) -> void:
+		_style = style
+		_root = root
+		_crown = crown
+		_ch = center_h
+		_c1 = c_trim
+		_c2 = c_crown
+		_c3 = c_star
+
+	static func _max_y(n: Node3D, xf: Transform3D) -> float:
+		var best: float = -1000.0
+		for ch in n.get_children():
+			if not (ch is Node3D):
+				continue
+			var c3 := ch as Node3D
+			var cx: Transform3D = xf * c3.transform
+			if c3 is MeshInstance3D and (c3 as MeshInstance3D).mesh != null:
+				var bb: AABB = cx * (c3 as MeshInstance3D).mesh.get_aabb()
+				best = maxf(best, bb.end.y)
+			best = maxf(best, _max_y(c3, cx))
+		return best
+
+	func _top_of(n: Node3D) -> Vector3:
+		if n == null:
+			return Vector3(0.0, _ch + 1.2, 0.0)
+		var y: float = _max_y(n, n.transform)
+		if y < -999.0:
+			y = n.position.y + 1.0
+		return Vector3(n.position.x, y, n.position.z)
+
+	func _ramp(cols: Array, offs: Array) -> Gradient:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array(offs)
+		g.colors = PackedColorArray(cols)
+		return g
+
+	func _emit(pos: Vector3, amount: int, life: float, vel: Vector2, spread: float, grav: Vector3, size: Vector2, cols: Array, offs: Array, grow: float = 1.0, glow: bool = false, shape_r: float = 0.0, mesh_kind: String = "sphere") -> CPUParticles3D:
+		var pt := CPUParticles3D.new()
+		pt.position = pos
+		pt.amount = amount
+		pt.lifetime = life
+		pt.preprocess = life
+		pt.local_coords = false
+		pt.direction = Vector3(0.0, 1.0, 0.0)
+		pt.spread = spread
+		pt.initial_velocity_min = vel.x
+		pt.initial_velocity_max = vel.y
+		pt.gravity = grav
+		pt.scale_amount_min = size.x
+		pt.scale_amount_max = size.y
+		if shape_r > 0.0:
+			pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			pt.emission_sphere_radius = shape_r
+		if absf(grow - 1.0) > 0.01:
+			var cv := Curve.new()
+			cv.add_point(Vector2(0.0, 1.0 if grow > 1.0 else 1.0))
+			cv.add_point(Vector2(1.0, grow))
+			pt.scale_amount_curve = cv
+		pt.color_ramp = _ramp(cols, offs)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.albedo_color = Color(1, 1, 1, 1)
+		if not glow:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		else:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		if mesh_kind == "quad":
+			var qm := QuadMesh.new()
+			qm.size = Vector2(0.14, 0.14)
+			qm.material = mat
+			mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			pt.mesh = qm
+		else:
+			var sm := SphereMesh.new()
+			sm.radius = 0.1
+			sm.height = 0.2
+			sm.radial_segments = 6
+			sm.rings = 3
+			sm.material = mat
+			pt.mesh = sm
+		add_child(pt)
+		return pt
+
+	func _smoke(pos: Vector3, col: Color, amount: int = 12, size: float = 0.8) -> void:
+		_emit(pos, amount, 3.8, Vector2(0.28, 0.5), 14.0, Vector3(0.08, 0.06, 0.0), Vector2(size * 0.7, size), [Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 0.5), Color(col.r, col.g, col.b, 0.0)], [0.0, 0.25, 1.0], 2.2)
+
+	func _sparkle(pos: Vector3, col: Color, amount: int = 16, radius: float = 1.0, up: float = 0.3, size: float = 0.5) -> void:
+		_emit(pos, amount, 2.2, Vector2(up * 0.5, up), 60.0, Vector3(0.0, 0.0, 0.0), Vector2(size * 0.6, size), [Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 1.0), Color(col.r, col.g, col.b, 0.0)], [0.0, 0.4, 1.0], 0.4, true, radius)
+
+	func _fall(pos: Vector3, cols: Array, amount: int, radius: float, size: float = 0.6) -> void:
+		var p := _emit(pos, amount, 3.4, Vector2(0.05, 0.2), 180.0, Vector3(0.12, -0.45, 0.05), Vector2(size * 0.7, size), cols, [0.0, 0.2, 0.85, 1.0].slice(0, cols.size()), 1.0, false, radius)
+		p.direction = Vector3(0.0, -1.0, 0.0)
+
+	func _ripples(y: float, col: Color, count: int, r0: float, r1: float) -> void:
+		for i in range(count):
+			var tr := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.96
+			tm.outer_radius = 1.0
+			tm.rings = 24
+			tm.ring_segments = 6
+			tr.mesh = tm
+			tr.position = Vector3(0.0, y, 0.0)
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.albedo_color = Color(col.r, col.g, col.b, 0.5)
+			tr.material_override = m
+			add_child(tr)
+			_anims.append({"k": "ripple", "n": tr, "m": m, "col": col, "ph": float(i) / float(count), "r0": r0, "r1": r1, "per": 3.0})
+
+	func _ready() -> void:
+		var top := Vector3(0.0, _ch + 1.2, 0.0)
+		var node: Node3D = null
+		match _style:
+			"stupa":
+				node = _root.get_node_or_null("CenterStupa") as Node3D
+				top = _top_of(node)
+				_smoke(top, Color(0.9, 0.88, 0.84), 10, 0.55)
+				_sparkle(top + Vector3(0, -0.4, 0), Color(1.0, 0.82, 0.34), 12, 0.9, 0.25, 0.35)
+			"rumah_adat":
+				node = _root.get_node_or_null("CenterRumahAdat") as Node3D
+				top = _top_of(node)
+				_smoke(top + Vector3(0.25, -0.15, 0.0), Color(0.82, 0.78, 0.74), 9, 0.5)
+				_sparkle(Vector3(0, _ch + 0.9, 0), Color(1.0, 0.86, 0.42), 12, 1.1, 0.15, 0.3)
+			"saung":
+				node = _root.get_node_or_null("CenterSaung") as Node3D
+				top = _top_of(node)
+				_anims.append({"k": "sway", "n": node, "amp": 1.3, "spd": 1.1, "ph": 0.0})
+				_fall(top + Vector3(0, 0.6, 0), [Color(1.0, 0.9, 0.4, 0.0), Color(1.0, 0.88, 0.36, 0.9), Color(1.0, 0.8, 0.3, 0.6), Color(1.0, 0.8, 0.3, 0.0)], 12, 1.6, 0.4)
+			"monas":
+				node = _root.get_node_or_null("CenterMonas") as Node3D
+				top = _top_of(node)
+				_emit(top + Vector3(0, -0.05, 0), 14, 0.9, Vector2(0.35, 0.7), 14.0, Vector3(0, 0.2, 0), Vector2(0.6, 1.0), [Color(1.0, 0.95, 0.5, 0.0), Color(1.0, 0.72, 0.2, 0.95), Color(1.0, 0.3, 0.05, 0.0)], [0.0, 0.3, 1.0], 0.3, true)
+				_sparkle(top, Color(1.0, 0.9, 0.5), 8, 0.4, 0.4, 0.3)
+			"lantern_pavilion":
+				node = _root.get_node_or_null("CenterLanternPavilion") as Node3D
+				_anims.append({"k": "bob", "n": node, "amp": 0.035, "spd": 1.5, "ph": 0.0})
+				_anims.append({"k": "sway", "n": node, "amp": 1.4, "spd": 1.2, "ph": 0.6})
+				_ripples(_ch + 0.04, Color(0.8, 0.95, 1.0), 3, 1.1, 3.0)
+			"pagoda":
+				node = _root.get_node_or_null("CenterPagoda") as Node3D
+				top = _top_of(node)
+				_anims.append({"k": "sway", "n": node, "amp": 0.7, "spd": 0.8, "ph": 0.0})
+				_fall(top + Vector3(0, 0.3, 0), [Color(1.0, 0.72, 0.86, 0.0), Color(1.0, 0.72, 0.86, 1.0), Color(1.0, 0.8, 0.9, 0.8), Color(1.0, 0.8, 0.9, 0.0)], 16, 1.5, 0.5)
+			"karst_tower":
+				node = _root.get_node_or_null("CenterKarstTower") as Node3D
+				top = _top_of(node)
+				_emit(Vector3(0, _ch + 0.35, 0), 12, 4.5, Vector2(0.12, 0.25), 90.0, Vector3(0.05, 0.02, 0.0), Vector2(1.0, 1.5), [Color(1, 1, 1, 0.0), Color(0.96, 1.0, 1.0, 0.32), Color(1, 1, 1, 0.0)], [0.0, 0.35, 1.0], 1.8, false, 1.2)
+				_ripples(_ch + 0.04, Color(0.7, 1.0, 0.95), 2, 1.3, 3.2)
+			"giant_mushroom":
+				node = _root.get_node_or_null("CenterGiantMushroom") as Node3D
+				top = _top_of(node)
+				_anims.append({"k": "breath", "n": node, "amp": 0.025, "spd": 1.6, "ph": 0.0})
+				_sparkle(top, Color(0.45, 1.0, 0.9), 18, 0.9, 0.45, 0.4)
+			"crown":
+				top = _top_of(_crown)
+				_sparkle(top + Vector3(0, 0.1, 0), _c2, 22, 1.0, 0.35, 0.45)
+				_fall(top + Vector3(0, 1.1, 0), [Color(1.0, 0.86, 0.3, 0.0), Color(1.0, 0.86, 0.3, 1.0), Color(1.0, 0.76, 0.2, 0.8), Color(1.0, 0.76, 0.2, 0.0)], 10, 1.0, 0.35)
+			"ice_crystal":
+				top = _top_of(_crown)
+				_sparkle(top, Color(0.8, 0.97, 1.0), 20, 1.0, 0.3, 0.45)
+				_sparkle(Vector3(0, _ch + 0.6, 0), Color(0.6, 0.9, 1.0), 12, 1.3, 0.15, 0.3)
+			"magic_crystal":
+				top = _top_of(_crown)
+				_sparkle(top, Color(0.8, 0.5, 1.0), 20, 0.9, 0.5, 0.4)
+				var rune := MeshInstance3D.new()
+				var rt := TorusMesh.new()
+				rt.inner_radius = 0.82
+				rt.outer_radius = 0.88
+				rune.mesh = rt
+				rune.position = Vector3(0.0, _ch + 0.92, 0.0)
+				var rm := StandardMaterial3D.new()
+				rm.albedo_color = Color(0.8, 0.5, 1.0)
+				rm.emission_enabled = true
+				rm.emission = Color(0.8, 0.5, 1.0)
+				rm.emission_energy_multiplier = 1.6
+				rune.material_override = rm
+				add_child(rune)
+				_anims.append({"k": "spin", "n": rune, "spd": 1.4, "tilt": 0.35})
+			"dragon_coil":
+				top = _top_of(_crown)
+				_anims.append({"k": "breath", "n": _crown, "amp": 0.03, "spd": 1.9, "ph": 0.0})
+				_emit(top, 12, 1.1, Vector2(0.5, 0.9), 12.0, Vector3(0, 0.3, 0), Vector2(0.5, 0.9), [Color(1.0, 0.9, 0.4, 0.0), Color(1.0, 0.55, 0.12, 0.9), Color(0.5, 0.1, 0.05, 0.0)], [0.0, 0.3, 1.0], 0.3, true)
+			"pearl_shell":
+				top = _top_of(_crown)
+				_emit(Vector3(0, _ch + 0.9, 0), 14, 3.0, Vector2(0.35, 0.6), 22.0, Vector3(0, 0.05, 0), Vector2(0.4, 0.8), [Color(0.8, 0.96, 1.0, 0.0), Color(0.85, 0.97, 1.0, 0.7), Color(0.9, 1.0, 1.0, 0.0)], [0.0, 0.3, 1.0], 0.6, false, 0.5)
+				_sparkle(top, Color(1.0, 0.92, 0.96), 10, 0.5, 0.2, 0.3)
+			"tesla_coil":
+				top = _top_of(_crown)
+				for i in range(5):
+					var arc := MeshInstance3D.new()
+					var bm := BoxMesh.new()
+					bm.size = Vector3(0.035, 1.1, 0.035)
+					arc.mesh = bm
+					var am := StandardMaterial3D.new()
+					am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					am.albedo_color = Color(0.7, 0.98, 1.0)
+					arc.material_override = am
+					var ang: float = TAU * float(i) / 5.0
+					arc.position = top + Vector3(cos(ang) * 0.45, -0.25, sin(ang) * 0.45)
+					arc.rotation = Vector3(sin(ang) * 0.9, 0.0, -cos(ang) * 0.9)
+					arc.visible = false
+					add_child(arc)
+					_anims.append({"k": "arc", "n": arc, "next": randf() * 1.5, "on": false})
+				_sparkle(top, Color(0.6, 0.97, 1.0), 14, 0.5, 0.4, 0.3)
+				_smoke(Vector3(0.9, _ch + 0.4, 0.0), Color(0.9, 0.92, 0.95), 8, 0.4)
+			"blackhole":
+				var pr := _emit(Vector3(0, _ch + 0.3, 0), 36, 2.4, Vector2(0.0, 0.0), 180.0, Vector3.ZERO, Vector2(0.4, 0.7), [Color(_c1.r, _c1.g, _c1.b, 0.0), Color(_c1.r, _c1.g, _c1.b, 1.0), Color(_c2.r, _c2.g, _c2.b, 0.0)], [0.0, 0.4, 1.0], 0.2, true, 2.4)
+				pr.radial_accel_min = -1.0
+				pr.radial_accel_max = -1.6
+				pr.tangential_accel_min = 1.0
+				pr.tangential_accel_max = 1.8
+			"lollipop":
+				top = _top_of(_crown)
+				_fall(top + Vector3(0, 0.9, 0), [Color(1.0, 0.5, 0.8, 0.0), Color(1.0, 0.55, 0.85, 1.0), Color(1.0, 0.9, 0.4, 0.9), Color(0.5, 0.9, 1.0, 0.0)], 18, 1.4, 0.5)
+				_sparkle(top, Color(1.0, 0.95, 0.6), 10, 0.6, 0.3, 0.35)
+			"sky_tower":
+				top = _top_of(_crown)
+				_sparkle(top, Color(1.0, 0.92, 0.6), 14, 0.7, 0.3, 0.35)
+		set_process(not _anims.is_empty())
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for a in _anims:
+			var n: Node3D = a.get("n", null) as Node3D
+			if n == null or not is_instance_valid(n):
+				continue
+			match String(a["k"]):
+				"sway":
+					n.rotation.z = deg_to_rad(float(a["amp"]) * sin(_t * float(a["spd"]) + float(a["ph"])))
+					n.rotation.x = deg_to_rad(float(a["amp"]) * 0.6 * cos(_t * float(a["spd"]) * 0.8 + float(a["ph"])))
+				"bob":
+					if not a.has("y0"):
+						a["y0"] = n.position.y
+					n.position.y = float(a["y0"]) + float(a["amp"]) * sin(_t * float(a["spd"]) + float(a["ph"]))
+				"breath":
+					n.scale = Vector3.ONE * (1.0 + float(a["amp"]) * sin(_t * float(a["spd"]) + float(a["ph"])))
+				"spin":
+					n.rotation.y += delta * float(a["spd"])
+					n.rotation.x = float(a["tilt"])
+				"ripple":
+					var k: float = fposmod(_t / float(a["per"]) + float(a["ph"]), 1.0)
+					var r: float = lerpf(float(a["r0"]), float(a["r1"]), k)
+					n.scale = Vector3(r, 1.0, r)
+					var col: Color = a["col"] as Color
+					(a["m"] as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.5 * (1.0 - k))
+				"arc":
+					if _t >= float(a["next"]):
+						var on: bool = not bool(a["on"])
+						a["on"] = on
+						n.visible = on
+						a["next"] = _t + (randf_range(0.04, 0.12) if on else randf_range(0.25, 1.1))
