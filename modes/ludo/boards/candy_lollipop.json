@@ -8,7 +8,7 @@
     "sky_horizon": "#23123a",
     "ground_bottom": "#2c1442",
     "ambient_color": "#f2d6f8",
-    "ambient_energy": 0.44,
+    "ambient_energy": 0.42,
     "sun_color": "#fff0f8",
     "sun_energy": 0.78,
     "fog_color": "#3a1b54",
@@ -21,7 +21,7 @@
   "board": {
     "frame_color": "#582468",
     "trim_color": "#ff6bb5",
-    "tile_color": "#ffe6f3",
+    "tile_color": "#dbc6d1",
     "tile_alt_color": "#d9f4ff",
     "star_color": "#ffd94a",
     "center_color": "#9b3999",
@@ -96,6 +96,6 @@
     "texture": "res://assets/ludo/bg_candy_lollipop.jpg",
     "url": "",
     "tint": "#ffffff",
-    "brightness": 0.96
+    "brightness": 0.9
   }
 }

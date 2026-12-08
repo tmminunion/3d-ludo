@@ -8,7 +8,7 @@
     "sky_horizon": "#26688e",
     "ground_bottom": "#0e2240",
     "ambient_color": "#cdeeff",
-    "ambient_energy": 0.44,
+    "ambient_energy": 0.42,
     "sun_color": "#dff6ff",
     "sun_energy": 0.78,
     "fog_color": "#2f6d92",
@@ -21,7 +21,7 @@
   "board": {
     "frame_color": "#193c66",
     "trim_color": "#64f4ff",
-    "tile_color": "#eef9ff",
+    "tile_color": "#cdd6db",
     "tile_alt_color": "#cce8fa",
     "star_color": "#5effb8",
     "center_color": "#1e4d7a",
@@ -111,6 +111,6 @@
     "texture": "res://assets/ludo/bg_kutub_kristal.jpg",
     "url": "",
     "tint": "#ffffff",
-    "brightness": 0.97
+    "brightness": 0.9
   }
 }

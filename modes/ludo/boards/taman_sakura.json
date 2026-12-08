@@ -8,9 +8,9 @@
     "sky_horizon": "#ffdbe8",
     "ground_bottom": "#2c3c34",
     "ambient_color": "#ffeef4",
-    "ambient_energy": 0.44,
+    "ambient_energy": 0.42,
     "sun_color": "#fff0e0",
-    "sun_energy": 0.82,
+    "sun_energy": 0.78,
     "fog_color": "#f0c8d8",
     "fog_density": 0.0024,
     "saturation": 1.07,
@@ -21,7 +21,7 @@
   "board": {
     "frame_color": "#4a3236",
     "trim_color": "#e6403a",
-    "tile_color": "#f0e8e4",
+    "tile_color": "#cec8c4",
     "tile_alt_color": "#ded0cc",
     "star_color": "#e83c34",
     "center_color": "#592828",
@@ -100,6 +100,6 @@
     "texture": "res://assets/ludo/bg_taman_sakura.jpg",
     "url": "",
     "tint": "#ffffff",
-    "brightness": 0.98
+    "brightness": 0.9
   }
 }

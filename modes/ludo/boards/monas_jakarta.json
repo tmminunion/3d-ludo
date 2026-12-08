@@ -8,23 +8,23 @@
     "sky_horizon": "#ff9a52",
     "ground_bottom": "#3a2a30",
     "ambient_color": "#ffe0c0",
-    "ambient_energy": 0.62,
+    "ambient_energy": 0.42,
     "sun_color": "#ffd3a0",
-    "sun_energy": 0.86,
+    "sun_energy": 0.78,
     "fog_color": "#d6785a",
     "fog_density": 0.0026,
     "saturation": 1.06,
-    "contrast": 1.04,
+    "contrast": 1.08,
     "lut_preset": "warm_sunset",
     "fill_color": "#ffb27a"
   },
   "board": {
     "frame_color": "#7a1f2a",
     "trim_color": "#ffc83d",
-    "tile_color": "#f2ecdc",
+    "tile_color": "#d0cbbd",
     "tile_alt_color": "#ddd3bb",
     "star_color": "#e63946",
-    "center_color": "#f4efe2",
+    "center_color": "#d2cec2",
     "crown_color": "#ffc83d",
     "tile_height": 0.26,
     "glow_intensity": 0.8,
@@ -572,6 +572,6 @@
     "texture": "res://assets/ludo/bg_monas_jakarta.jpg",
     "url": "https://dev.bungtemin.net/api/drive/1tpufW2HIpZlxkrU-tSeM_BHbINAy8Tcn",
     "tint": "#fff0e0",
-    "brightness": 0.96
+    "brightness": 0.9
   }
 }
