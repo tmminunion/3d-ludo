@@ -56,7 +56,7 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 - [x] `bgm_samudra_karang_ludo` — **Laguna Karang Mutiara (Ludo Party)** (kalimba ceria, steelpan riang, pizzicato gelembung & bass groovy ringan)
 - [x] `bgm_sawah_padi_ludo` — **Sawah Padi Nusantara (Ludo Party)** (angklung ritmis, kendang ringan ceria, gitar akustik upbeat & suling jenaka)
 - [x] `bgm_sawah_aurora_ludo` — **Sawah Aurora (Ludo Party)** (celesta bouncy, marimba malam ceria, pizzicato berkilau & groove board-game santai)
-- [ ] `bgm_pasar_apung_ludo` — **Pasar Apung Lampion (Ludo Party)** (akordeon ceria, banjo/mandolin cepat, marimba pasar & tepuk ritmis)
+- [x] `bgm_pasar_apung_ludo` — **Pasar Apung Lampion (Ludo Party)** (akordeon ceria, banjo/mandolin cepat, marimba pasar & tepuk ritmis)
 
 ### Grup 2 — Budaya Nusantara & Ikonik (Ludo Party)
 - [ ] `bgm_candi_nusantara_ludo` — **Candi Nusantara (Ludo Party)** (saron gamelan upbeat, marimba kayu, kendang ceria & pizzicato petualang)
