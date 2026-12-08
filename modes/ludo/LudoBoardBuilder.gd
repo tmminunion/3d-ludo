@@ -1547,8 +1547,8 @@ static func _build_lollipop_3d(candy_col: Color, swirl_col: Color, scale_f: floa
 
 static func _build_sky_tower_3d(base_col: Color, glow_col: Color, scale_f: float = 1.0) -> Node3D:
 	var root := Node3D.new()
-	var body_mat := _mat(base_col, 0.22, 0.55, 0.08)
-	var glow_mat := _mat(glow_col, 0.15, 0.30, 1.85)
+	var body_mat := _mat(base_col, 0.44, 0.16, 0.0)
+	var glow_mat := _mat(glow_col, 0.24, 0.52, 0.22)
 	var tiers: Array = [
 		[0.72, 0.56, 0.34, 0.17],
 		[0.50, 0.34, 0.62, 0.65],
@@ -3240,49 +3240,49 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	# Gunakan Sky IBL untuk ambient & refleksi agar material metalik (kepala pion, trim) memantulkan langit lembut, bukan hitam
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = _col(env_d.get("ambient_color", "#c8dff8"), Color(0.78, 0.87, 0.97))
-	env.ambient_light_sky_contribution = 0.42
-	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.45)), 0.30, 0.56)
+	env.ambient_light_sky_contribution = 0.28
+	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.34)), 0.24, 0.42)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.96
-	env.tonemap_white = 4.5 # highlight bersih & tajam gaya kamera flagship, tanpa silau pucat
+	env.tonemap_exposure = 0.86
+	env.tonemap_white = 4.2 # eksposur bersih anti-silau di gl_compatibility, warna pekat & tajam
 	env.glow_enabled = true
-	env.glow_intensity = 0.10
-	env.glow_strength = 0.60
+	env.glow_intensity = 0.08
+	env.glow_strength = 0.55
 	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 1.85
+	env.glow_hdr_threshold = 2.0
 	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.00
-	env.adjustment_contrast = clampf(float(env_d.get("contrast", 1.07)), 1.02, 1.12)
-	env.adjustment_saturation = clampf(float(env_d.get("saturation", 1.05)), 0.96, 1.12)
+	env.adjustment_brightness = 0.99
+	env.adjustment_contrast = clampf(float(env_d.get("contrast", 1.09)), 1.04, 1.14)
+	env.adjustment_saturation = clampf(float(env_d.get("saturation", 1.07)), 0.98, 1.14)
 	var lut_tex: Texture2D = _build_cinematic_lut(env_d)
 	if lut_tex != null:
 		env.adjustment_color_correction = lut_tex
 	# Matikan fog di papan agar warna tajam & tidak berkabut pucat
 	env.fog_enabled = false
 
-	# Crisp Pro Daylight 3-Point Lighting: key sun tegas + bayangan tajam + fill proporsional agar dimensi 3D kontras
+	# Crisp Pro Daylight 3-Point Lighting (dikalibrasi khusus gl_compatibility agar zero blowout):
 	var sun := DirectionalLight3D.new()
 	sun.light_color = _col(env_d.get("sun_color", "#fff4de"), Color(1.0, 0.96, 0.87))
-	sun.light_energy = clampf(float(env_d.get("sun_energy", 0.84)), 0.62, 0.94)
+	sun.light_energy = clampf(float(env_d.get("sun_energy", 0.72)), 0.56, 0.82)
 	sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
 	sun.shadow_enabled = true
-	sun.shadow_opacity = 0.46
-	sun.shadow_blur = 0.90
+	sun.shadow_opacity = 0.52
+	sun.shadow_blur = 0.75
 	root.add_child(sun)
 
 	var fill_l := DirectionalLight3D.new()
 	fill_l.light_color = _col(env_d.get("fill_color", "#b8dcff"), trim_col.lightened(0.38))
-	fill_l.light_energy = 0.20
+	fill_l.light_energy = 0.14
 	fill_l.rotation_degrees = Vector3(-32.0, -146.0, 0.0)
 	fill_l.shadow_enabled = false
 	root.add_child(fill_l)
 
-	# Lampu isian mengikuti orbit kamera 360° — tetap menerangi wajah pion tanpa meratakan kontras 3D
+	# Lampu isian mengikuti orbit kamera 360° — cukup mengangkat detail wajah pion tanpa mencuci warna
 	var cam_fill := DirectionalLight3D.new()
 	cam_fill.name = "CameraOrbitFill"
 	cam_fill.light_color = Color(1.0, 0.98, 0.95)
-	cam_fill.light_energy = 0.18
+	cam_fill.light_energy = 0.12
 	cam_fill.rotation_degrees = Vector3(-26.0, 0.0, 0.0)
 	cam_fill.shadow_enabled = false
 	root.add_child(cam_fill)
@@ -3643,7 +3643,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 					deco_node = _build_lollipop_3d(tc, crown_col, 0.42)
 					deco_node.rotation_degrees.y = float(ci_d) * 45.0
 				elif yard_deco == "sky_tower":
-					deco_node = _build_sky_tower_3d(frame_col.lightened(0.18), trim_col, 0.42)
+					deco_node = _build_sky_tower_3d(frame_col, trim_col, 0.42)
 				elif yard_deco == "tesla_coil":
 					deco_node = _build_tesla_coil_3d(trim_col, star_col, 0.42)
 				elif yard_deco == "royal_pillar":
@@ -3730,7 +3730,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 		monas_big.position = Vector3(0.0, center_h, 0.0)
 		root.add_child(monas_big)
 	elif center_style == "sky_tower":
-		crown_node = _build_sky_tower_3d(center_col.lightened(0.22), trim_col, 1.10)
+		crown_node = _build_sky_tower_3d(center_col, trim_col, 1.10)
 		crown_node.name = "CenterSkyTower"
 		crown_node.position = Vector3(0.0, center_h + 0.04, 0.0)
 		root.add_child(crown_node)
