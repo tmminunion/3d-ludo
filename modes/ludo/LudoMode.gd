@@ -1242,132 +1242,189 @@ func _build_hud() -> void:
 	exit_b.pressed.connect(func(): _confirm_exit())
 	root.add_child(exit_b)
 
-	# --- KANAN ATAS: Tombol Pengaturan Suara (Musik, SFX & Playlist In-Game) di samping Kamera ---
+	# --- KANAN ATAS: Tombol Audio & Modal Pengaturan Suara + Playlist Tengah Layar ---
+	var audio_overlay := Control.new()
+	audio_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	audio_overlay.z_index = 60
+	audio_overlay.visible = false
+	audio_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(audio_overlay)
+
+	var audio_dim := ColorRect.new()
+	audio_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	audio_dim.color = Color(0.01, 0.03, 0.09, 0.62)
+	audio_dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	audio_dim.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed) or (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed):
+			audio_overlay.visible = false
+	)
+	audio_overlay.add_child(audio_dim)
+
+	var audio_center := CenterContainer.new()
+	audio_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	audio_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	audio_overlay.add_child(audio_center)
+
 	var audio_panel := PanelContainer.new()
-	audio_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	audio_panel.offset_left = -418; audio_panel.offset_right = -142
-	audio_panel.offset_top = 76; audio_panel.offset_bottom = 412
-	audio_panel.z_index = 50
-	audio_panel.visible = false
+	audio_panel.custom_minimum_size = Vector2(540, 500)
+	audio_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var ap_sb := StyleBoxFlat.new()
-	ap_sb.bg_color = Color(0.03, 0.08, 0.20, 0.96)
+	ap_sb.bg_color = Color(0.03, 0.08, 0.21, 0.98)
 	ap_sb.border_color = NEON
 	ap_sb.set_border_width_all(2)
-	ap_sb.set_corner_radius_all(14)
-	ap_sb.content_margin_left = 10; ap_sb.content_margin_right = 10
-	ap_sb.content_margin_top = 8; ap_sb.content_margin_bottom = 8
+	ap_sb.set_corner_radius_all(20)
+	ap_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	ap_sb.shadow_size = 18
+	ap_sb.content_margin_left = 18; ap_sb.content_margin_right = 18
+	ap_sb.content_margin_top = 14; ap_sb.content_margin_bottom = 14
 	audio_panel.add_theme_stylebox_override("panel", ap_sb)
-	root.add_child(audio_panel)
+	audio_center.add_child(audio_panel)
 
 	var ap_vb := VBoxContainer.new()
-	ap_vb.add_theme_constant_override("separation", 6)
+	ap_vb.add_theme_constant_override("separation", 10)
 	audio_panel.add_child(ap_vb)
 
+	# Header Modal: Judul + Tombol Tutup
+	var ap_hdr := HBoxContainer.new()
+	ap_hdr.add_theme_constant_override("separation", 10)
+	ap_vb.add_child(ap_hdr)
+
+	var ap_title := UiTheme.label("AUDIO & MUSIK", 18, GOLD, 3)
+	ap_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ap_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	ap_hdr.add_child(ap_title)
+
+	var ap_close_b := Button.new()
+	ap_close_b.text = "TUTUP"
+	ap_close_b.custom_minimum_size = Vector2(86, 38)
+	ap_close_b.focus_mode = Control.FOCUS_NONE
+	ap_close_b.add_theme_font_size_override("font_size", 13)
+	ap_close_b.pressed.connect(func(): audio_overlay.visible = false)
+	ap_hdr.add_child(ap_close_b)
+
+	# Baris Toggle Musik & SFX
 	var toggle_row := HBoxContainer.new()
-	toggle_row.add_theme_constant_override("separation", 6)
+	toggle_row.add_theme_constant_override("separation", 10)
 	ap_vb.add_child(toggle_row)
 
 	var bgm_b := Button.new()
 	bgm_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bgm_b.custom_minimum_size = Vector2(0, 34)
+	bgm_b.custom_minimum_size = Vector2(0, 46)
 	bgm_b.focus_mode = Control.FOCUS_NONE
-	bgm_b.add_theme_font_size_override("font_size", 12)
+	bgm_b.add_theme_font_size_override("font_size", 15)
 	toggle_row.add_child(bgm_b)
 
 	var sfx_b := Button.new()
 	sfx_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sfx_b.custom_minimum_size = Vector2(0, 34)
+	sfx_b.custom_minimum_size = Vector2(0, 46)
 	sfx_b.focus_mode = Control.FOCUS_NONE
-	sfx_b.add_theme_font_size_override("font_size", 12)
+	sfx_b.add_theme_font_size_override("font_size", 15)
 	toggle_row.add_child(sfx_b)
 
-	var vol_row := HBoxContainer.new()
-	vol_row.add_theme_constant_override("separation", 5)
-	ap_vb.add_child(vol_row)
+	# Kartu Volume Musik (ramah sentuh jempol)
+	var vol_card := PanelContainer.new()
+	vol_card.add_theme_stylebox_override("panel", _panel_sb(Color(0.05, 0.12, 0.28, 0.92), Color(0.22, 0.56, 0.88, 0.55), 14, 10))
+	ap_vb.add_child(vol_card)
 
-	var vol_lbl := Label.new()
-	vol_lbl.text = "VOL"
-	vol_lbl.add_theme_font_size_override("font_size", 11)
-	vol_lbl.add_theme_color_override("font_color", GOLD)
+	var vol_row := HBoxContainer.new()
+	vol_row.add_theme_constant_override("separation", 10)
+	vol_card.add_child(vol_row)
+
+	var vol_lbl := UiTheme.label("VOL MUSIK", 13, GOLD, 2)
+	vol_lbl.custom_minimum_size = Vector2(82, 0)
+	vol_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	vol_row.add_child(vol_lbl)
 
 	var vol_minus_b := Button.new()
 	vol_minus_b.text = "-"
-	vol_minus_b.custom_minimum_size = Vector2(28, 28)
+	vol_minus_b.custom_minimum_size = Vector2(42, 42)
 	vol_minus_b.focus_mode = Control.FOCUS_NONE
-	vol_minus_b.add_theme_font_size_override("font_size", 13)
+	vol_minus_b.add_theme_font_size_override("font_size", 18)
 	vol_row.add_child(vol_minus_b)
 
 	var vol_slider := HSlider.new()
 	vol_slider.min_value = 0.0
 	vol_slider.max_value = 100.0
 	vol_slider.step = 5.0
+	vol_slider.custom_minimum_size = Vector2(0, 34)
 	vol_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vol_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	vol_slider.focus_mode = Control.FOCUS_NONE
+	var sl_track := StyleBoxFlat.new()
+	sl_track.bg_color = Color(0.10, 0.19, 0.38, 1.0)
+	sl_track.set_corner_radius_all(6)
+	sl_track.content_margin_top = 6; sl_track.content_margin_bottom = 6
+	var sl_fill := StyleBoxFlat.new()
+	sl_fill.bg_color = NEON
+	sl_fill.set_corner_radius_all(6)
+	sl_fill.content_margin_top = 6; sl_fill.content_margin_bottom = 6
+	vol_slider.add_theme_stylebox_override("slider", sl_track)
+	vol_slider.add_theme_stylebox_override("grabber_area", sl_fill)
+	vol_slider.add_theme_stylebox_override("grabber_area_highlight", sl_fill)
 	vol_row.add_child(vol_slider)
 
 	var vol_plus_b := Button.new()
 	vol_plus_b.text = "+"
-	vol_plus_b.custom_minimum_size = Vector2(28, 28)
+	vol_plus_b.custom_minimum_size = Vector2(42, 42)
 	vol_plus_b.focus_mode = Control.FOCUS_NONE
-	vol_plus_b.add_theme_font_size_override("font_size", 13)
+	vol_plus_b.add_theme_font_size_override("font_size", 18)
 	vol_row.add_child(vol_plus_b)
 
-	var vol_pct_lbl := Label.new()
-	vol_pct_lbl.text = "45%"
-	vol_pct_lbl.custom_minimum_size = Vector2(36, 0)
+	var vol_pct_lbl := UiTheme.label("45%", 15, Color(0.95, 0.99, 1.0), 2)
+	vol_pct_lbl.custom_minimum_size = Vector2(52, 0)
 	vol_pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vol_pct_lbl.add_theme_font_size_override("font_size", 11)
-	vol_pct_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
 	vol_row.add_child(vol_pct_lbl)
 
-	var pl_sep := HSeparator.new()
-	ap_vb.add_child(pl_sep)
+	# Kartu Sedang Diputar & Kontrol Prev/Next
+	var now_card := PanelContainer.new()
+	now_card.add_theme_stylebox_override("panel", _panel_sb(Color(0.05, 0.12, 0.28, 0.92), Color(0.24, 0.90, 0.78, 0.45), 14, 10))
+	ap_vb.add_child(now_card)
+
+	var now_vb := VBoxContainer.new()
+	now_vb.add_theme_constant_override("separation", 8)
+	now_card.add_child(now_vb)
 
 	var pl_hdr := HBoxContainer.new()
-	pl_hdr.add_theme_constant_override("separation", 6)
-	ap_vb.add_child(pl_hdr)
+	pl_hdr.add_theme_constant_override("separation", 8)
+	now_vb.add_child(pl_hdr)
 
-	var pl_hdr_lbl := Label.new()
-	pl_hdr_lbl.text = "♪ PLAYLIST GAME"
+	var pl_hdr_lbl := UiTheme.label("PLAYLIST MUSIK", 14, GOLD, 2)
 	pl_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pl_hdr_lbl.add_theme_font_size_override("font_size", 12)
-	pl_hdr_lbl.add_theme_color_override("font_color", GOLD)
+	pl_hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	pl_hdr.add_child(pl_hdr_lbl)
 
 	var pl_mode_b := Button.new()
-	pl_mode_b.custom_minimum_size = Vector2(92, 26)
+	pl_mode_b.custom_minimum_size = Vector2(124, 34)
 	pl_mode_b.focus_mode = Control.FOCUS_NONE
-	pl_mode_b.add_theme_font_size_override("font_size", 10)
+	pl_mode_b.add_theme_font_size_override("font_size", 12)
 	pl_hdr.add_child(pl_mode_b)
 
 	var pl_now_lbl := Label.new()
 	pl_now_lbl.text = "Memuat lagu..."
 	pl_now_lbl.clip_text = true
 	pl_now_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pl_now_lbl.add_theme_font_size_override("font_size", 12)
-	pl_now_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0))
-	ap_vb.add_child(pl_now_lbl)
+	pl_now_lbl.add_theme_font_size_override("font_size", 15)
+	pl_now_lbl.add_theme_color_override("font_color", Color(0.90, 0.98, 1.0))
+	now_vb.add_child(pl_now_lbl)
 
 	var pl_ctrl_row := HBoxContainer.new()
-	pl_ctrl_row.add_theme_constant_override("separation", 6)
-	ap_vb.add_child(pl_ctrl_row)
+	pl_ctrl_row.add_theme_constant_override("separation", 10)
+	now_vb.add_child(pl_ctrl_row)
 
 	var prev_b := Button.new()
-	prev_b.text = "⏮ PREV"
+	prev_b.text = "< PREV"
 	prev_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	prev_b.custom_minimum_size = Vector2(0, 32)
+	prev_b.custom_minimum_size = Vector2(0, 42)
 	prev_b.focus_mode = Control.FOCUS_NONE
-	prev_b.add_theme_font_size_override("font_size", 12)
+	prev_b.add_theme_font_size_override("font_size", 14)
 	pl_ctrl_row.add_child(prev_b)
 
 	var next_b := Button.new()
-	next_b.text = "NEXT ⏭"
+	next_b.text = "NEXT >"
 	next_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_b.custom_minimum_size = Vector2(0, 32)
+	next_b.custom_minimum_size = Vector2(0, 42)
 	next_b.focus_mode = Control.FOCUS_NONE
-	next_b.add_theme_font_size_override("font_size", 12)
+	next_b.add_theme_font_size_override("font_size", 14)
 	pl_ctrl_row.add_child(next_b)
 
 	var pl_scroll := ScrollContainer.new()
@@ -1377,7 +1434,7 @@ func _build_hud() -> void:
 
 	var pl_list_vb := VBoxContainer.new()
 	pl_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pl_list_vb.add_theme_constant_override("separation", 4)
+	pl_list_vb.add_theme_constant_override("separation", 6)
 	pl_scroll.add_child(pl_list_vb)
 
 	var audio_b := GlassCircleBtn.new(54.0, GOLD, "audio")
@@ -1388,28 +1445,29 @@ func _build_hud() -> void:
 
 	var style_audio_btn := func(b: Button, is_off: bool):
 		var sb_a := StyleBoxFlat.new()
-		sb_a.bg_color = Color(0.46, 0.14, 0.18, 0.95) if is_off else Color(0.08, 0.44, 0.34, 0.95)
-		sb_a.border_color = Color(1.0, 0.46, 0.46, 0.90) if is_off else Color(0.24, 0.96, 0.68, 0.90)
+		sb_a.bg_color = Color(0.48, 0.14, 0.18, 0.96) if is_off else Color(0.08, 0.46, 0.35, 0.96)
+		sb_a.border_color = Color(1.0, 0.48, 0.48, 0.92) if is_off else Color(0.24, 0.96, 0.68, 0.92)
 		sb_a.set_border_width_all(2)
-		sb_a.set_corner_radius_all(10)
+		sb_a.set_corner_radius_all(12)
 		for st in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, sb_a)
 		b.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 
 	var style_nav_btn := func(b: Button, accent: Color):
 		var sb_n := StyleBoxFlat.new()
-		sb_n.bg_color = Color(0.08, 0.16, 0.34, 0.95)
+		sb_n.bg_color = Color(0.08, 0.17, 0.36, 0.96)
 		sb_n.border_color = accent
-		sb_n.set_border_width_all(1)
-		sb_n.set_corner_radius_all(9)
+		sb_n.set_border_width_all(2)
+		sb_n.set_corner_radius_all(11)
 		for st in ["normal", "hover", "pressed"]:
 			b.add_theme_stylebox_override(st, sb_n)
-		b.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+		b.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
 
 	style_nav_btn.call(prev_b, NEON)
 	style_nav_btn.call(next_b, GOLD)
 	style_nav_btn.call(vol_minus_b, NEON)
 	style_nav_btn.call(vol_plus_b, GOLD)
+	style_nav_btn.call(ap_close_b, Color(0.95, 0.46, 0.46, 0.92))
 
 	var syncing_vol: Array = [false]
 	var refresh_audio_hud_ref: Array = [Callable()]
@@ -1434,8 +1492,8 @@ func _build_hud() -> void:
 		vol_pct_lbl.text = "%d%%" % vol_pct
 
 		var cur_mode: String = String(sfx_n.call("get_bgm_mode")) if (sfx_n != null and sfx_n.has_method("get_bgm_mode")) else "map"
-		pl_mode_b.text = "PLAYLIST" if cur_mode == "playlist" else "MAP BGM"
-		style_nav_btn.call(pl_mode_b, Color(0.24, 0.96, 0.68, 0.9) if cur_mode == "playlist" else Color(0.55, 0.72, 0.95, 0.85))
+		pl_mode_b.text = "MODE: PLAYLIST" if cur_mode == "playlist" else "MODE: MAP BGM"
+		style_nav_btn.call(pl_mode_b, Color(0.24, 0.96, 0.68, 0.92) if cur_mode == "playlist" else Color(0.55, 0.76, 0.98, 0.90))
 
 		var cur_title: String = String(sfx_n.call("get_active_bgm_title")) if (sfx_n != null and sfx_n.has_method("get_active_bgm_title")) else "Bawaan"
 		var items: Array = (sfx_n.call("get_gameplay_playlist_items") as Array) if (sfx_n != null and sfx_n.has_method("get_gameplay_playlist_items")) else []
@@ -1446,7 +1504,7 @@ func _build_hud() -> void:
 				cur_idx = idx_i
 				break
 		var pos_txt: String = " (%d/%d)" % [cur_idx + 1, items.size()] if (cur_idx >= 0 and items.size() > 0) else ""
-		pl_now_lbl.text = "♪ %s%s" % [cur_title, pos_txt]
+		pl_now_lbl.text = "Sedang diputar: %s%s" % [cur_title, pos_txt]
 
 		for ch in pl_list_vb.get_children():
 			ch.queue_free()
@@ -1458,22 +1516,22 @@ func _build_hud() -> void:
 			var ttitle: String = String(d.get("title", tid))
 			var is_cur: bool = (tid == cur_id)
 			var tb := Button.new()
-			tb.text = ("▶ " if is_cur else "• ") + ttitle
+			tb.text = ("[AKTIF] " if is_cur else "  ") + ttitle
 			tb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			tb.clip_text = true
 			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			tb.custom_minimum_size = Vector2(0, 28)
+			tb.custom_minimum_size = Vector2(0, 42)
 			tb.focus_mode = Control.FOCUS_NONE
-			tb.add_theme_font_size_override("font_size", 11)
+			tb.add_theme_font_size_override("font_size", 14)
 			var sb_t := StyleBoxFlat.new()
-			sb_t.bg_color = Color(0.08, 0.32, 0.36, 0.92) if is_cur else Color(0.06, 0.11, 0.24, 0.80)
-			sb_t.border_color = Color(0.24, 0.96, 0.78, 0.95) if is_cur else Color(0.18, 0.28, 0.48, 0.65)
-			sb_t.set_border_width_all(1)
-			sb_t.set_corner_radius_all(8)
-			sb_t.content_margin_left = 8; sb_t.content_margin_right = 8
+			sb_t.bg_color = Color(0.08, 0.34, 0.38, 0.95) if is_cur else Color(0.06, 0.12, 0.25, 0.88)
+			sb_t.border_color = Color(0.24, 0.96, 0.78, 0.96) if is_cur else Color(0.20, 0.32, 0.54, 0.72)
+			sb_t.set_border_width_all(2 if is_cur else 1)
+			sb_t.set_corner_radius_all(10)
+			sb_t.content_margin_left = 12; sb_t.content_margin_right = 12
 			for st in ["normal", "hover", "pressed"]:
 				tb.add_theme_stylebox_override(st, sb_t)
-			tb.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if is_cur else Color(0.78, 0.86, 0.96))
+			tb.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0) if is_cur else Color(0.84, 0.90, 0.98))
 			tb.pressed.connect(func():
 				var sfx2: Node = get_node_or_null("/root/Sfx")
 				if sfx2 != null and sfx2.has_method("play_playlist_track_by_id"):
@@ -1541,7 +1599,7 @@ func _build_hud() -> void:
 	)
 	audio_b.pressed.connect(func():
 		refresh_audio_hud.call()
-		audio_panel.visible = not audio_panel.visible
+		audio_overlay.visible = not audio_overlay.visible
 	)
 	var sfx_sig_n: Node = get_node_or_null("/root/Sfx")
 	if sfx_sig_n != null and sfx_sig_n.has_signal("bgm_track_changed"):
