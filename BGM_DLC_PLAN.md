@@ -79,5 +79,5 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 - [x] `bgm_candy_lollipop_ludo` — **Candy Lollipop (Ludo Party)** (toy piano, xylophone super ceria, tuba bouncy & klakson kartun lembut)
 - [x] `bgm_royal_gold_ludo` — **Royal Gold Palace (Ludo Party)** (trompet fanfare jenaka, harpsichord bouncy, snare pawai ceria & pizzicato)
 - [x] `bgm_copper_lab_ludo` — **Copper Lab Arena (Ludo Party)** (akordeon swing cepat, efek jam mekanik lucu, xylophone tembaga & bass memantul)
-- [ ] `bgm_sky_island_ludo` — **Cyber Sky Island (Ludo Party)** (chiptune-marimba ceria, synth pluck bouncy, bass funk ringan & beat party)
+- [x] `bgm_sky_island_ludo` — **Cyber Sky Island (Ludo Party)** (chiptune-marimba ceria, synth pluck bouncy, bass funk ringan & beat party)
 - [ ] `bgm_neon_nexus_ludo` — **Neon Nexus (Ludo Party)** (electro-swing ringan, synth marimba neon, bass groovy ceria & beat arcade)
