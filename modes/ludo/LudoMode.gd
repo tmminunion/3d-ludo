@@ -1390,7 +1390,7 @@ func _build_hud() -> void:
 	_auto_cam_btn = Button.new()
 	_auto_cam_btn.focus_mode = Control.FOCUS_NONE
 	_auto_cam_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_auto_cam_btn.offset_left = -324; _auto_cam_btn.offset_right = -206
+	_auto_cam_btn.offset_left = -624; _auto_cam_btn.offset_right = -504
 	_auto_cam_btn.offset_top = 22; _auto_cam_btn.offset_bottom = 60
 	_auto_cam_btn.add_theme_font_size_override("font_size", 12)
 	_auto_cam_btn.pressed.connect(_toggle_auto_camera)

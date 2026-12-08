@@ -3230,18 +3230,21 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = _col(env_d.get("sky_top", "#3a86e8"), Color(0.23, 0.53, 0.91))
-	sky_mat.sky_horizon_color = _col(env_d.get("sky_horizon", "#9ad6ff"), Color(0.60, 0.84, 1.0))
-	sky_mat.ground_bottom_color = _col(env_d.get("ground_bottom", "#4f6d9e"), Color(0.31, 0.43, 0.62))
-	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color.lerp(sky_mat.ground_bottom_color, 0.35)
+	var raw_top: Color = _col(env_d.get("sky_top", "#3a86e8"), Color(0.23, 0.53, 0.91))
+	var raw_hor: Color = _col(env_d.get("sky_horizon", "#9ad6ff"), Color(0.60, 0.84, 1.0))
+	var raw_gnd: Color = _col(env_d.get("ground_bottom", "#4f6d9e"), Color(0.31, 0.43, 0.62))
+	# Kalibrasi luminance Sky IBL ke rentang studio seimbang (tidak silau putih di map terang, tidak hitam pekat di map gelap)
+	sky_mat.sky_top_color = raw_top.lerp(Color(0.24, 0.34, 0.50), 0.45)
+	sky_mat.sky_horizon_color = raw_hor.lerp(Color(0.42, 0.48, 0.56), 0.52)
+	sky_mat.ground_bottom_color = raw_gnd.lerp(Color(0.22, 0.26, 0.34), 0.55)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color.lerp(sky_mat.ground_bottom_color, 0.40)
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	# Gunakan Sky IBL untuk ambient & refleksi agar material metalik (kepala pion, trim) memantulkan langit lembut, bukan hitam
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = _col(env_d.get("ambient_color", "#c8dff8"), Color(0.78, 0.87, 0.97))
-	env.ambient_light_sky_contribution = 0.28
-	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.34)), 0.24, 0.42)
+	# Ambient COLOR terkendali agar warna map terang tidak dicuci putih & map gelap tetap berdimensi jernih
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = _col(env_d.get("ambient_color", "#d8e4f4"), Color(0.85, 0.89, 0.96)).lerp(Color(0.88, 0.90, 0.94), 0.35)
+	env.ambient_light_energy = clampf(float(env_d.get("ambient_energy", 0.38)), 0.30, 0.44)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 0.86
@@ -3298,7 +3301,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 	root.add_child(base_mi)
 
 	# 4 strip trim neon di sisi papan
-	var trim_mat := _mat(trim_col, 0.2, 0.1, glow_e)
+	var trim_mat := _mat(trim_col, 0.28, 0.22, clampf(glow_e * 0.25, 0.0, 0.28))
 	for side_i in range(4):
 		var tm := MeshInstance3D.new()
 		var tbm := BoxMesh.new()
@@ -3920,7 +3923,7 @@ static func build_scene(parent: Node3D, board_def: Dictionary, team_flag_defs: D
 			ltbm.size = Vector3(2.92, 0.08, 6.26)
 			ltrim.mesh = ltbm
 			ltrim.position = Vector3(lcx, -0.02, lcz)
-			ltrim.material_override = _mat(ltc, 0.25, 0.15, 0.85)
+			ltrim.material_override = _mat(ltc.darkened(0.24), 0.66, 0.08, 0.0)
 			root.add_child(ltrim)
 
 			# 4 kursi santai menghadap papan
@@ -4045,7 +4048,7 @@ static func _spawn_prop(root: Node3D, pd: Dictionary) -> void:
 		tm.inner_radius = scl.x * 0.96
 		tm.outer_radius = scl.x
 		mi.mesh = tm
-		mi.material_override = _mat(acc, 0.2, 0.2, 1.4)
+		mi.material_override = _mat(acc, 0.30, 0.35, 0.22)
 		holder.add_child(mi)
 	elif ptype == "block":
 		var mi := MeshInstance3D.new()

@@ -8,26 +8,26 @@
     "sky_horizon": "#4d1b12",
     "ground_bottom": "#1c0b08",
     "ambient_color": "#ffad78",
-    "ambient_energy": 0.56,
+    "ambient_energy": 0.4,
     "sun_color": "#ff9e52",
-    "sun_energy": 0.92,
+    "sun_energy": 0.78,
     "fog_color": "#38120c",
     "fog_density": 0.0032,
     "saturation": 1.08,
-    "contrast": 1.06,
+    "contrast": 1.08,
     "lut_preset": "warm_sunset",
     "fill_color": "#ff6f3c"
   },
   "board": {
-    "frame_color": "#261c1a",
+    "frame_color": "#3d2e2b",
     "trim_color": "#ff6a1a",
-    "tile_color": "#453936",
-    "tile_alt_color": "#332927",
+    "tile_color": "#6b5752",
+    "tile_alt_color": "#50403c",
     "star_color": "#ff9c2a",
-    "center_color": "#2b1612",
+    "center_color": "#45241e",
     "crown_color": "#ffae2b",
     "tile_height": 0.28,
-    "glow_intensity": 0.88,
+    "glow_intensity": 0.32,
     "team_colors": [
       "#e84848",
       "#3688f2",
@@ -51,21 +51,46 @@
     "max_six_chain": 2,
     "blockade": true,
     "rank_bonus_rp": 5,
-    "safe_stars": [0, 8, 13, 21, 26, 34, 39, 47],
+    "safe_stars": [
+      0,
+      8,
+      13,
+      21,
+      26,
+      34,
+      39,
+      47
+    ],
     "blurb": "Bonus angka 6 maks 1x & blokade batu aktif. Petak obor obsidian aman."
   },
   "props": [
     {
       "type": "island",
-      "pos": [0, -1.65, 0],
-      "scale": [18.5, 2.3, 18.5],
+      "pos": [
+        0,
+        -1.65,
+        0
+      ],
+      "scale": [
+        18.5,
+        2.3,
+        18.5
+      ],
       "color": "#241917",
       "accent": "#ff5a1a"
     },
     {
       "type": "ring",
-      "pos": [0, -0.35, 0],
-      "scale": [10.8, 0.14, 10.8],
+      "pos": [
+        0,
+        -0.35,
+        0
+      ],
+      "scale": [
+        10.8,
+        0.14,
+        10.8
+      ],
       "color": "#ff6e1f",
       "accent": "#ffb347"
     }
