@@ -96,6 +96,8 @@ var _cam_cine_yaw_off: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _cam_cine_tw: Tween = null
 var _cam_turn_yaw_tw: Tween = null
+var _cam_turn_on_arrived: Callable = Callable()
+var _turn_seq: int = 0
 var _cine_banner: Control = null
 var _victory_orbit_active: bool = false
 var _victory_vfx_cd: float = 0.0
@@ -906,29 +908,48 @@ func _team_front_right_yaw(team_idx: int) -> float:
 			return -PI * 0.5
 	return 0.0
 
-func _cancel_turn_camera_rotate() -> void:
+func _cancel_turn_camera_rotate(fire_pending: bool = false) -> void:
 	if _cam_turn_yaw_tw != null and _cam_turn_yaw_tw.is_valid():
 		_cam_turn_yaw_tw.kill()
 	_cam_turn_yaw_tw = null
+	var pending_cb: Callable = _cam_turn_on_arrived
+	_cam_turn_on_arrived = Callable()
+	if fire_pending and pending_cb.is_valid():
+		pending_cb.call()
 
-func _rotate_camera_for_turn(team_idx: int, instant: bool = false) -> void:
+func _rotate_camera_for_turn(team_idx: int, instant: bool = false, on_arrived: Callable = Callable()) -> void:
+	_cancel_turn_camera_rotate(false)
 	if _cam == null or _victory_orbit_active:
+		if on_arrived.is_valid():
+			on_arrived.call()
 		return
 	var target_yaw: float = _team_front_right_yaw(team_idx)
-	_cancel_turn_camera_rotate()
 	var start_yaw: float = wrapf(_cam_orbit_yaw, -PI, PI)
 	var delta_yaw: float = wrapf(target_yaw - start_yaw, -PI, PI)
 	if instant or absf(delta_yaw) < 0.01:
 		_cam_orbit_yaw = target_yaw
 		_apply_camera_pose()
+		if on_arrived.is_valid():
+			on_arrived.call()
 		return
 	var end_yaw: float = start_yaw + delta_yaw
-	var dur: float = clampf(absf(delta_yaw) / PI * 0.62, 0.36, 0.68)
+	# Rotasi lambat-halus (cooling): ~0.98s untuk 90°, ~1.50s untuk 180°, kurva SINE EASE_IN_OUT
+	var dur: float = clampf(0.45 + (absf(delta_yaw) / PI) * 1.05, 0.55, 1.50)
+	_cam_turn_on_arrived = on_arrived
 	_cam_turn_yaw_tw = create_tween()
 	_cam_turn_yaw_tw.tween_method(func(v: float):
 		_cam_orbit_yaw = wrapf(v, -PI, PI)
 		_apply_camera_pose()
-	, start_yaw, end_yaw, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	, start_yaw, end_yaw, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_turn_yaw_tw.tween_callback(func():
+		_cam_turn_yaw_tw = null
+		_cam_orbit_yaw = target_yaw
+		_apply_camera_pose()
+		var cb: Callable = _cam_turn_on_arrived
+		_cam_turn_on_arrived = Callable()
+		if cb.is_valid():
+			cb.call()
+	)
 
 func _apply_camera_pose() -> void:
 	if _cam == null:
@@ -1987,24 +2008,19 @@ func _begin_turn() -> void:
 	_on_mode_turn_start(cur_t)
 	if _phase == "game_over":
 		return
+	_turn_seq += 1
+	var my_seq: int = _turn_seq
 	_lift_dice_to_ready()
-	_rotate_camera_for_turn(cur_t, false)
+	_roll_countdown_active = false
 	_refresh_hud()
 	if bool(pd["is_ai"]):
-		_roll_countdown_active = false
 		if _roll_btn != null:
 			_roll_btn.timer_ratio = -1.0
 			_roll_btn.queue_redraw()
-		if _sync.can_run_authority():
-			get_tree().create_timer(0.65).timeout.connect(func():
-				if is_inside_tree() and _phase == "wait_roll" and _current_team() == cur_t:
-					_do_roll()
-			)
-		elif _dice_val_lbl != null:
+		if not _sync.can_run_authority() and _dice_val_lbl != null:
 			_dice_val_lbl.text = "%s MELEMPAR..." % String(pd["name"]).to_upper()
 	elif _is_local_turn(cur_t):
 		_roll_countdown = ROLL_TURN_TIMEOUT
-		_roll_countdown_active = true
 		if _roll_btn != null:
 			_roll_btn.timer_ratio = 1.0
 			_roll_btn.timer_sec = int(ROLL_TURN_TIMEOUT)
@@ -2021,13 +2037,26 @@ func _begin_turn() -> void:
 		if _roll_btn != null:
 			_roll_btn.timer_ratio = -1.0
 			_roll_btn.queue_redraw()
-		if _sync.is_host():
-			_roll_countdown = ROLL_TURN_TIMEOUT
-			_roll_countdown_active = true
-		else:
-			_roll_countdown_active = false
 		if _dice_val_lbl != null:
 			_dice_val_lbl.text = "GILIRAN %s..." % String(pd["name"]).to_upper()
+
+	# Mulai hitungan waktu / aksi AI setelah kamera selesai berotasi on posisi
+	_rotate_camera_for_turn(cur_t, false, func():
+		if not is_inside_tree() or _phase != "wait_roll" or _current_team() != cur_t or _turn_seq != my_seq:
+			return
+		if bool(pd["is_ai"]):
+			if _sync.can_run_authority():
+				get_tree().create_timer(0.42).timeout.connect(func():
+					if is_inside_tree() and _phase == "wait_roll" and _current_team() == cur_t and _turn_seq == my_seq:
+						_do_roll()
+				)
+		elif _is_local_turn(cur_t):
+			_roll_countdown = ROLL_TURN_TIMEOUT
+			_roll_countdown_active = true
+		elif _sync.is_host():
+			_roll_countdown = ROLL_TURN_TIMEOUT
+			_roll_countdown_active = true
+	)
 
 func _request_local_roll() -> void:
 	if _phase != "wait_roll":
@@ -2571,7 +2600,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if sd.index == _cam_drag_touch_id:
 			var delta: Vector2 = sd.position - _cam_drag_last_pos
 			if delta.length() > 6.0 or _cam_drag_active:
-				_cancel_turn_camera_rotate()
+				_cancel_turn_camera_rotate(true)
 				_cam_drag_active = true
 				_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta.x * 0.0085, -PI, PI)
 				_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
@@ -2608,7 +2637,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		var delta_m: Vector2 = mm.position - _cam_drag_last_pos
 		if delta_m.length() > 6.0 or _cam_drag_active:
-			_cancel_turn_camera_rotate()
+			_cancel_turn_camera_rotate(true)
 			_cam_drag_active = true
 			_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta_m.x * 0.0085, -PI, PI)
 			_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta_m.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
