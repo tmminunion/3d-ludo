@@ -78,8 +78,10 @@ const CAM_DIST_MAX: float = 24.0
 const CAM_DIST_DEFAULT: float = 19.75
 const CAM_DIST_TOP: float = 21.75
 
+const CAM_PREFS_PATH: String = "user://ludo_cam_prefs.cfg"
+
 var _cam_top_mode: bool = false
-var _cam_mode: String = "auto" # "auto" (Smart Adaptive) | "top" (Atas Penuh) | "lock" (Kunci Manual)
+var _auto_camera_enabled: bool = true # Opsi ON/OFF Smart Auto Camera (OFF = Kamera Normal sepenuhnya)
 var _cam_manual_pitch_override: bool = false
 var _cam_orbit_yaw: float = 0.0
 var _cam_orbit_pitch: float = CAM_PITCH_DEFAULT
@@ -164,7 +166,7 @@ var _res_star_lbl: Label = null
 var _res_coin_lbl: Label = null
 var _roll_btn: GlassCircleBtn = null
 var _cam_btn: GlassCircleBtn = null
-var _cam_mode_lbl: Label = null
+var _auto_cam_btn: Button = null
 var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
 var _retaliate_btn: Button = null
@@ -768,6 +770,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_team_colors = built.get("team_colors", []) as Array
 	_safe_stars = built.get("safe_stars", [0, 8, 13, 21, 26, 34, 39, 47]) as Array
 
+	_load_auto_camera_pref()
 	_setup_camera()
 	_setup_dice()
 	_setup_players_and_pawns()
@@ -777,8 +780,15 @@ func start_mode(cfg: Dictionary) -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
-	var init_cam_team: int = _current_team() if (_is_local_pvp and _local_pvp_human_count >= 2) else _human_team
-	_rotate_camera_for_turn(init_cam_team, true)
+	if _auto_camera_enabled:
+		var init_cam_team: int = _current_team() if (_is_local_pvp and _local_pvp_human_count >= 2) else _human_team
+		_rotate_camera_for_turn(init_cam_team, true)
+	else:
+		_cam_orbit_yaw = 0.0
+		_cam_orbit_pitch = CAM_PITCH_DEFAULT
+		_cam_orbit_dist = CAM_DIST_DEFAULT
+		_cam_top_mode = false
+		_apply_camera_pose()
 	var gm_tag: String = "" if _gameplay_mode == "classic" else (" [%s]" % _gameplay_mode.to_upper())
 	_set_chat("%s: Ayo main Ludo 3D%s di %s!" % [PlayerProfile.player_name(), gm_tag, String(_board_def.get("title", _board_id))])
 	_refresh_hud()
@@ -987,8 +997,20 @@ func _tween_camera_pitch_dist(target_pitch: float, target_dist: float, dur: floa
 		_apply_camera_pose()
 	)
 
+func _load_auto_camera_pref() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(CAM_PREFS_PATH) == OK:
+		_auto_camera_enabled = bool(cf.get_value("camera", "auto_enabled", true))
+	else:
+		_auto_camera_enabled = true
+
+func _save_auto_camera_pref() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("camera", "auto_enabled", _auto_camera_enabled)
+	cf.save(CAM_PREFS_PATH)
+
 func _should_auto_rotate_for_team(team_idx: int) -> bool:
-	if _cam_mode != "auto":
+	if not _auto_camera_enabled:
 		return false
 	if _is_local_pvp and _local_pvp_human_count >= 2:
 		# Mabar 1 HP: hanya rotate halus antar pemain HUMAN (saat AI jalan kamera stabil)
@@ -1018,46 +1040,56 @@ func _compute_adaptive_pitch_dist(for_choose_pawn: bool = false) -> Vector2:
 	return Vector2(CAM_PITCH_DEFAULT, CAM_DIST_DEFAULT)
 
 func _update_adaptive_camera(for_choose_pawn: bool = false) -> void:
-	if _cam == null or _victory_orbit_active or _cam_mode != "auto" or _cam_manual_pitch_override:
+	if _cam == null or _victory_orbit_active or not _auto_camera_enabled or _cam_top_mode or _cam_manual_pitch_override:
 		return
 	var pd: Vector2 = _compute_adaptive_pitch_dist(for_choose_pawn)
 	_tween_camera_pitch_dist(pd.x, pd.y, 0.72 if for_choose_pawn else 0.88)
 
 func _refresh_cam_mode_ui() -> void:
-	var txt: String = "AUTO"
-	var col: Color = NEON
-	if _cam_mode == "top":
-		txt = "TOP"
-		col = GOLD
-	elif _cam_mode == "lock":
-		txt = "LOCK"
-		col = Color(0.28, 0.94, 0.62)
 	if _cam_btn != null:
-		_cam_btn.set_accent(col)
-	if _cam_mode_lbl != null:
-		_cam_mode_lbl.text = txt
-		_cam_mode_lbl.add_theme_color_override("font_color", col.lightened(0.22))
+		_cam_btn.set_accent(GOLD if _cam_top_mode else NEON)
+	if _auto_cam_btn != null:
+		_auto_cam_btn.text = "AUTO CAM: ON" if _auto_camera_enabled else "AUTO CAM: OFF"
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.42, 0.36, 0.92) if _auto_camera_enabled else Color(0.14, 0.18, 0.28, 0.88)
+		sb.border_color = Color(0.24, 0.96, 0.72, 0.95) if _auto_camera_enabled else Color(0.52, 0.60, 0.74, 0.70)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(18)
+		sb.content_margin_left = 10; sb.content_margin_right = 10
+		sb.content_margin_top = 4; sb.content_margin_bottom = 4
+		for st_name in ["normal", "hover", "pressed", "focus"]:
+			_auto_cam_btn.add_theme_stylebox_override(st_name, sb)
+		var fg: Color = Color(0.92, 1.0, 0.96) if _auto_camera_enabled else Color(0.78, 0.84, 0.92)
+		for col_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			_auto_cam_btn.add_theme_color_override(col_name, fg)
 
-func _cycle_camera_mode() -> void:
-	if _cam_mode == "auto":
-		_cam_mode = "top"
-		_cam_manual_pitch_override = false
-		_cancel_turn_camera_rotate(true)
-		_tween_camera_pitch_dist(CAM_PITCH_TOP, CAM_DIST_TOP, 0.68)
-		_set_chat("📷 Kamera: TOP (View Atas Penuh — semua pion terlihat jelas)")
-	elif _cam_mode == "top":
-		_cam_mode = "lock"
-		_cam_manual_pitch_override = false
+func _toggle_top_camera() -> void:
+	_cam_top_mode = not _cam_top_mode
+	_cam_manual_pitch_override = false
+	_cancel_camera_pose_tween()
+	var tp: float = CAM_PITCH_TOP if _cam_top_mode else CAM_PITCH_DEFAULT
+	var td: float = CAM_DIST_TOP if _cam_top_mode else CAM_DIST_DEFAULT
+	_tween_camera_pitch_dist(tp, td, 0.58)
+	_refresh_cam_mode_ui()
+
+func _toggle_auto_camera() -> void:
+	_auto_camera_enabled = not _auto_camera_enabled
+	_save_auto_camera_pref()
+	_cam_manual_pitch_override = false
+	if not _auto_camera_enabled:
+		# Matikan auto-rotate & auto-elevate -> kembali ke kamera normal
 		_cancel_turn_camera_rotate(true)
 		_cancel_camera_pose_tween()
-		_set_chat("🔒 Kamera: LOCK (Sudut dikunci — bebas geser & zoom manual)")
+		var tp: float = CAM_PITCH_TOP if _cam_top_mode else CAM_PITCH_DEFAULT
+		var td: float = CAM_DIST_TOP if _cam_top_mode else CAM_DIST_DEFAULT
+		_tween_camera_pitch_dist(tp, td, 0.55)
+		_set_chat("📷 Auto Kamera: OFF (Kamera Normal — bebas geser & zoom manual)")
 	else:
-		_cam_mode = "auto"
-		_cam_manual_pitch_override = false
+		_cam_top_mode = false
 		var focus_t: int = _current_team() if (_is_local_pvp and _local_pvp_human_count >= 2 and _is_local_turn(_current_team())) else _human_team
 		_rotate_camera_for_turn(focus_t, false)
 		_update_adaptive_camera(_phase == "choose_pawn" and _is_local_turn(_current_team()))
-		_set_chat("✨ Kamera: AUTO (Smart Adaptive mengikuti papan & giliran Human)")
+		_set_chat("✨ Auto Kamera: ON (Smart Adaptive aktif)")
 	_refresh_cam_mode_ui()
 
 func _apply_camera_pose() -> void:
@@ -1352,21 +1384,22 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root)
 
-	# --- KANAN ATAS: Tombol Bulat Kaca 3D Transparan (Kamera 3 Mode AUTO/TOP/LOCK & Kembali) ---
+	# --- KANAN ATAS: Tombol Auto Cam ON/OFF + Kamera Normal/Atas + Kembali ---
+	_auto_cam_btn = Button.new()
+	_auto_cam_btn.focus_mode = Control.FOCUS_NONE
+	_auto_cam_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_auto_cam_btn.offset_left = -324; _auto_cam_btn.offset_right = -206
+	_auto_cam_btn.offset_top = 22; _auto_cam_btn.offset_bottom = 60
+	_auto_cam_btn.add_theme_font_size_override("font_size", 12)
+	_auto_cam_btn.pressed.connect(_toggle_auto_camera)
+	root.add_child(_auto_cam_btn)
+
 	_cam_btn = GlassCircleBtn.new(54.0, NEON, "camera")
 	_cam_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_cam_btn.offset_left = -132; _cam_btn.offset_right = -78
 	_cam_btn.offset_top = 14; _cam_btn.offset_bottom = 68
-	_cam_btn.pressed.connect(_cycle_camera_mode)
+	_cam_btn.pressed.connect(_toggle_top_camera)
 	root.add_child(_cam_btn)
-
-	_cam_mode_lbl = UiTheme.label("AUTO", 10, NEON.lightened(0.22), 3)
-	_cam_mode_lbl.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_cam_mode_lbl.offset_left = -136; _cam_mode_lbl.offset_right = -74
-	_cam_mode_lbl.offset_top = 66; _cam_mode_lbl.offset_bottom = 82
-	_cam_mode_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_cam_mode_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_cam_mode_lbl)
 	_refresh_cam_mode_ui()
 
 	var exit_b := GlassCircleBtn.new(54.0, Color(0.32, 0.44, 0.64), "back")
