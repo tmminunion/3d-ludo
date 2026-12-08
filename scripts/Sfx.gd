@@ -22,6 +22,8 @@ var _playlist_idx: int = 0
 var _pending_bgm_id: String = ""
 var _active_map_bgm_id: String = ""
 var _pending_map_bgm_id: String = ""
+var _map_bgm_queue: Array = [] # Array[String] lagu utama + lagu kedua tema Ludo per map
+var _map_bgm_idx: int = 0
 var _ludo_bgm_wanted: bool = false
 var _lobby_bgm_wanted: bool = false
 var _next_idx: int = 0
@@ -164,7 +166,25 @@ func _on_ludo_finished() -> void:
 	if bgm_mode == "playlist" and bgm_playlist.size() > 1:
 		play_next_playlist_track()
 		return
+	if bgm_mode == "map" and _map_bgm_queue.size() > 1:
+		_play_next_map_bgm()
+		return
 	if _ludo_player.stream != null:
+		_ludo_player.play()
+
+func _play_next_map_bgm() -> void:
+	if _map_bgm_queue.size() <= 1:
+		return
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	for step in range(1, _map_bgm_queue.size() + 1):
+		var ni: int = (_map_bgm_idx + step) % _map_bgm_queue.size()
+		var nid: String = String(_map_bgm_queue[ni])
+		if _apply_map_bgm_pkg(nid):
+			_map_bgm_idx = ni
+			return
+		elif dlc != null and dlc.has_method("download_package"):
+			dlc.call("download_package", nid)
+	if _ludo_player != null and _ludo_player.stream != null:
 		_ludo_player.play()
 
 func set_ludo_bgm_active(active: bool) -> void:
@@ -273,6 +293,7 @@ func _apply_map_bgm_pkg(pkg_id: String) -> bool:
 	if st == null:
 		return false
 	_active_map_bgm_id = pkg_id
+	_apply_stream_loop_mode(st, _map_bgm_queue.size() <= 1)
 	_ludo_stream = st
 	if _ludo_player != null:
 		_ludo_player.stream = st
@@ -295,6 +316,8 @@ func set_ludo_map_bgm(board_id: String) -> void:
 	var bid: String = board_id.strip_edges().to_lower()
 	_active_map_bgm_id = ""
 	_pending_map_bgm_id = ""
+	_map_bgm_queue = []
+	_map_bgm_idx = 0
 	var dlc: Node = get_node_or_null("/root/DlcManager")
 	if bid != "" and dlc != null and dlc.has_method("get_package"):
 		# 1) Cek override live dari 3D Ludo Studio (meta_json.bgm_id pada board_<id> atau <id>)
@@ -313,18 +336,36 @@ func set_ludo_map_bgm(board_id: String) -> void:
 				_ludo_player.stream = _ludo_stream
 			set_ludo_bgm_active(true)
 			return
-		# 2) Default konvensi per-map: bgm_<board_id>
+		# 2) Default konvensi per-map: bgm_<board_id> (Chrono Cross) + bgm_<board_id>_ludo (Tema Ludo Ceria)
 		if pkg_id == "":
 			pkg_id = "bgm_" + bid
+		var sec_id: String = "bgm_" + bid + "_ludo"
 		var pkg: Dictionary = dlc.call("get_package", pkg_id) as Dictionary
+		var sec_pkg: Dictionary = dlc.call("get_package", sec_id) as Dictionary
 		if not pkg.is_empty():
-			if _apply_map_bgm_pkg(pkg_id):
+			_map_bgm_queue.append(pkg_id)
+		if not sec_pkg.is_empty() and sec_id != pkg_id:
+			_map_bgm_queue.append(sec_id)
+		if not _map_bgm_queue.is_empty():
+			# Prefetch lagu kedua di latar belakang agar transisi mulus saat lagu utama selesai
+			if _map_bgm_queue.size() > 1 and dlc.has_method("get_bgm_path") and dlc.has_method("download_package"):
+				var sec_path: String = String(dlc.call("get_bgm_path", String(_map_bgm_queue[1])))
+				if sec_path == "":
+					dlc.call("download_package", String(_map_bgm_queue[1]))
+			var first_id: String = String(_map_bgm_queue[0])
+			if _apply_map_bgm_pkg(first_id):
+				_map_bgm_idx = 0
+				set_ludo_bgm_active(true)
+				return
+			# Jika lagu pertama belum terunduh tapi lagu kedua sudah siap, putar lagu kedua dulu
+			if _map_bgm_queue.size() > 1 and _apply_map_bgm_pkg(String(_map_bgm_queue[1])):
+				_map_bgm_idx = 1
 				set_ludo_bgm_active(true)
 				return
 			# Unduh on-demand di latar belakang, sementara putar musik default
-			_pending_map_bgm_id = pkg_id
+			_pending_map_bgm_id = first_id
 			if dlc.has_method("download_package"):
-				dlc.call("download_package", pkg_id)
+				dlc.call("download_package", first_id)
 	# Fallback ke musik pertandingan default
 	_ludo_stream = _load_ludo_music()
 	if _ludo_player != null and _ludo_stream != null:

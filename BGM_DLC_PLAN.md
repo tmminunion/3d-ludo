@@ -45,3 +45,39 @@ Seluruh backsound map disimpan sebagai **DLC opsional (`kind: "bgm"`, `required:
 - [x] `bgm_copper_lab` — **Copper Lab Arena** (steampunk petualang: akordeon ritmis, gitar akustik cepat, jam mekanik & biola)
 - [x] `bgm_sky_island` — **Cyber Sky Island** (perpaduan Chrono Cross + synth lembut: gitar akustik, arpeggio kristal & flute langit)
 - [x] `bgm_neon_nexus` — **Neon Nexus** (futuristik nostalgik: gitar akustik + synth pad hangat, ritme elektronik halus & melodi biola neon)
+---
+
+## Gelombang 2 — Lagu Kedua Per Map (21 Map — Tema Ludo Ceria / Board-Game Party)
+
+Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chrono Cross + `bgm_<board_id>_ludo` tema Ludo Ceria/Party yang bouncy, riang, penuh marimba, pizzicato, dan ritme board-game).
+
+### Grup 1 — Tropis, Laut & Nusantara Alami (Ludo Party)
+- [x] `bgm_raja_ampat_ludo` — **Raja Ampat Karst (Ludo Party)** (ukulele bouncy, marimba tropis, steel drum riang & perkusi kayu ceria)
+- [ ] `bgm_samudra_karang_ludo` — **Laguna Karang Mutiara (Ludo Party)** (kalimba ceria, steelpan riang, pizzicato gelembung & bass groovy ringan)
+- [ ] `bgm_sawah_padi_ludo` — **Sawah Padi Nusantara (Ludo Party)** (angklung ritmis, kendang ringan ceria, gitar akustik upbeat & suling jenaka)
+- [ ] `bgm_sawah_aurora_ludo` — **Sawah Aurora (Ludo Party)** (celesta bouncy, marimba malam ceria, pizzicato berkilau & groove board-game santai)
+- [ ] `bgm_pasar_apung_ludo` — **Pasar Apung Lampion (Ludo Party)** (akordeon ceria, banjo/mandolin cepat, marimba pasar & tepuk ritmis)
+
+### Grup 2 — Budaya Nusantara & Ikonik (Ludo Party)
+- [ ] `bgm_candi_nusantara_ludo` — **Candi Nusantara (Ludo Party)** (saron gamelan upbeat, marimba kayu, kendang ceria & pizzicato petualang)
+- [ ] `bgm_rumah_adat_ludo` — **Rumah Adat Nusantara (Ludo Party)** (sasando ritmis, ukulele ceria, biola folk jenaka & perkusi bambu)
+- [ ] `bgm_monas_jakarta_ludo` — **Monas Jakarta (Ludo Party)** (brass ceria ala karnaval kota, xylophone, bass berjalan jazzy & drum ringan)
+
+### Grup 3 — Fantasi, Sihir & Alam Mistis (Ludo Party)
+- [ ] `bgm_kastil_penyihir_ludo` — **Kastil Penyihir (Ludo Party)** (pizzicato nakal ala papan sihir, harpsichord ceria, glockenspiel & perkusi ringan)
+- [ ] `bgm_hutan_naga_ludo` — **Hutan Naga Kayangan (Ludo Party)** (marimba petualang cepat, flute ceria, bongo/tom ringan & brass heroik jenaka)
+- [ ] `bgm_hutan_jamur_ludo` — **Kota Jamur Kunang (Ludo Party)** (xylophone lucu, bassoon/pizzicato memantul, lonceng peri & woodblock ritmis)
+- [ ] `bgm_taman_sakura_ludo` — **Taman Sakura Torii (Ludo Party)** (shamisen/koto ceria upbeat, marimba sakura, taiko ringan & flute festival)
+- [ ] `bgm_istana_langit_ludo` — **Istana Langit (Ludo Party)** (harpa bouncy, glockenspiel ceria, flute melompat & snare pawai ringan)
+
+### Grup 4 — Elemen Ekstrem (Ludo Party)
+- [ ] `bgm_kutub_kristal_ludo` — **Gletser Aurora Kristal (Ludo Party)** (sleigh bells ceria, xylophone es, pizzicato lincah & piano ragtime ringan)
+- [ ] `bgm_gurun_malam_ludo` — **Gurun Malam (Ludo Party)** (oud ceria cepat, darbuka groovy, marimba oasis & flute jenaka)
+- [ ] `bgm_bromo_lava_ludo` — **Kawah Bromo Lava (Ludo Party)** (gitar flamenco upbeat, marimba ritmis, perkusi konga/bongo enerjik & brass ceria)
+
+### Grup 5 — Dunia Permen, Kerajaan & Futuristik (Ludo Party)
+- [ ] `bgm_candy_lollipop_ludo` — **Candy Lollipop (Ludo Party)** (toy piano, xylophone super ceria, tuba bouncy & klakson kartun lembut)
+- [ ] `bgm_royal_gold_ludo` — **Royal Gold Palace (Ludo Party)** (trompet fanfare jenaka, harpsichord bouncy, snare pawai ceria & pizzicato)
+- [ ] `bgm_copper_lab_ludo` — **Copper Lab Arena (Ludo Party)** (akordeon swing cepat, efek jam mekanik lucu, xylophone tembaga & bass memantul)
+- [ ] `bgm_sky_island_ludo` — **Cyber Sky Island (Ludo Party)** (chiptune-marimba ceria, synth pluck bouncy, bass funk ringan & beat party)
+- [ ] `bgm_neon_nexus_ludo` — **Neon Nexus (Ludo Party)** (electro-swing ringan, synth marimba neon, bass groovy ceria & beat arcade)
