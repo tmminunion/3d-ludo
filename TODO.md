@@ -239,7 +239,7 @@ Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling 
 
 ### Pion dan UI
 - [ ] **21.8 Idle pion:** pion bernapas / mengayun pelan saat menunggu giliran (tidak mengganggu animasi lompat & emote Phase 18).
-- [ ] **21.9 Podium hasil akhir:** juara 1–4 berdiri di podium 3D bersama pion masing-masing, tampil di layar hasil.
+- [x] **21.9 Podium hasil akhir:** juara 1–4 berdiri di podium 3D bersama pion masing-masing, tampil di layar hasil.
 - [ ] **21.10 Layar hasil emboss biru-emas:** meniru gaya halaman profil sekaligus menampilkan perubahan rank (+kill, −mati) yang sudah dihitung (lihat `RANK_RULES.md`).
 
 ### Catatan terbuka

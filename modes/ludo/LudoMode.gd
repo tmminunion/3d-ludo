@@ -149,6 +149,7 @@ var _consec_six: int = 0
 var _movable_pawns: Array = []
 var _match_start_ms: int = 0
 var _winner_team: int = -1
+var _team_pawn_ids: Dictionary = {} # team_idx -> pawn_id yang dipakai (untuk podium akhir)
 var _recorded: bool = false
 var _finish_order: Array = []          # urutan tim yang semua pionnya sudah finis (juara 1, 2, 3, ...)
 var _human_done_prompted: bool = false # pemain manusia sudah finis & ditawari nonton / main lagi / lobi
@@ -1302,6 +1303,7 @@ func _setup_players_and_pawns() -> void:
 		var player_ld: Dictionary = rc_cos.get_equipped_cosmetics() if (not is_ai and rc_cos != null and rc_cos.has_method("get_equipped_cosmetics")) else {}
 		var my_pawn_id: String = PlayerProfile.pawn_id()
 		var team_pawn_id: String = my_pawn_id if (not is_ai) else PawnCatalog.pick_ai_pawn_id(ti + int(Time.get_ticks_msec() / 1000) + ai_i * 3, my_pawn_id)
+		_team_pawn_ids[int(ti)] = team_pawn_id
 		for pi in range(_pawns_per_player):
 			var built_p: Dictionary = LudoBoardBuilder.create_pawn_mesh(tc, player_ld, pi + 1, team_pawn_id)
 			var pnode: Node3D = built_p["root"] as Node3D
@@ -4330,6 +4332,8 @@ func _on_sync_peer_skin(team_idx: int, pawn_id: String, dice_id_remote: String, 
 
 	# 1. Sinkronkan pion 3D lawan
 	var clean_pid: String = pawn_id.strip_edges()
+	if clean_pid != "":
+		_team_pawn_ids[team_idx] = clean_pid
 	if clean_pid != "" and _pawns.has(team_idx):
 		var plist: Array = _pawns[team_idx] as Array
 		for pi in range(plist.size()):
@@ -4710,8 +4714,17 @@ func _play_endgame_celebration(human_won: bool) -> void:
 		)
 
 func _make_endgame_3d_stage(human_won: bool) -> Control:
+	# Podium 3D: semua peserta berdiri menurut peringkat akhir (juara 1 di tengah & paling tinggi)
+	var placements_map: Dictionary = _compute_ludo_placements()
+	var order: Array = _active_teams.duplicate()
+	order.sort_custom(func(a, b) -> bool: return int(placements_map.get(int(a), 9)) < int(placements_map.get(int(b), 9)))
+	var cnt: int = clampi(order.size(), 1, 4)
+	var arrange: Array = [[1], [2, 1], [2, 1, 3], [2, 1, 3, 4]][cnt - 1] # urutan kiri → kanan menurut peringkat
+	var heights: Dictionary = {1: 0.62, 2: 0.42, 3: 0.28, 4: 0.14}
+	var block_cols: Dictionary = {1: Color(1.0, 0.78, 0.20), 2: Color(0.80, 0.84, 0.92), 3: Color(0.82, 0.52, 0.26), 4: Color(0.34, 0.40, 0.56)}
+
 	var wrap := PanelContainer.new()
-	wrap.custom_minimum_size = Vector2(260, 148)
+	wrap.custom_minimum_size = Vector2(440, 190)
 	wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var wsb := _panel_sb(Color(0.03, 0.07, 0.18, 0.94), GOLD if human_won else Color(0.98, 0.40, 0.52, 0.80), 14, 4)
 	wrap.add_theme_stylebox_override("panel", wsb)
@@ -4731,13 +4744,13 @@ func _make_endgame_3d_stage(human_won: bool) -> Control:
 	svp.add_child(stg)
 
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 1.05, 2.65)
-	cam.fov = 38.0
+	cam.position = Vector3(0.0, 1.45, 4.5)
+	cam.fov = 36.0
 	stg.add_child(cam)
-	cam.look_at(Vector3(0.0, 0.68, 0.0), Vector3.UP)
+	cam.look_at(Vector3(0.0, 0.82, 0.0), Vector3.UP)
 
 	var dl := DirectionalLight3D.new()
-	dl.rotation_degrees = Vector3(-36.0, 28.0, 0.0)
+	dl.rotation_degrees = Vector3(-36.0, 24.0, 0.0)
 	dl.light_color = Color(1.0, 0.95, 0.80) if human_won else Color(0.70, 0.84, 1.0)
 	dl.light_energy = 1.65
 	stg.add_child(dl)
@@ -4750,36 +4763,86 @@ func _make_endgame_3d_stage(human_won: bool) -> Control:
 	we.environment = env
 	stg.add_child(we)
 
-	# Podium juara / panggung kalah
-	var ped := MeshInstance3D.new()
-	var pcm := CylinderMesh.new()
-	pcm.top_radius = 0.66; pcm.bottom_radius = 0.74; pcm.height = 0.12
-	ped.mesh = pcm
-	ped.position = Vector3(0.0, -0.06, 0.0)
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.32, 0.24, 0.06) if human_won else Color(0.16, 0.10, 0.20)
-	pmat.metallic = 0.75; pmat.roughness = 0.22
-	pmat.emission_enabled = true
-	pmat.emission = GOLD if human_won else Color(0.95, 0.30, 0.45)
-	pmat.emission_energy_multiplier = 0.65
-	ped.material_override = pmat
-	stg.add_child(ped)
+	# Lantai panggung
+	var floor_m := MeshInstance3D.new()
+	var fbm := BoxMesh.new()
+	fbm.size = Vector3(float(cnt) * 1.0 + 0.7, 0.06, 1.3)
+	floor_m.mesh = fbm
+	floor_m.position = Vector3(0.0, -0.03, 0.0)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.12, 0.10, 0.22)
+	fmat.metallic = 0.6; fmat.roughness = 0.3
+	floor_m.material_override = fmat
+	stg.add_child(floor_m)
 
-	var stage_t: int = _winner_team if (_is_local_pvp and _local_pvp_human_count >= 2 and _winner_team >= 0 and _winner_team < _team_colors.size()) else _human_team
-	var tc: Color = _team_colors[stage_t] as Color
-	var built := LudoBoardBuilder.create_pawn_mesh(tc, {}, 1, PlayerProfile.pawn_id())
-	var pnode: Node3D = built["root"] as Node3D
-	stg.add_child(pnode)
-	var piv: Node = built.get("idle", null) as Node
-	if piv != null and piv.has_method("play_emote"):
-		piv.call("play_emote", "dance" if human_won else "dizzy")
-		# Ulangi perayaan di panggung akhir selama modal terbuka
+	var place_to_team: Dictionary = {}
+	for k in range(order.size()):
+		place_to_team[int(placements_map.get(int(order[k]), k + 1))] = int(order[k])
+
+	var emoters: Array = [] # [{"node": idle, "place": int}]
+	for si in range(arrange.size()):
+		var place: int = int(arrange[si])
+		var team_i: int = int(place_to_team.get(place, -1))
+		if team_i < 0 or team_i >= _team_colors.size():
+			continue
+		var h: float = float(heights[place])
+		var x: float = (float(si) - float(arrange.size() - 1) * 0.5) * 1.0
+
+		var blk := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.86, h, 0.86)
+		blk.mesh = bm
+		blk.position = Vector3(x, h * 0.5, 0.0)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = block_cols[place] as Color
+		bmat.metallic = 0.7; bmat.roughness = 0.25
+		bmat.emission_enabled = true
+		bmat.emission = (block_cols[place] as Color)
+		bmat.emission_energy_multiplier = 0.35 if place == 1 else 0.18
+		blk.material_override = bmat
+		stg.add_child(blk)
+
+		var num := Label3D.new()
+		num.text = str(place)
+		num.font_size = 96
+		num.pixel_size = 0.004
+		num.modulate = Color(0.16, 0.10, 0.04) if place <= 3 else Color(0.90, 0.95, 1.0)
+		num.outline_size = 6
+		num.outline_modulate = Color(1.0, 1.0, 1.0, 0.0)
+		num.position = Vector3(x, h * 0.5, 0.44)
+		stg.add_child(num)
+
+		var tcol: Color = _team_colors[team_i] as Color
+		var pid: String = String(_team_pawn_ids.get(team_i, ""))
+		if pid == "" and team_i == _human_team:
+			pid = PlayerProfile.pawn_id()
+		var built := LudoBoardBuilder.create_pawn_mesh(tcol, {}, 1, pid)
+		var pnode: Node3D = built["root"] as Node3D
+		pnode.position = Vector3(x, h, 0.0)
+		stg.add_child(pnode)
+		var piv: Node = built.get("idle", null) as Node
+		if piv != null and piv.has_method("play_emote"):
+			emoters.append({"node": piv, "place": place})
+			if place == 1:
+				piv.call("play_emote", "dance")
+			elif place == cnt and cnt > 1:
+				piv.call("play_emote", "dizzy")
+
+	if not emoters.is_empty():
+		# Ulangi perayaan di panggung akhir selama modal terbuka (juara menari, juru kunci pusing)
 		var loop_t := Timer.new()
-		loop_t.wait_time = 2.1 if human_won else 1.5
+		loop_t.wait_time = 2.1
 		loop_t.autostart = true
 		loop_t.timeout.connect(func():
-			if is_instance_valid(piv) and piv.has_method("play_emote"):
-				piv.call("play_emote", ("spin" if randf() < 0.35 else "dance") if human_won else "dizzy")
+			for e in emoters:
+				var nd: Node = (e as Dictionary)["node"] as Node
+				if not is_instance_valid(nd) or not nd.has_method("play_emote"):
+					continue
+				var pl: int = int((e as Dictionary)["place"])
+				if pl == 1:
+					nd.call("play_emote", "spin" if randf() < 0.35 else "dance")
+				elif pl == cnt and cnt > 1:
+					nd.call("play_emote", "dizzy")
 		)
 		stg.add_child(loop_t)
 
