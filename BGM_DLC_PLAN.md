@@ -64,7 +64,7 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 - [x] `bgm_monas_jakarta_ludo` — **Monas Jakarta (Ludo Party)** (brass ceria ala karnaval kota, xylophone, bass berjalan jazzy & drum ringan)
 
 ### Grup 3 — Fantasi, Sihir & Alam Mistis (Ludo Party)
-- [ ] `bgm_kastil_penyihir_ludo` — **Kastil Penyihir (Ludo Party)** (pizzicato nakal ala papan sihir, harpsichord ceria, glockenspiel & perkusi ringan)
+- [x] `bgm_kastil_penyihir_ludo` — **Kastil Penyihir (Ludo Party)** (pizzicato nakal ala papan sihir, harpsichord ceria, glockenspiel & perkusi ringan)
 - [ ] `bgm_hutan_naga_ludo` — **Hutan Naga Kayangan (Ludo Party)** (marimba petualang cepat, flute ceria, bongo/tom ringan & brass heroik jenaka)
 - [ ] `bgm_hutan_jamur_ludo` — **Kota Jamur Kunang (Ludo Party)** (xylophone lucu, bassoon/pizzicato memantul, lonceng peri & woodblock ritmis)
 - [ ] `bgm_taman_sakura_ludo` — **Taman Sakura Torii (Ludo Party)** (shamisen/koto ceria upbeat, marimba sakura, taiko ringan & flute festival)
