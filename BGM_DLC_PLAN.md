@@ -53,7 +53,7 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 
 ### Grup 1 — Tropis, Laut & Nusantara Alami (Ludo Party)
 - [x] `bgm_raja_ampat_ludo` — **Raja Ampat Karst (Ludo Party)** (ukulele bouncy, marimba tropis, steel drum riang & perkusi kayu ceria)
-- [ ] `bgm_samudra_karang_ludo` — **Laguna Karang Mutiara (Ludo Party)** (kalimba ceria, steelpan riang, pizzicato gelembung & bass groovy ringan)
+- [x] `bgm_samudra_karang_ludo` — **Laguna Karang Mutiara (Ludo Party)** (kalimba ceria, steelpan riang, pizzicato gelembung & bass groovy ringan)
 - [ ] `bgm_sawah_padi_ludo` — **Sawah Padi Nusantara (Ludo Party)** (angklung ritmis, kendang ringan ceria, gitar akustik upbeat & suling jenaka)
 - [ ] `bgm_sawah_aurora_ludo` — **Sawah Aurora (Ludo Party)** (celesta bouncy, marimba malam ceria, pizzicato berkilau & groove board-game santai)
 - [ ] `bgm_pasar_apung_ludo` — **Pasar Apung Lampion (Ludo Party)** (akordeon ceria, banjo/mandolin cepat, marimba pasar & tepuk ritmis)
