@@ -1289,8 +1289,10 @@ static func _set_owner_recursive(node: Node, owner_node: Node) -> void:
 static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 	var pawn_tcol: Color = team_col.lightened(0.26) if team_col.get_luminance() < 0.30 else team_col.lightened(0.08)
 	var pawn_pcol: Color = pawn_tcol.darkened(0.18)
-	var pawn_gcol: Color = pawn_tcol.lightened(0.42)
-	var pawn_soft: Color = pawn_tcol.lerp(Color(0.95, 0.98, 1.0), 0.52)
+	# Slot glow/neon/es dibuat matte seperti material Peach Americano (metallic ~0.04, roughness ~0.28, tanpa clearcoat & emission)
+	# supaya area besar tidak tampak memancar/pucat.
+	var pawn_gcol: Color = pawn_tcol.lightened(0.20)
+	var pawn_soft: Color = pawn_tcol.lerp(Color(0.95, 0.98, 1.0), 0.30)
 	var found_team_slot: bool = false
 	var stack: Array = [root_node]
 	while not stack.is_empty():
@@ -1329,11 +1331,9 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					nm3.albedo_color = pawn_gcol
 					nm3.emission_enabled = false
 					nm3.emission_energy_multiplier = 0.0
-					nm3.metallic = 0.24
-					nm3.roughness = 0.22
-					nm3.clearcoat_enabled = true
-					nm3.clearcoat = 0.65
-					nm3.clearcoat_roughness = 0.18
+					nm3.metallic = 0.04
+					nm3.roughness = 0.28
+					nm3.clearcoat_enabled = false
 					mi.set_surface_override_material(si, nm3)
 					found_team_slot = true
 				elif mname in ["iceblue", "ice_blue", "crystal"]:
@@ -1341,11 +1341,9 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 					nm4.albedo_color = pawn_soft
 					nm4.emission_enabled = false
 					nm4.emission_energy_multiplier = 0.0
-					nm4.metallic = 0.18
-					nm4.roughness = 0.20
-					nm4.clearcoat_enabled = true
-					nm4.clearcoat = 0.72
-					nm4.clearcoat_roughness = 0.15
+					nm4.metallic = 0.04
+					nm4.roughness = 0.28
+					nm4.clearcoat_enabled = false
 					mi.set_surface_override_material(si, nm4)
 					found_team_slot = true
 
