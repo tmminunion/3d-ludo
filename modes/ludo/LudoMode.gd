@@ -79,6 +79,8 @@ const CAM_DIST_DEFAULT: float = 19.75
 const CAM_DIST_TOP: float = 21.75
 
 var _cam_top_mode: bool = false
+var _cam_mode: String = "auto" # "auto" (Smart Adaptive) | "top" (Atas Penuh) | "lock" (Kunci Manual)
+var _cam_manual_pitch_override: bool = false
 var _cam_orbit_yaw: float = 0.0
 var _cam_orbit_pitch: float = CAM_PITCH_DEFAULT
 var _cam_orbit_dist: float = CAM_DIST_DEFAULT
@@ -96,6 +98,7 @@ var _cam_cine_yaw_off: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _cam_cine_tw: Tween = null
 var _cam_turn_yaw_tw: Tween = null
+var _cam_pose_tw: Tween = null
 var _cam_turn_on_arrived: Callable = Callable()
 var _turn_seq: int = 0
 var _cine_banner: Control = null
@@ -160,6 +163,8 @@ var _player_cards: Dictionary = {} # team_idx -> {panel, stars_l, avatar, dice, 
 var _res_star_lbl: Label = null
 var _res_coin_lbl: Label = null
 var _roll_btn: GlassCircleBtn = null
+var _cam_btn: GlassCircleBtn = null
+var _cam_mode_lbl: Label = null
 var _dice_val_lbl: Label = null
 var _chat_lbl: Label = null
 var _retaliate_btn: Button = null
@@ -772,7 +777,8 @@ func start_mode(cfg: Dictionary) -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
-	_rotate_camera_for_turn(_current_team(), true)
+	var init_cam_team: int = _current_team() if (_is_local_pvp and _local_pvp_human_count >= 2) else _human_team
+	_rotate_camera_for_turn(init_cam_team, true)
 	var gm_tag: String = "" if _gameplay_mode == "classic" else (" [%s]" % _gameplay_mode.to_upper())
 	_set_chat("%s: Ayo main Ludo 3D%s di %s!" % [PlayerProfile.player_name(), gm_tag, String(_board_def.get("title", _board_id))])
 	_refresh_hud()
@@ -950,6 +956,109 @@ func _rotate_camera_for_turn(team_idx: int, instant: bool = false, on_arrived: C
 		if cb.is_valid():
 			cb.call()
 	)
+
+func _cancel_camera_pose_tween() -> void:
+	if _cam_pose_tw != null and _cam_pose_tw.is_valid():
+		_cam_pose_tw.kill()
+	_cam_pose_tw = null
+
+func _tween_camera_pitch_dist(target_pitch: float, target_dist: float, dur: float = 0.78) -> void:
+	if _cam == null or _victory_orbit_active:
+		return
+	var tp: float = clampf(target_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
+	var td: float = clampf(target_dist, CAM_DIST_MIN, CAM_DIST_MAX)
+	if absf(tp - _cam_orbit_pitch) < 0.008 and absf(td - _cam_orbit_dist) < 0.08:
+		return
+	_cancel_camera_pose_tween()
+	var sp: float = _cam_orbit_pitch
+	var sd: float = _cam_orbit_dist
+	_cam_pose_tw = create_tween()
+	_cam_pose_tw.tween_method(func(t: float):
+		_cam_orbit_pitch = lerpf(sp, tp, t)
+		_cam_orbit_dist = lerpf(sd, td, t)
+		_cam_top_mode = _cam_orbit_pitch >= deg_to_rad(72.0)
+		_apply_camera_pose()
+	, 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_pose_tw.tween_callback(func():
+		_cam_pose_tw = null
+		_cam_orbit_pitch = tp
+		_cam_orbit_dist = td
+		_cam_top_mode = _cam_orbit_pitch >= deg_to_rad(72.0)
+		_apply_camera_pose()
+	)
+
+func _should_auto_rotate_for_team(team_idx: int) -> bool:
+	if _cam_mode != "auto":
+		return false
+	if _is_local_pvp and _local_pvp_human_count >= 2:
+		# Mabar 1 HP: hanya rotate halus antar pemain HUMAN (saat AI jalan kamera stabil)
+		return _is_local_turn(team_idx)
+	# Solo vs AI / Online 1 Human lokal: tetap stabil di sudut Human (tidak muter saat AI)
+	return team_idx == _human_team and not _cam_manual_pitch_override
+
+func _compute_adaptive_pitch_dist(for_choose_pawn: bool = false) -> Vector2:
+	var board_out: int = 0
+	var cur_out: int = 0
+	var cur_t: int = _current_team() if not _active_teams.is_empty() else _human_team
+	for ti_k in _pawns.keys():
+		var ti: int = int(ti_k)
+		var plist: Array = _pawns[ti_k] as Array
+		for pw_v in plist:
+			var st: int = int((pw_v as Dictionary).get("steps", -1))
+			if st >= 0 and st < 56:
+				board_out += 1
+				if ti == cur_t:
+					cur_out += 1
+	if for_choose_pawn:
+		return Vector2(deg_to_rad(62.0), 21.6)
+	if board_out >= 4 or cur_out >= _pawns_per_player:
+		return Vector2(deg_to_rad(56.0), 21.2)
+	if board_out >= 2 or cur_out >= 2:
+		return Vector2(deg_to_rad(48.0), 20.4)
+	return Vector2(CAM_PITCH_DEFAULT, CAM_DIST_DEFAULT)
+
+func _update_adaptive_camera(for_choose_pawn: bool = false) -> void:
+	if _cam == null or _victory_orbit_active or _cam_mode != "auto" or _cam_manual_pitch_override:
+		return
+	var pd: Vector2 = _compute_adaptive_pitch_dist(for_choose_pawn)
+	_tween_camera_pitch_dist(pd.x, pd.y, 0.72 if for_choose_pawn else 0.88)
+
+func _refresh_cam_mode_ui() -> void:
+	var txt: String = "AUTO"
+	var col: Color = NEON
+	if _cam_mode == "top":
+		txt = "TOP"
+		col = GOLD
+	elif _cam_mode == "lock":
+		txt = "LOCK"
+		col = Color(0.28, 0.94, 0.62)
+	if _cam_btn != null:
+		_cam_btn.set_accent(col)
+	if _cam_mode_lbl != null:
+		_cam_mode_lbl.text = txt
+		_cam_mode_lbl.add_theme_color_override("font_color", col.lightened(0.22))
+
+func _cycle_camera_mode() -> void:
+	if _cam_mode == "auto":
+		_cam_mode = "top"
+		_cam_manual_pitch_override = false
+		_cancel_turn_camera_rotate(true)
+		_tween_camera_pitch_dist(CAM_PITCH_TOP, CAM_DIST_TOP, 0.68)
+		_set_chat("📷 Kamera: TOP (View Atas Penuh — semua pion terlihat jelas)")
+	elif _cam_mode == "top":
+		_cam_mode = "lock"
+		_cam_manual_pitch_override = false
+		_cancel_turn_camera_rotate(true)
+		_cancel_camera_pose_tween()
+		_set_chat("🔒 Kamera: LOCK (Sudut dikunci — bebas geser & zoom manual)")
+	else:
+		_cam_mode = "auto"
+		_cam_manual_pitch_override = false
+		var focus_t: int = _current_team() if (_is_local_pvp and _local_pvp_human_count >= 2 and _is_local_turn(_current_team())) else _human_team
+		_rotate_camera_for_turn(focus_t, false)
+		_update_adaptive_camera(_phase == "choose_pawn" and _is_local_turn(_current_team()))
+		_set_chat("✨ Kamera: AUTO (Smart Adaptive mengikuti papan & giliran Human)")
+	_refresh_cam_mode_ui()
 
 func _apply_camera_pose() -> void:
 	if _cam == null:
@@ -1243,18 +1352,22 @@ func _build_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(root)
 
-	# --- KANAN ATAS: Tombol Bulat Kaca 3D Transparan (Kamera & Kembali, tanpa bar tulisan atas) ---
-	var cam_b := GlassCircleBtn.new(54.0, NEON, "camera")
-	cam_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	cam_b.offset_left = -132; cam_b.offset_right = -78
-	cam_b.offset_top = 14; cam_b.offset_bottom = 68
-	cam_b.pressed.connect(func():
-		_cam_top_mode = not _cam_top_mode
-		_cam_orbit_pitch = CAM_PITCH_TOP if _cam_top_mode else CAM_PITCH_DEFAULT
-		_cam_orbit_dist = CAM_DIST_TOP if _cam_top_mode else CAM_DIST_DEFAULT
-		_apply_camera_pose()
-	)
-	root.add_child(cam_b)
+	# --- KANAN ATAS: Tombol Bulat Kaca 3D Transparan (Kamera 3 Mode AUTO/TOP/LOCK & Kembali) ---
+	_cam_btn = GlassCircleBtn.new(54.0, NEON, "camera")
+	_cam_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_cam_btn.offset_left = -132; _cam_btn.offset_right = -78
+	_cam_btn.offset_top = 14; _cam_btn.offset_bottom = 68
+	_cam_btn.pressed.connect(_cycle_camera_mode)
+	root.add_child(_cam_btn)
+
+	_cam_mode_lbl = UiTheme.label("AUTO", 10, NEON.lightened(0.22), 3)
+	_cam_mode_lbl.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_cam_mode_lbl.offset_left = -136; _cam_mode_lbl.offset_right = -74
+	_cam_mode_lbl.offset_top = 66; _cam_mode_lbl.offset_bottom = 82
+	_cam_mode_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cam_mode_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_cam_mode_lbl)
+	_refresh_cam_mode_ui()
 
 	var exit_b := GlassCircleBtn.new(54.0, Color(0.32, 0.44, 0.64), "back")
 	exit_b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -2040,13 +2153,13 @@ func _begin_turn() -> void:
 		if _dice_val_lbl != null:
 			_dice_val_lbl.text = "GILIRAN %s..." % String(pd["name"]).to_upper()
 
-	# Mulai hitungan waktu / aksi AI setelah kamera selesai berotasi on posisi
-	_rotate_camera_for_turn(cur_t, false, func():
+	# Mulai hitungan waktu / aksi AI setelah kamera selesai berotasi on posisi (jika memang perlu rotate)
+	var start_turn_timers: Callable = func():
 		if not is_inside_tree() or _phase != "wait_roll" or _current_team() != cur_t or _turn_seq != my_seq:
 			return
 		if bool(pd["is_ai"]):
 			if _sync.can_run_authority():
-				get_tree().create_timer(0.42).timeout.connect(func():
+				get_tree().create_timer(0.45).timeout.connect(func():
 					if is_inside_tree() and _phase == "wait_roll" and _current_team() == cur_t and _turn_seq == my_seq:
 						_do_roll()
 				)
@@ -2056,7 +2169,12 @@ func _begin_turn() -> void:
 		elif _sync.is_host():
 			_roll_countdown = ROLL_TURN_TIMEOUT
 			_roll_countdown_active = true
-	)
+
+	_update_adaptive_camera(false)
+	if _should_auto_rotate_for_team(cur_t):
+		_rotate_camera_for_turn(cur_t, false, start_turn_timers)
+	else:
+		start_turn_timers.call()
 
 func _request_local_roll() -> void:
 	if _phase != "wait_roll":
@@ -2280,6 +2398,7 @@ func _on_roll_finished() -> void:
 			_execute_move(cur_t, int(_movable_pawns[0]), _dice_val)
 		elif _is_local_turn(cur_t):
 			_phase = "choose_pawn"
+			_update_adaptive_camera(true)
 			_set_chat("Dadu %d! Pilih unit 1-4 atau ketuk langsung di papan (20 dtk)." % _dice_val)
 			_highlight_movable_pawns(cur_t, _movable_pawns)
 			_show_pawn_choice_bar(cur_t, _movable_pawns)
@@ -2591,6 +2710,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var pts2: Array = _cam_touches.values()
 			var cur_dist: float = (pts2[0] as Vector2).distance_to(pts2[1] as Vector2)
 			if _cam_pinch_prev_dist > 1.0:
+				_cancel_camera_pose_tween()
+				_cam_manual_pitch_override = true
 				var d_pinch: float = cur_dist - _cam_pinch_prev_dist
 				_cam_orbit_dist = clampf(_cam_orbit_dist - d_pinch * 0.025, CAM_DIST_MIN, CAM_DIST_MAX)
 				_apply_camera_pose()
@@ -2601,6 +2722,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var delta: Vector2 = sd.position - _cam_drag_last_pos
 			if delta.length() > 6.0 or _cam_drag_active:
 				_cancel_turn_camera_rotate(true)
+				_cancel_camera_pose_tween()
+				_cam_manual_pitch_override = true
 				_cam_drag_active = true
 				_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta.x * 0.0085, -PI, PI)
 				_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
@@ -2613,10 +2736,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_cancel_camera_pose_tween()
+			_cam_manual_pitch_override = true
 			_cam_orbit_dist = clampf(_cam_orbit_dist - 1.1, CAM_DIST_MIN, CAM_DIST_MAX)
 			_apply_camera_pose()
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_cancel_camera_pose_tween()
+			_cam_manual_pitch_override = true
 			_cam_orbit_dist = clampf(_cam_orbit_dist + 1.1, CAM_DIST_MIN, CAM_DIST_MAX)
 			_apply_camera_pose()
 			return
@@ -2638,6 +2765,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var delta_m: Vector2 = mm.position - _cam_drag_last_pos
 		if delta_m.length() > 6.0 or _cam_drag_active:
 			_cancel_turn_camera_rotate(true)
+			_cancel_camera_pose_tween()
+			_cam_manual_pitch_override = true
 			_cam_drag_active = true
 			_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta_m.x * 0.0085, -PI, PI)
 			_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta_m.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
@@ -4475,7 +4604,8 @@ func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String
 	_cam_cine_dist = 18.5
 	_cam_cine_pitch = deg_to_rad(38.0)
 	_cam_cine_yaw_off = 0.0
-	_cancel_turn_camera_rotate()
+	_cancel_turn_camera_rotate(false)
+	_cancel_camera_pose_tween()
 	_victory_orbit_active = true
 	_victory_vfx_cd = 2.2
 	if _cam_cine_tw != null and _cam_cine_tw.is_valid():
