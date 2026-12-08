@@ -58,7 +58,12 @@ var _board_ids: Array = []
 var _pawn_list: Array = []
 var _pawn_idx_lbl: Label = null
 
-var _play_mode: String = "offline" # "offline" (VS AI) | "online" (Mabar / Quick Match)
+var _play_mode: String = "offline" # "offline" (VS AI) | "local_pvp" (Mabar 1 HP) | "online" (Mabar / Quick Match)
+var _count_row: Control = null
+var _local_pvp_box: PanelContainer = null
+var _local_pvp_hdr_lbl: Label = null
+var _local_slots: Dictionary = {} # TeamColors idx (0..3) -> {"role": "player"|"ai"|"off", "name": String}
+var _local_slot_ui: Dictionary = {} # TeamColors idx (0..3) -> {"card": PanelContainer, "name_ed": LineEdit, "btns": Dictionary}
 var _online_box: PanelContainer = null
 var _online_idle_box: VBoxContainer = null
 var _online_room_box: VBoxContainer = null
@@ -495,8 +500,11 @@ func _build_sub_menu_view() -> Control:
 	_tab_match_box.add_theme_constant_override("separation", 14)
 	rcol.add_child(_tab_match_box)
 
-	_mode_opt = ToonKit.dropdown([[0, "OFFLINE · VS AI"], [1, "ONLINE · MABAR"]])
-	_mode_opt.item_selected.connect(func(i: int): _set_play_mode("online" if _mode_opt.get_item_id(i) == 1 else "offline"))
+	_mode_opt = ToonKit.dropdown([[0, "OFFLINE · VS AI"], [2, "OFFLINE · MABAR 1 HP (PvP)"], [1, "ONLINE · MABAR"]])
+	_mode_opt.item_selected.connect(func(i: int):
+		var mid: int = _mode_opt.get_item_id(i)
+		_set_play_mode("online" if mid == 1 else ("local_pvp" if mid == 2 else "offline"))
+	)
 	_tab_match_box.add_child(ToonKit.form_row("friends", "MODE", _mode_opt))
 
 	_count_opt = ToonKit.dropdown([[2, "2P · 1v1"], [4, "4P · vs 3 AI"]])
@@ -504,7 +512,8 @@ func _build_sub_menu_view() -> Control:
 		_player_count = _count_opt.get_item_id(i)
 		_refresh_option_buttons()
 	)
-	_tab_match_box.add_child(ToonKit.form_row("friends", "PEMAIN", _count_opt))
+	_count_row = ToonKit.form_row("friends", "PEMAIN", _count_opt)
+	_tab_match_box.add_child(_count_row)
 
 	_format_opt = ToonKit.dropdown([[4, "KLASIK (4 PION)"], [2, "CEPAT (2 PION)"]])
 	_format_opt.item_selected.connect(func(i: int):
@@ -516,6 +525,10 @@ func _build_sub_menu_view() -> Control:
 	for ob in [_mode_opt, _count_opt, _format_opt]:
 		ToonSkin.button(ob as Button, "dropdown", 22.0, 48.0, 22.0)
 		(ob as OptionButton).add_theme_icon_override("arrow", ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8)))
+
+	_local_pvp_box = _build_local_pvp_panel()
+	_local_pvp_box.visible = false
+	_tab_match_box.add_child(_local_pvp_box)
 
 	_online_box = _build_online_inline_panel()
 	_online_box.visible = false
@@ -802,6 +815,35 @@ func _on_start_pressed() -> void:
 		"gameplay_mode": _gameplay_mode,
 	}
 	opts["dice_seed"] = absi(randi()) | 1
+	if _play_mode == "local_pvp" and not _net_active():
+		_init_local_slots_if_empty()
+		var cnts: Dictionary = _local_pvp_counts()
+		if int(cnts["total"]) < 2 or int(cnts["players"]) < 1:
+			if _summary_lbl != null:
+				_summary_lbl.text = "Pilih minimal 2 warna aktif (minimal 1 PLAYER)!"
+			return
+		var slots_out: Dictionary = {}
+		var p_ord: int = 0
+		var my_pc: int = clampi(int(_state.get("pc", 0)), 0, 3)
+		for ci in range(4):
+			var sd: Dictionary = _local_slots.get(ci, {"role": "off", "name": ""}) as Dictionary
+			var role: String = String(sd.get("role", "off"))
+			var nm: String = String(sd.get("name", "")).strip_edges()
+			if role == "player":
+				p_ord += 1
+				if nm == "":
+					if ci == my_pc or (p_ord == 1 and String((_local_slots.get(my_pc, {}) as Dictionary).get("role", "off")) != "player"):
+						nm = PlayerProfile.player_name()
+					else:
+						nm = "Pemain %s" % TeamColors.short_name(ci)
+			slots_out[ci] = {"role": role, "name": nm}
+		opts["player_count"] = int(cnts["total"])
+		opts["local_pvp"] = {
+			"enabled": true,
+			"slots": slots_out,
+		}
+		start_mode_requested.emit("ludo", opts)
+		return
 	if _net_active():
 		if not MabarNet.is_host:
 			if _summary_lbl != null:
@@ -856,11 +898,18 @@ func _refresh_option_buttons() -> void:
 		var i4: int = _count_opt.get_item_index(4)
 		if i4 >= 0:
 			_count_opt.set_item_text(i4, "4P · ONLINE" if _play_mode == "online" else "4P · vs 3 AI")
+	if _count_row != null:
+		_count_row.visible = (_play_mode != "local_pvp")
+	if _local_pvp_box != null:
+		_local_pvp_box.visible = (_play_mode == "local_pvp")
+	if _play_mode == "local_pvp":
+		_init_local_slots_if_empty()
+		_refresh_local_pvp_panel()
 	if _online_box != null:
 		_online_box.visible = (_play_mode == "online")
 	_refresh_online_inline_panel()
 
-	ToonKit.select_id(_mode_opt, 1 if _play_mode == "online" else 0)
+	ToonKit.select_id(_mode_opt, 1 if _play_mode == "online" else (2 if _play_mode == "local_pvp" else 0))
 	ToonKit.select_id(_count_opt, _player_count)
 	ToonKit.select_id(_format_opt, _pawns_per_player)
 	_dice_id = PlayerProfile.dice_id()
@@ -935,13 +984,218 @@ func _refresh_option_buttons() -> void:
 		else:
 			var p_nm: String = String(PawnCatalog.find_pawn(_pawn_id).get("name", "Buddy Klasik"))
 			var gm_nm: String = String(_gameplay_mode_info(_gameplay_mode).get("title", "KLASIK"))
-			_summary_lbl.text = "%s · %dP · %d Pion · %s · %s" % [
-				gm_nm,
-				_player_count,
-				_pawns_per_player,
-				p_nm,
-				LudoCatalog.get_board_title(_board_id),
-			]
+			if _play_mode == "local_pvp":
+				var cnts: Dictionary = _local_pvp_counts()
+				var p_c: int = int(cnts["players"])
+				var ai_c: int = int(cnts["ais"])
+				if int(cnts["total"]) < 2 or p_c < 1:
+					_summary_lbl.text = "⚠ Pilih minimal 2 warna aktif (minimal 1 PLAYER)!"
+				else:
+					var ai_part: String = (" + %d AI" % ai_c) if ai_c > 0 else ""
+					_summary_lbl.text = "MABAR 1 HP · %d Player%s · %s · %d Pion · %s" % [
+						p_c,
+						ai_part,
+						gm_nm,
+						_pawns_per_player,
+						LudoCatalog.get_board_title(_board_id),
+					]
+			else:
+				_summary_lbl.text = "%s · %dP · %d Pion · %s · %s" % [
+					gm_nm,
+					_player_count,
+					_pawns_per_player,
+					p_nm,
+					LudoCatalog.get_board_title(_board_id),
+				]
+
+# ---------------------------------------------------------------- PANEL MABAR OFFLINE 1 HP (PvP 1-4)
+func _init_local_slots_if_empty() -> void:
+	if _local_slots.size() == 4:
+		return
+	var pc: int = clampi(int(_state.get("pc", 0)), 0, 3)
+	var diag: int = (pc + 2) % 4
+	_local_slots.clear()
+	for ci in range(4):
+		var role: String = "off"
+		if ci == pc or ci == diag:
+			role = "player"
+		_local_slots[ci] = {"role": role, "name": ""}
+
+func _local_pvp_counts() -> Dictionary:
+	var p_cnt: int = 0
+	var ai_cnt: int = 0
+	for ci in range(4):
+		var r: String = String((_local_slots.get(ci, {}) as Dictionary).get("role", "off"))
+		if r == "player":
+			p_cnt += 1
+		elif r == "ai":
+			ai_cnt += 1
+	return {"players": p_cnt, "ais": ai_cnt, "total": p_cnt + ai_cnt}
+
+func _set_local_slot_role(color_idx: int, role: String) -> void:
+	_init_local_slots_if_empty()
+	var sd: Dictionary = _local_slots.get(color_idx, {"role": "off", "name": ""}) as Dictionary
+	sd["role"] = role
+	_local_slots[color_idx] = sd
+	_refresh_option_buttons()
+
+func _style_slot_role_btn(b: Button, role: String, active: bool) -> void:
+	var bg: Color = Color(0.06, 0.14, 0.34, 0.85)
+	var bd: Color = Color(0.32, 0.50, 0.80, 0.55)
+	var fg: Color = Color(0.76, 0.86, 1.0)
+	if active:
+		if role == "player":
+			bg = Color(0.14, 0.78, 0.44, 0.98)
+			bd = Color(0.78, 1.0, 0.84)
+			fg = Color(0.02, 0.14, 0.06)
+		elif role == "ai":
+			bg = Color(0.96, 0.62, 0.14, 0.98)
+			bd = Color(1.0, 0.92, 0.66)
+			fg = Color(0.18, 0.08, 0.0)
+		else:
+			bg = Color(0.38, 0.42, 0.52, 0.95)
+			bd = Color(0.76, 0.80, 0.88)
+			fg = Color(1.0, 1.0, 1.0)
+	var sb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(bg, 10, bd, 2, 2 if active else 0), 4.0, 2.0, 4.0, 2.0)
+	for st_name in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st_name, sb)
+	for c_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(c_name, fg)
+	b.add_theme_font_size_override("font_size", 11)
+
+func _build_local_pvp_panel() -> PanelContainer:
+	_init_local_slots_if_empty()
+	_local_slot_ui.clear()
+
+	var box := PanelContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.05, 0.17, 0.52, 0.90), 20, Color(0.46, 0.82, 1.0, 0.65), 2), 10.0, 8.0, 10.0, 8.0))
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	box.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	vb.add_child(hdr)
+	hdr.add_child(ToonKit.ToonPill.new("MABAR 1 HP", Color(0.16, 0.82, 0.52), Color(0.02, 0.12, 0.08), 11))
+	_local_pvp_hdr_lbl = UiTheme.label("Atur tiap warna: PLAYER, AI, atau OFF", 11, Color(0.84, 0.95, 1.0), 2)
+	_local_pvp_hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_local_pvp_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_local_pvp_hdr_lbl.clip_text = true
+	hdr.add_child(_local_pvp_hdr_lbl)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	vb.add_child(grid)
+
+	for ci in range(4):
+		var cap_ci: int = ci
+		var tcol: Color = ToonStyle.team_btn_color(ci)
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.12, 0.36, 0.94), 14, tcol, 2), 8.0, 6.0, 8.0, 6.0))
+		grid.add_child(card)
+
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 5)
+		card.add_child(cv)
+
+		var top_r := HBoxContainer.new()
+		top_r.add_theme_constant_override("separation", 6)
+		cv.add_child(top_r)
+
+		var badge := ToonKit.ToonPill.new(TeamColors.short_name(ci).to_upper(), tcol, ToonStyle.contrast_text(tcol), 11)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top_r.add_child(badge)
+
+		var name_ed := LineEdit.new()
+		name_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_ed.custom_minimum_size = Vector2(0, 26)
+		name_ed.max_length = 14
+		name_ed.placeholder_text = "Pemain %s" % TeamColors.short_name(ci)
+		name_ed.add_theme_font_size_override("font_size", 12)
+		name_ed.add_theme_color_override("font_color", Color(1, 1, 1))
+		name_ed.add_theme_color_override("font_placeholder_color", Color(0.68, 0.80, 0.96, 0.72))
+		name_ed.add_theme_color_override("font_uneditable_color", Color(0.72, 0.82, 0.94, 0.78))
+		var ed_sb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(Color(0.02, 0.08, 0.24, 0.88), 8, Color(0.42, 0.68, 1.0, 0.45), 1), 6.0, 2.0, 6.0, 2.0)
+		name_ed.add_theme_stylebox_override("normal", ed_sb)
+		name_ed.add_theme_stylebox_override("focus", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.14, 0.36, 0.96), 8, GOLD, 2), 6.0, 2.0, 6.0, 2.0))
+		name_ed.add_theme_stylebox_override("read_only", ToonStyle.with_margins(ToonStyle.sbox(Color(0.03, 0.08, 0.20, 0.55), 8, Color(0.32, 0.44, 0.66, 0.28), 1), 6.0, 2.0, 6.0, 2.0))
+		name_ed.text_changed.connect(func(new_t: String):
+			var sd: Dictionary = _local_slots.get(cap_ci, {"role": "off", "name": ""}) as Dictionary
+			if String(sd.get("role", "off")) == "player":
+				sd["name"] = new_t
+				_local_slots[cap_ci] = sd
+		)
+		top_r.add_child(name_ed)
+
+		var btn_r := HBoxContainer.new()
+		btn_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_r.add_theme_constant_override("separation", 4)
+		cv.add_child(btn_r)
+
+		var btns: Dictionary = {}
+		for r_item in [["player", "PLAYER"], ["ai", "AI"], ["off", "OFF"]]:
+			var rk: String = String(r_item[0])
+			var rl: String = String(r_item[1])
+			var b := Button.new()
+			b.text = rl
+			b.focus_mode = Control.FOCUS_NONE
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(0, 28)
+			b.pressed.connect(func(): _set_local_slot_role(cap_ci, rk))
+			btn_r.add_child(b)
+			btns[rk] = b
+
+		_local_slot_ui[ci] = {"card": card, "name_ed": name_ed, "btns": btns}
+
+	_refresh_local_pvp_panel()
+	return box
+
+func _refresh_local_pvp_panel() -> void:
+	if _local_slot_ui.is_empty():
+		return
+	_init_local_slots_if_empty()
+	var my_pc: int = clampi(int(_state.get("pc", 0)), 0, 3)
+	var cnts: Dictionary = _local_pvp_counts()
+	if _local_pvp_hdr_lbl != null:
+		var p_c: int = int(cnts["players"])
+		var ai_c: int = int(cnts["ais"])
+		_local_pvp_hdr_lbl.text = "%d Player · %d AI · %d Aktif (min. 2 warna)" % [p_c, ai_c, int(cnts["total"])]
+	for ci in range(4):
+		var ui: Dictionary = _local_slot_ui.get(ci, {}) as Dictionary
+		if ui.is_empty():
+			continue
+		var sd: Dictionary = _local_slots.get(ci, {"role": "off", "name": ""}) as Dictionary
+		var role: String = String(sd.get("role", "off"))
+		var card: PanelContainer = ui["card"] as PanelContainer
+		var name_ed: LineEdit = ui["name_ed"] as LineEdit
+		var btns: Dictionary = ui["btns"] as Dictionary
+		var tcol: Color = ToonStyle.team_btn_color(ci)
+		var is_off: bool = (role == "off")
+		card.modulate = Color(0.62, 0.66, 0.76, 0.78) if is_off else Color(1, 1, 1, 1)
+		var bd_col: Color = Color(0.32, 0.42, 0.58, 0.50) if is_off else tcol
+		card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.12, 0.36, 0.94), 14, bd_col, 2), 8.0, 6.0, 8.0, 6.0))
+		if role == "player":
+			name_ed.editable = true
+			name_ed.placeholder_text = PlayerProfile.player_name() if ci == my_pc else ("Pemain %s" % TeamColors.short_name(ci))
+			var saved_nm: String = String(sd.get("name", ""))
+			if name_ed.text != saved_nm:
+				name_ed.text = saved_nm
+		elif role == "ai":
+			name_ed.editable = false
+			name_ed.text = "Bot AI"
+		else:
+			name_ed.editable = false
+			name_ed.text = "Nonaktif"
+		for rk in ["player", "ai", "off"]:
+			var btn: Button = btns.get(rk, null) as Button
+			if btn != null:
+				_style_slot_role_btn(btn, rk, role == rk)
 
 # ---------------------------------------------------------------- KARTU PELUNCUR MABAR ONLINE
 func _build_online_inline_panel() -> PanelContainer:
@@ -1022,11 +1276,13 @@ func _build_online_inline_panel() -> PanelContainer:
 	return box
 
 func _set_play_mode(mode_id: String) -> void:
-	var target: String = "online" if mode_id == "online" else "offline"
+	var target: String = "online" if mode_id == "online" else ("local_pvp" if mode_id == "local_pvp" else "offline")
 	if target == _play_mode:
 		return
 	_play_mode = target
-	if _play_mode == "offline" and _net_active():
+	if _play_mode == "local_pvp":
+		_init_local_slots_if_empty()
+	if _play_mode != "online" and _net_active():
 		MabarNet.disconnect_room()
 	_refresh_option_buttons()
 
@@ -1099,6 +1355,11 @@ func _refresh_mabar_start(all_unlocked: bool) -> void:
 	elif _play_mode == "online":
 		_start_btn.text = "⚡ CARI LAWAN ONLINE »"
 		_start_btn.disabled = false
+	elif _play_mode == "local_pvp":
+		var cnts: Dictionary = _local_pvp_counts()
+		var ok_pvp: bool = (int(cnts["total"]) >= 2 and int(cnts["players"]) >= 1)
+		_start_btn.text = ("MULAI MABAR %dP »" % int(cnts["total"])) if ok_pvp else "PILIH MIN. 2 WARNA"
+		_start_btn.disabled = not ok_pvp
 	else:
 		_start_btn.disabled = false
 	_start_btn.queue_redraw()

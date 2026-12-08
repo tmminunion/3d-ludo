@@ -85,3 +85,10 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
 - **Plugin Android (`android_plugin_firebase/`):** Satu plugin gabungan `LudoFirebaseAnalytics` (`LudoFirebaseAnalytics.java` + `LudoFirebaseMessagingService.java`) yang membawa `com.google.firebase:firebase-analytics:22.2.0` dan `com.google.firebase:firebase-messaging:24.1.0`, dibuild otomatis di CI (`release-production.yml`) bersama `FIREBASE_GOOGLE_SERVICES_B64` → `android/build/google-services.json`.
 - **Kanal & Izin Notifikasi:** Notification channel default `ludo3d_general` dibuat otomatis di Android 8+, sedangkan izin runtime `POST_NOTIFICATIONS` untuk Android 13+ diminta sekali secara halus melalui `AnalyticsManager.ensure_notification_permission_once()` saat pemain masuk ke `LudoMainLobby`.
 - **API GDScript (`scripts/AnalyticsManager.gd`):** Auto-request FCM token dan auto-subscribe ke topik broadcast `all_players` di Android, serta menyediakan `subscribe_topic`, `unsubscribe_topic`, `get_fcm_token`, `get_initial_push_data`, dan signal `fcm_token_received` / `fcm_message_received`.
+
+---
+
+## 9. Mode Mabar Offline 1 HP (Local Pass & Play PvP 1–4 Pemain)
+- **Konfigurasi Sub-Menu (`modes/ludo/LudoLobby.gd`):** Pilihan mode **`OFFLINE · MABAR 1 HP (PvP)`** menampilkan grid 4 slot warna (**Biru, Merah, Kuning, Hijau**), masing-masing dapat diatur langsung ke **`PLAYER`**, **`AI`**, atau **`OFF`**, lengkap dengan kolom nama pemain untuk slot `PLAYER` dan validasi minimal 2 warna aktif (minimal 1 `PLAYER`).
+- **Kontrak Payload (`opts["local_pvp"]`):** `{"enabled": true, "slots": {team_color_idx: {"role": "player"|"ai"|"off", "name": String}}}` dipetakan ke indeks papan Ludo melalui `TEAM_COLOR_TO_LUDO` di `modes/ludo/LudoMode.gd`.
+- **Aturan Gameplay & Fair Ranking (`modes/ludo/LudoMode.gd`):** Mendukung 2, 3, atau 4 warna aktif (campuran Player & AI), tombol dadu & indikator giliran berganti warna/nama sesuai pemain aktif, pertandingan berlanjut otomatis bila masih ada pemain manusia lain yang belum finis, dan pertandingan Pass & Play dengan ≥2 pemain manusia bersifat friendly (tidak melapor/mengubah PTS rank kompetitif server).

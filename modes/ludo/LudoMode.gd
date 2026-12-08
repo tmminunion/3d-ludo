@@ -39,6 +39,10 @@ var _player_count: int = 4
 var _pawns_per_player: int = 4
 var _human_team: int = 0
 var _active_teams: Array = [0, 1, 2, 3]
+var _is_local_pvp: bool = false
+var _local_pvp_human_count: int = 1
+var _local_slot_roles: Dictionary = {} # ludo_team (0..3) -> "player" | "ai" | "off"
+var _local_slot_names: Dictionary = {} # ludo_team (0..3) -> String
 
 var _tile_h: float = 0.22
 var _team_colors: Array = []
@@ -645,6 +649,10 @@ func start_mode(cfg: Dictionary) -> void:
 	var mabar_cfg: Dictionary = opts.get("mabar", {}) as Dictionary
 	var mabar_node: Node = get_node_or_null("/root/MabarNet")
 	var _analytics_mabar: bool = false
+	_is_local_pvp = false
+	_local_pvp_human_count = 1
+	_local_slot_roles.clear()
+	_local_slot_names.clear()
 	if _sync.setup(mabar_cfg, TEAM_COLOR_TO_LUDO, mabar_node):
 		_analytics_mabar = true
 		if not _sync.peer_left_team.is_connected(_on_sync_peer_left):
@@ -660,14 +668,46 @@ func start_mode(cfg: Dictionary) -> void:
 		_human_team = _sync.my_team()
 		_active_teams = _sync.canonical_active_teams(_player_count)
 	else:
-		_human_team = int(TEAM_COLOR_TO_LUDO[pc_idx])
-		if _player_count == 2:
-			_active_teams = [_human_team, (_human_team + 2) % 4]
-		else:
-			_active_teams = [_human_team, (_human_team + 1) % 4, (_human_team + 2) % 4, (_human_team + 3) % 4]
+		var lpvp_v: Variant = opts.get("local_pvp", {})
+		var lpvp: Dictionary = (lpvp_v as Dictionary) if (lpvp_v is Dictionary) else {}
+		if bool(lpvp.get("enabled", false)) and (lpvp.get("slots", null) is Dictionary):
+			var raw_slots: Dictionary = lpvp["slots"] as Dictionary
+			var active_raw: Array = []
+			var human_teams: Array = []
+			for ci in range(4):
+				var ludo_ti: int = int(TEAM_COLOR_TO_LUDO[ci])
+				var sd_v: Variant = raw_slots.get(ci, raw_slots.get(str(ci), {}))
+				var sd: Dictionary = (sd_v as Dictionary) if (sd_v is Dictionary) else {}
+				var role: String = String(sd.get("role", "off")).strip_edges().to_lower()
+				if not (role in ["player", "ai", "off"]):
+					role = "off"
+				_local_slot_roles[ludo_ti] = role
+				_local_slot_names[ludo_ti] = String(sd.get("name", "")).strip_edges()
+			for lti in range(4):
+				var r: String = String(_local_slot_roles.get(lti, "off"))
+				if r != "off":
+					active_raw.append(lti)
+				if r == "player":
+					human_teams.append(lti)
+			if active_raw.size() >= 2 and not human_teams.is_empty():
+				_is_local_pvp = true
+				_local_pvp_human_count = human_teams.size()
+				var pref_ludo: int = int(TEAM_COLOR_TO_LUDO[pc_idx])
+				_human_team = pref_ludo if human_teams.has(pref_ludo) else int(human_teams[0])
+				var start_i: int = active_raw.find(_human_team)
+				_active_teams = []
+				for k in range(active_raw.size()):
+					_active_teams.append(int(active_raw[(start_i + k) % active_raw.size()]))
+				_player_count = _active_teams.size()
+		if not _is_local_pvp:
+			_human_team = int(TEAM_COLOR_TO_LUDO[pc_idx])
+			if _player_count == 2:
+				_active_teams = [_human_team, (_human_team + 2) % 4]
+			else:
+				_active_teams = [_human_team, (_human_team + 1) % 4, (_human_team + 2) % 4, (_human_team + 3) % 4]
 	AnalyticsManager.log_event("match_start", {
 		"map_id": _board_id,
-		"mode": "mabar" if _analytics_mabar else "solo",
+		"mode": "mabar" if _analytics_mabar else ("local_pvp" if _is_local_pvp else "solo"),
 		"gameplay_mode": _gameplay_mode,
 		"player_count": _player_count,
 		"map_bonus_rp": LudoCatalog.get_board_rank_bonus(_board_id),
@@ -1000,7 +1040,7 @@ func _setup_players_and_pawns() -> void:
 	var online_mabar: bool = _is_online_mabar()
 	var ai_slots: Array = []
 	for ti in _active_teams:
-		var slot_is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else (int(ti) != _human_team)
+		var slot_is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else ((String(_local_slot_roles.get(int(ti), "ai")) == "ai") if _is_local_pvp else (int(ti) != _human_team))
 		if slot_is_ai:
 			ai_slots.append(ti)
 	if not ai_slots.is_empty():
@@ -1017,7 +1057,7 @@ func _setup_players_and_pawns() -> void:
 
 	var ai_i: int = 0
 	for ti in _active_teams:
-		var is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else (int(ti) != _human_team)
+		var is_ai: bool = (not _sync.is_team_human(int(ti))) if online_mabar else ((String(_local_slot_roles.get(int(ti), "ai")) == "ai") if _is_local_pvp else (int(ti) != _human_team))
 		var pname: String = PlayerProfile.player_name()
 		var av_id: String = PlayerProfile.avatar_id()
 		var ai_pid: String = ""
@@ -1034,6 +1074,14 @@ func _setup_players_and_pawns() -> void:
 			var remote_nm: String = _sync.team_owner_name(int(ti))
 			pname = remote_nm if remote_nm != "" else ("Pemain %d" % (int(ti) + 1))
 			av_id = String(AI_AVATARS[int(ti) % AI_AVATARS.size()])
+		elif _is_local_pvp:
+			var custom_nm: String = String(_local_slot_names.get(int(ti), "")).strip_edges()
+			if custom_nm != "":
+				pname = custom_nm
+			elif int(ti) != _human_team:
+				pname = "Pemain %s" % String(TEAM_LABELS[int(ti) % TEAM_LABELS.size()])
+			if int(ti) != _human_team:
+				av_id = String(AI_AVATARS[int(ti) % AI_AVATARS.size()])
 		_players[ti] = {
 			"name": pname,
 			"player_id": ai_pid,
@@ -1505,7 +1553,8 @@ func _build_hud() -> void:
 			av_tex = AvatarCatalog.load_avatar(a_av_id)
 			ai_av_i += 1
 		else:
-			av_tex = AvatarCatalog.load_avatar(PlayerProfile.avatar_id())
+			var h_av_id: String = String(pd.get("avatar_id", PlayerProfile.avatar_id()))
+			av_tex = AvatarCatalog.load_avatar(h_av_id)
 		if av_tex == null:
 			av_tex = UiTheme.get_portraits()[int(ti) % UiTheme.get_portraits().size()] as Texture2D
 		var av := LudoAvatarBadge.new(av_tex, tc, "star" if is_ai else "crown", 54.0)
@@ -1704,8 +1753,9 @@ func _build_hud() -> void:
 			if now_ms < _emote_cooldown_until:
 				return
 			_emote_cooldown_until = now_ms + 2000
-			var tgt: int = _current_gift_target() if ecat == "throw" else -1
-			_execute_rich_emote(_human_team, eid, tgt)
+			var actor_t: int = _current_team() if (_is_local_pvp and _is_local_turn(_current_team())) else _human_team
+			var tgt: int = (_pick_emote_target(actor_t) if (_is_local_pvp and actor_t != _human_team) else _current_gift_target()) if ecat == "throw" else -1
+			_execute_rich_emote(actor_t, eid, tgt)
 			if _is_online_mabar():
 				_sync.broadcast_my_emote("%s:%d" % [eid, tgt] if tgt >= 0 else eid)
 			if _emote_panel != null:
@@ -1808,16 +1858,19 @@ func _refresh_hud() -> void:
 		if is_cur and not is_rolling and _phase != "wait_roll" and fin_rank == 0:
 			card_d["last_val"] = _dice_val
 		(card_d["dice"] as LudoDiceIcon).set_state(int(card_d["last_val"]), is_cur and fin_rank == 0, is_rolling, fin_rank)
-		if int(ti) == _human_team and _res_star_lbl != null:
-			_res_star_lbl.text = str(int(pd["stars"]))
+		if _res_star_lbl != null:
+			var star_owner: int = cur_t if (_is_local_pvp and _is_local_turn(cur_t)) else _human_team
+			if int(ti) == star_owner:
+				_res_star_lbl.text = str(int(pd["stars"]))
 
 	var can_human_roll: bool = (_phase == "wait_roll" and _is_local_turn(cur_t) and not _sync.pending_roll_req)
 	_set_dice_collider_enabled(can_human_roll)
 	if _roll_btn != null:
 		_roll_btn.disabled = not can_human_roll
 		_roll_btn.pulse_glow = can_human_roll
-		if _team_colors.size() > _human_team:
-			_roll_btn.set_accent((_team_colors[_human_team] as Color) if can_human_roll else Color(0.28, 0.40, 0.58))
+		var btn_col_t: int = cur_t if (can_human_roll and _team_colors.size() > cur_t) else _human_team
+		if _team_colors.size() > btn_col_t:
+			_roll_btn.set_accent((_team_colors[btn_col_t] as Color) if can_human_roll else Color(0.28, 0.40, 0.58))
 	if _minimap != null:
 		_minimap.queue_redraw()
 
@@ -1857,7 +1910,12 @@ func _begin_turn() -> void:
 			_roll_btn.timer_sec = int(ROLL_TURN_TIMEOUT)
 			_roll_btn.queue_redraw()
 		if _dice_val_lbl != null:
-			_dice_val_lbl.text = "GILIRANMU · 10s"
+			if _is_local_pvp and _local_pvp_human_count > 1:
+				_dice_val_lbl.text = "GILIRAN %s · 10s" % String(pd["name"]).to_upper()
+			else:
+				_dice_val_lbl.text = "GILIRANMU · 10s"
+		if _is_local_pvp and _local_pvp_human_count > 1:
+			_set_chat("🎲 Giliran %s (%s) — kocok dadu!" % [String(pd["name"]), String(TEAM_LABELS[cur_t % TEAM_LABELS.size()])])
 	else:
 		# Giliran pemain manusia lain (remote peer di Mabar)
 		if _roll_btn != null:
@@ -3177,7 +3235,14 @@ func _on_team_finished(team_idx: int) -> void:
 		_finish_game(int(_finish_order[0]))
 		return
 	_refresh_hud()
-	if team_idx == _human_team and not _human_done_prompted:
+	var other_human_playing: bool = false
+	if _is_local_pvp:
+		for t in _active_teams:
+			var ti_c: int = int(t)
+			if ti_c != team_idx and not _team_done(ti_c) and not bool((_players.get(ti_c, {}) as Dictionary).get("is_ai", true)):
+				other_human_playing = true
+				break
+	if not other_human_playing and team_idx == _human_team and not _human_done_prompted:
 		_human_done_prompted = true
 		_show_human_finished_modal(place)
 		if _is_online_mabar():
@@ -3296,6 +3361,10 @@ func _finish_game(winner_t: int) -> void:
 	var human_won: bool = (human_place == 1)
 	var hpd: Dictionary = _players[_human_team] as Dictionary
 	var wpd: Dictionary = _players[winner_t] as Dictionary
+	var is_party_pvp: bool = (_is_local_pvp and _local_pvp_human_count >= 2)
+	if is_party_pvp:
+		human_won = not bool(wpd.get("is_ai", true))
+		human_place = 1
 	if _finish_prompt != null and is_instance_valid(_finish_prompt):
 		_finish_prompt.queue_free()
 		_finish_prompt = null
@@ -3303,13 +3372,16 @@ func _finish_game(winner_t: int) -> void:
 	_refresh_hud()
 	_record_ranking_once()
 
-	_play_victory_cinematic(winner_t, human_won, String(wpd["name"]), int(hpd["stars"]), int(hpd["captures"]), human_place)
+	var show_pd: Dictionary = wpd if is_party_pvp else hpd
+	_play_victory_cinematic(winner_t, human_won, String(wpd["name"]), int(show_pd["stars"]), int(show_pd["captures"]), human_place)
 
 func _record_ranking_once() -> void:
 	if _recorded:
 		return
 	_recorded = true
 	_last_match_reward = {}
+	if _is_local_pvp and _local_pvp_human_count >= 2:
+		return
 	var placements_map: Dictionary = _compute_ludo_placements()
 	var human_place: int = int(placements_map.get(_human_team, _active_teams.size()))
 	var human_won: bool = (human_place == 1)
@@ -3425,14 +3497,16 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 		cr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title_row.add_child(cr)
-	var title_s: String = "JUARA LUDO 3D!" if human_won else "KALAH · COBA LAGI!"
+	var is_party_pvp: bool = (_is_local_pvp and _local_pvp_human_count >= 2)
+	var title_s: String = ("🏆 %s JUARA!" % winner_name.to_upper()) if (is_party_pvp and human_won) else (("🤖 %s MENANG!" % winner_name.to_upper()) if is_party_pvp else ("JUARA LUDO 3D!" if human_won else "KALAH · COBA LAGI!"))
 	var title_col: Color = ToonStyle.GOLD if human_won else Color(1.0, 0.62, 0.66)
 	title_row.add_child(UiTheme.label(title_s, 26, title_col, 6))
 	if human_won:
 		ToonKit.spawn_reward_burst(dim, Vector2(640, 320), "res://assets/ui/toon/icon_bp_coins.png", 12)
 	var stage_3d: Control = _make_endgame_3d_stage(human_won)
 	vb.add_child(stage_3d)
-	vb.add_child(UiTheme.label("Pemenang: %s  ·  Peringkat #%d  ·  Bintang %d  ·  Makan: %d" % [winner_name, placement, stars, caps], 14, Color(0.90, 0.96, 1.0), 3))
+	var stat_line: String = ("Pemenang: %s  ·  Bintang %d  ·  Makan: %d" % [winner_name, stars, caps]) if is_party_pvp else ("Pemenang: %s  ·  Peringkat #%d  ·  Bintang %d  ·  Makan: %d" % [winner_name, placement, stars, caps])
+	vb.add_child(UiTheme.label(stat_line, 14, Color(0.90, 0.96, 1.0), 3))
 
 	var rp_d: int = int(_last_match_reward.get("rp_delta", 0))
 	var xp_d: int = int(_last_match_reward.get("xp_delta", 0))
@@ -3440,8 +3514,8 @@ func _show_victory_modal(human_won: bool, winner_name: String, stars: int, caps:
 	var tier_s: String = String(_last_match_reward.get("tier", ""))
 	var rp_sign: String = "+" if rp_d >= 0 else ""
 	var rank_txt: String = "Rank: menyinkronkan PTS..." if (_is_online_mabar() and rp_d == 0) else ("Rank: %s%d PTS" % [rp_sign, rp_d])
-	var rew_txt: String = "%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""]
-	_victory_rew_lbl = UiTheme.label(rew_txt, 13, GOLD if rp_d >= 0 else Color(1.0, 0.56, 0.56), 2)
+	var rew_txt: String = ("Mode Mabar 1 HP (Pass & Play)  ·  %d Pemain" % _active_teams.size()) if is_party_pvp else ("%s  ·  +%d XP  ·  +%d VP%s" % [rank_txt, xp_d, vp_d, ("  ·  " + tier_s) if tier_s != "" else ""])
+	_victory_rew_lbl = UiTheme.label(rew_txt, 13, GOLD if (is_party_pvp or rp_d >= 0) else Color(1.0, 0.56, 0.56), 2)
 	vb.add_child(_victory_rew_lbl)
 
 	# Tabel ringkas klasemen peserta (Pemain + AI Ludo) & perubahan PTS
@@ -3498,11 +3572,13 @@ func _populate_victory_standings(server_data: Dictionary) -> void:
 			if au is Dictionary:
 				ai_map[String((au as Dictionary).get("player_id", ""))] = au as Dictionary
 
+	var is_party_pvp: bool = (_is_local_pvp and _local_pvp_human_count >= 2)
 	var placements_map: Dictionary = _compute_ludo_placements()
 	var rows: Array = []
 	for ti in _active_teams:
 		var pd: Dictionary = _players.get(ti, {}) as Dictionary
-		var is_me: bool = (int(ti) == _human_team)
+		var is_me: bool = (int(ti) == _winner_team) if is_party_pvp else (int(ti) == _human_team)
+		var is_ai_r: bool = bool(pd.get("is_ai", true))
 		var ad: Dictionary = _match_ai_teams.get(ti, {}) as Dictionary
 		var pid: String = String(ad.get("player_id", pd.get("player_id", "")))
 		var pl: int = int(placements_map.get(ti, _active_teams.size()))
@@ -3510,38 +3586,51 @@ func _populate_victory_standings(server_data: Dictionary) -> void:
 		var rp_after: int = -1
 		var rp_delta: int = 0
 		var has_delta: bool = false
-		if is_me:
-			if server_data.has("rank_points"):
-				rp_after = int(server_data.get("rank_points", 0))
-				rp_delta = int(server_data.get("rp_delta", 0))
+		if not is_party_pvp:
+			if is_me:
+				if server_data.has("rank_points"):
+					rp_after = int(server_data.get("rank_points", 0))
+					rp_delta = int(server_data.get("rp_delta", 0))
+					has_delta = true
+				elif local_map.has("__me__"):
+					var me_loc: Dictionary = local_map["__me__"] as Dictionary
+					rp_after = int(me_loc.get("rp_after", PlayerProfile.rank_points()))
+					rp_delta = int(me_loc.get("rp_delta", 0))
+					has_delta = not _is_online_mabar()
+				else:
+					rp_after = PlayerProfile.rank_points()
+			elif ai_map.has(pid):
+				var au_d: Dictionary = ai_map[pid] as Dictionary
+				rp_after = int(au_d.get("rp_after", int(ad.get("rank_points", 0))))
+				rp_delta = int(au_d.get("rp_delta", 0))
 				has_delta = true
-			elif local_map.has("__me__"):
-				var me_loc: Dictionary = local_map["__me__"] as Dictionary
-				rp_after = int(me_loc.get("rp_after", PlayerProfile.rank_points()))
-				rp_delta = int(me_loc.get("rp_delta", 0))
+			elif local_map.has(pid):
+				var ai_loc: Dictionary = local_map[pid] as Dictionary
+				rp_after = int(ai_loc.get("rp_after", int(ad.get("rank_points", 0))))
+				rp_delta = int(ai_loc.get("rp_delta", 0))
 				has_delta = not _is_online_mabar()
-			else:
-				rp_after = PlayerProfile.rank_points()
-		elif ai_map.has(pid):
-			var au_d: Dictionary = ai_map[pid] as Dictionary
-			rp_after = int(au_d.get("rp_after", int(ad.get("rank_points", 0))))
-			rp_delta = int(au_d.get("rp_delta", 0))
-			has_delta = true
-		elif local_map.has(pid):
-			var ai_loc: Dictionary = local_map[pid] as Dictionary
-			rp_after = int(ai_loc.get("rp_after", int(ad.get("rank_points", 0))))
-			rp_delta = int(ai_loc.get("rp_delta", 0))
-			has_delta = not _is_online_mabar()
-		elif ad.has("rank_points"):
-			rp_after = int(ad.get("rank_points", 0))
-		rows.append({"place": pl, "name": nm, "is_me": is_me, "rp_after": rp_after, "rp_delta": rp_delta, "has_delta": has_delta})
+			elif ad.has("rank_points"):
+				rp_after = int(ad.get("rank_points", 0))
+		rows.append({
+			"place": pl,
+			"name": nm,
+			"is_me": is_me,
+			"is_ai": is_ai_r,
+			"finished": int(pd.get("finished", 0)),
+			"captures": int(pd.get("captures", 0)),
+			"rp_after": rp_after,
+			"rp_delta": rp_delta,
+			"has_delta": has_delta,
+		})
 
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["place"]) < int(b["place"]))
 	for r in rows:
 		var pl_i: int = int(r["place"])
-		var tag: String = " ★" if bool(r["is_me"]) else ""
+		var tag: String = (" 🤖" if bool(r["is_ai"]) else " 👤") if is_party_pvp else (" ★" if bool(r["is_me"]) else "")
 		var pts_s: String = ""
-		if int(r["rp_after"]) >= 0:
+		if is_party_pvp:
+			pts_s = "🏁 %d/%d  ⚔ %d" % [int(r["finished"]), _pawns_per_player, int(r["captures"])]
+		elif int(r["rp_after"]) >= 0:
 			pts_s = "%d PTS" % int(r["rp_after"])
 			if bool(r["has_delta"]):
 				var d_i: int = int(r["rp_delta"])
@@ -3782,7 +3871,10 @@ func _process(delta: float) -> void:
 				_roll_btn.timer_sec = sec_left
 				_roll_btn.queue_redraw()
 			if _dice_val_lbl != null:
-				_dice_val_lbl.text = ("GILIRANMU · %ds" % sec_left) if is_local_r else ("GILIRAN %s · %ds" % [String(cur_pd.get("name", "")).to_upper(), sec_left])
+				if is_local_r and not (_is_local_pvp and _local_pvp_human_count > 1):
+					_dice_val_lbl.text = "GILIRANMU · %ds" % sec_left
+				else:
+					_dice_val_lbl.text = "GILIRAN %s · %ds" % [String(cur_pd.get("name", "")).to_upper(), sec_left]
 			if _roll_countdown <= 0.0:
 				_roll_countdown_active = false
 				if _sync.can_run_authority():
@@ -3802,7 +3894,13 @@ func _process(delta: float) -> void:
 			_roll_btn.timer_sec = pick_left
 			_roll_btn.queue_redraw()
 		if _dice_val_lbl != null:
-			_dice_val_lbl.text = ("PILIH PION · %ds" % pick_left) if is_local_p else ("MENUNGGU %s · %ds" % [String((_players.get(cur_pick_t, {}) as Dictionary).get("name", "")).to_upper(), pick_left])
+			if is_local_p:
+				if _is_local_pvp and _local_pvp_human_count > 1:
+					_dice_val_lbl.text = "%s PILIH · %ds" % [String((_players.get(cur_pick_t, {}) as Dictionary).get("name", "")).to_upper(), pick_left]
+				else:
+					_dice_val_lbl.text = "PILIH PION · %ds" % pick_left
+			else:
+				_dice_val_lbl.text = "MENUNGGU %s · %ds" % [String((_players.get(cur_pick_t, {}) as Dictionary).get("name", "")).to_upper(), pick_left]
 		if _pick_countdown <= 0.0:
 			_pick_countdown_active = false
 			if _sync.can_run_authority():
@@ -4295,14 +4393,15 @@ func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String
 	)
 
 func _play_endgame_celebration(human_won: bool) -> void:
+	var focus_t: int = _winner_team if (_is_local_pvp and _local_pvp_human_count >= 2 and _winner_team >= 0) else _human_team
 	for ti in _active_teams:
 		if human_won:
-			if int(ti) == _human_team:
+			if int(ti) == focus_t:
 				_trigger_team_emote(int(ti), "dance")
 			else:
 				_trigger_team_emote(int(ti), "dizzy")
 		else:
-			if int(ti) == _human_team:
+			if int(ti) == focus_t:
 				_trigger_team_emote(int(ti), "dizzy")
 			else:
 				_trigger_team_emote(int(ti), "dance")
@@ -4371,7 +4470,8 @@ func _make_endgame_3d_stage(human_won: bool) -> Control:
 	ped.material_override = pmat
 	stg.add_child(ped)
 
-	var tc: Color = _team_colors[_human_team] as Color
+	var stage_t: int = _winner_team if (_is_local_pvp and _local_pvp_human_count >= 2 and _winner_team >= 0 and _winner_team < _team_colors.size()) else _human_team
+	var tc: Color = _team_colors[stage_t] as Color
 	var built := LudoBoardBuilder.create_pawn_mesh(tc, {}, 1, PlayerProfile.pawn_id())
 	var pnode: Node3D = built["root"] as Node3D
 	stg.add_child(pnode)
