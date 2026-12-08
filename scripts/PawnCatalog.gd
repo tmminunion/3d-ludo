@@ -1409,7 +1409,48 @@ static func apply_team_color_to_pawn(root_node: Node, team_col: Color) -> bool:
 						nmg.albedo_color = pawn_tcol
 						mi3.set_surface_override_material(si3, nmg)
 						found_team_slot = true
+	_tint_large_white_surfaces(root_node, pawn_tcol)
 	return found_team_slot
+
+# Bagian putih/krem yang luas (badan PearlWhite, kostum chibi tanpa nama) diberi rona warna tim
+# supaya warna tim dominan. Mata & detail kecil (< 8% vertex) tetap putih.
+static func _tint_large_white_surfaces(root_node: Node, tcol: Color) -> void:
+	var items: Array = []
+	var total: int = 0
+	var st: Array = [root_node]
+	while not st.is_empty():
+		var cur: Node = st.pop_back() as Node
+		for ch in cur.get_children():
+			st.append(ch)
+		if cur is MeshInstance3D and (cur as MeshInstance3D).mesh != null:
+			var mi := cur as MeshInstance3D
+			for si in range(mi.mesh.get_surface_count()):
+				var n: int = mi.mesh.surface_get_array_len(si)
+				total += n
+				items.append([mi, si, n])
+	if total <= 0:
+		return
+	for it in items:
+		var mi2: MeshInstance3D = it[0]
+		var si2: int = it[1]
+		if mi2.get_surface_override_material(si2) != null:
+			continue
+		var m: Material = mi2.get_active_material(si2)
+		if not (m is StandardMaterial3D):
+			continue
+		var sm := m as StandardMaterial3D
+		var nm: String = sm.resource_name.strip_edges().to_lower()
+		if nm.begins_with("eye") or nm.contains("eyewhite"):
+			continue
+		var c: Color = sm.albedo_color
+		if not (c.s < 0.20 and c.v > 0.70):
+			continue
+		if nm != "pearlwhite" and nm != "pearl_white" and float(it[2]) / float(total) < 0.08:
+			continue
+		var nmat := sm.duplicate() as StandardMaterial3D
+		nmat.albedo_color = c.lerp(tcol, 0.55)
+		nmat.emission_enabled = false
+		mi2.set_surface_override_material(si2, nmat)
 
 # Pion DLC ukurannya beragam (dibuat generator berbeda), jadi diskalakan otomatis agar seukuran pion core:
 # tinggi tampil ~1.40 (median core 1.38, maks 1.44) dan jejak maks 0.95 (tile 1.05, collider tap 1.0).
