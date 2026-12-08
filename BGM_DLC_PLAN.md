@@ -68,7 +68,7 @@ Setiap map kini mendukung **rotasi otomatis 2 lagu** (`bgm_<board_id>` tema Chro
 - [x] `bgm_hutan_naga_ludo` — **Hutan Naga Kayangan (Ludo Party)** (marimba petualang cepat, flute ceria, bongo/tom ringan & brass heroik jenaka)
 - [x] `bgm_hutan_jamur_ludo` — **Kota Jamur Kunang (Ludo Party)** (xylophone lucu, bassoon/pizzicato memantul, lonceng peri & woodblock ritmis)
 - [x] `bgm_taman_sakura_ludo` — **Taman Sakura Torii (Ludo Party)** (shamisen/koto ceria upbeat, marimba sakura, taiko ringan & flute festival)
-- [ ] `bgm_istana_langit_ludo` — **Istana Langit (Ludo Party)** (harpa bouncy, glockenspiel ceria, flute melompat & snare pawai ringan)
+- [x] `bgm_istana_langit_ludo` — **Istana Langit (Ludo Party)** (harpa bouncy, glockenspiel ceria, flute melompat & snare pawai ringan)
 
 ### Grup 4 — Elemen Ekstrem (Ludo Party)
 - [ ] `bgm_kutub_kristal_ludo` — **Gletser Aurora Kristal (Ludo Party)** (sleigh bells ceria, xylophone es, pizzicato lincah & piano ragtime ringan)
