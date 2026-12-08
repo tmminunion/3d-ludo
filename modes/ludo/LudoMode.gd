@@ -95,6 +95,7 @@ var _cam_cine_pitch: float = deg_to_rad(34.0)
 var _cam_cine_yaw_off: float = 0.0
 var _cam_shake_amp: float = 0.0
 var _cam_cine_tw: Tween = null
+var _cam_turn_yaw_tw: Tween = null
 var _cine_banner: Control = null
 var _victory_orbit_active: bool = false
 var _victory_vfx_cd: float = 0.0
@@ -769,6 +770,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
+	_rotate_camera_for_turn(_current_team(), true)
 	var gm_tag: String = "" if _gameplay_mode == "classic" else (" [%s]" % _gameplay_mode.to_upper())
 	_set_chat("%s: Ayo main Ludo 3D%s di %s!" % [PlayerProfile.player_name(), gm_tag, String(_board_def.get("title", _board_id))])
 	_refresh_hud()
@@ -890,17 +892,56 @@ func _pulse_backdrop(accent: Color, strength: float = 0.28) -> void:
 	_backdrop_pulse_tw.tween_property(mat, "albedo_color", flash, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_backdrop_pulse_tw.tween_property(mat, "albedo_color", _backdrop_base_col, 0.52).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
+func _team_front_right_yaw(team_idx: int) -> float:
+	# Posisikan basecamp + dadu standby tim aktif tepat di sudut DEPAN-KANAN kamera:
+	# 0=Merah (-X,-Z) -> PI | 1=Biru (+X,-Z) -> +PI/2 | 2=Hijau (+X,+Z) -> 0 | 3=Kuning (-X,+Z) -> -PI/2
+	match posmod(team_idx, 4):
+		0:
+			return PI
+		1:
+			return PI * 0.5
+		2:
+			return 0.0
+		3:
+			return -PI * 0.5
+	return 0.0
+
+func _cancel_turn_camera_rotate() -> void:
+	if _cam_turn_yaw_tw != null and _cam_turn_yaw_tw.is_valid():
+		_cam_turn_yaw_tw.kill()
+	_cam_turn_yaw_tw = null
+
+func _rotate_camera_for_turn(team_idx: int, instant: bool = false) -> void:
+	if _cam == null or _victory_orbit_active:
+		return
+	var target_yaw: float = _team_front_right_yaw(team_idx)
+	_cancel_turn_camera_rotate()
+	var start_yaw: float = wrapf(_cam_orbit_yaw, -PI, PI)
+	var delta_yaw: float = wrapf(target_yaw - start_yaw, -PI, PI)
+	if instant or absf(delta_yaw) < 0.01:
+		_cam_orbit_yaw = target_yaw
+		_apply_camera_pose()
+		return
+	var end_yaw: float = start_yaw + delta_yaw
+	var dur: float = clampf(absf(delta_yaw) / PI * 0.62, 0.36, 0.68)
+	_cam_turn_yaw_tw = create_tween()
+	_cam_turn_yaw_tw.tween_method(func(v: float):
+		_cam_orbit_yaw = wrapf(v, -PI, PI)
+		_apply_camera_pose()
+	, start_yaw, end_yaw, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
 func _apply_camera_pose() -> void:
 	if _cam == null:
 		return
 	var base_pitch: float = clampf(_cam_orbit_pitch, CAM_PITCH_MIN, CAM_PITCH_MAX)
 	var base_dist: float = clampf(_cam_orbit_dist, CAM_DIST_MIN, CAM_DIST_MAX)
 	var t_top: float = clampf((base_pitch - CAM_PITCH_DEFAULT) / maxf(0.01, CAM_PITCH_TOP - CAM_PITCH_DEFAULT), 0.0, 1.0)
-	var base_target := Vector3(0.0, lerpf(-0.25, 0.0, t_top), lerpf(0.25, 0.0, t_top))
 	var w: float = clampf(_cam_cine_weight, 0.0, 1.0)
 	var pitch: float = lerpf(base_pitch, _cam_cine_pitch, w)
 	var dist: float = lerpf(base_dist, _cam_cine_dist, w)
 	var yaw: float = _cam_orbit_yaw + _cam_cine_yaw_off * w
+	var fwd_bias: float = lerpf(0.25, 0.0, t_top)
+	var base_target := Vector3(sin(yaw) * fwd_bias, lerpf(-0.25, 0.0, t_top), cos(yaw) * fwd_bias)
 	var target: Vector3 = base_target.lerp(_cam_cine_target, w)
 	var horiz_r: float = cos(pitch) * dist
 	var height_y: float = sin(pitch) * dist
@@ -1889,6 +1930,7 @@ func _begin_turn() -> void:
 	if _phase == "game_over":
 		return
 	_lift_dice_to_ready()
+	_rotate_camera_for_turn(cur_t, false)
 	_refresh_hud()
 	if bool(pd["is_ai"]):
 		_roll_countdown_active = false
@@ -2471,6 +2513,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if sd.index == _cam_drag_touch_id:
 			var delta: Vector2 = sd.position - _cam_drag_last_pos
 			if delta.length() > 6.0 or _cam_drag_active:
+				_cancel_turn_camera_rotate()
 				_cam_drag_active = true
 				_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta.x * 0.0085, -PI, PI)
 				_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
@@ -2507,6 +2550,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		var delta_m: Vector2 = mm.position - _cam_drag_last_pos
 		if delta_m.length() > 6.0 or _cam_drag_active:
+			_cancel_turn_camera_rotate()
 			_cam_drag_active = true
 			_cam_orbit_yaw = wrapf(_cam_orbit_yaw - delta_m.x * 0.0085, -PI, PI)
 			_cam_orbit_pitch = clampf(_cam_orbit_pitch + delta_m.y * 0.0065, CAM_PITCH_MIN, CAM_PITCH_MAX)
@@ -4344,6 +4388,7 @@ func _play_victory_cinematic(winner_t: int, human_won: bool, winner_name: String
 	_cam_cine_dist = 18.5
 	_cam_cine_pitch = deg_to_rad(38.0)
 	_cam_cine_yaw_off = 0.0
+	_cancel_turn_camera_rotate()
 	_victory_orbit_active = true
 	_victory_vfx_cd = 2.2
 	if _cam_cine_tw != null and _cam_cine_tw.is_valid():

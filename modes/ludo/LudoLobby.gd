@@ -63,7 +63,7 @@ var _count_row: Control = null
 var _local_pvp_box: PanelContainer = null
 var _local_pvp_hdr_lbl: Label = null
 var _local_slots: Dictionary = {} # TeamColors idx (0..3) -> {"role": "player"|"ai"|"off", "name": String}
-var _local_slot_ui: Dictionary = {} # TeamColors idx (0..3) -> {"card": PanelContainer, "name_ed": LineEdit, "btns": Dictionary}
+var _local_slot_ui: Dictionary = {} # TeamColors idx (0..3) -> Button (1-tap cycle HUMAN -> AI -> OFF)
 var _online_box: PanelContainer = null
 var _online_idle_box: VBoxContainer = null
 var _online_room_box: VBoxContainer = null
@@ -820,7 +820,7 @@ func _on_start_pressed() -> void:
 		var cnts: Dictionary = _local_pvp_counts()
 		if int(cnts["total"]) < 2 or int(cnts["players"]) < 1:
 			if _summary_lbl != null:
-				_summary_lbl.text = "Pilih minimal 2 warna aktif (minimal 1 PLAYER)!"
+				_summary_lbl.text = "Pilih minimal 2 warna aktif (minimal 1 HUMAN)!"
 			return
 		var slots_out: Dictionary = {}
 		var p_ord: int = 0
@@ -989,10 +989,10 @@ func _refresh_option_buttons() -> void:
 				var p_c: int = int(cnts["players"])
 				var ai_c: int = int(cnts["ais"])
 				if int(cnts["total"]) < 2 or p_c < 1:
-					_summary_lbl.text = "⚠ Pilih minimal 2 warna aktif (minimal 1 PLAYER)!"
+					_summary_lbl.text = "⚠ Pilih minimal 2 warna aktif (minimal 1 HUMAN)!"
 				else:
 					var ai_part: String = (" + %d AI" % ai_c) if ai_c > 0 else ""
-					_summary_lbl.text = "MABAR 1 HP · %d Player%s · %s · %d Pion · %s" % [
+					_summary_lbl.text = "MABAR 1 HP · %d Human%s · %s · %d Pion · %s" % [
 						p_c,
 						ai_part,
 						gm_nm,
@@ -1032,36 +1032,47 @@ func _local_pvp_counts() -> Dictionary:
 			ai_cnt += 1
 	return {"players": p_cnt, "ais": ai_cnt, "total": p_cnt + ai_cnt}
 
-func _set_local_slot_role(color_idx: int, role: String) -> void:
+func _cycle_local_slot_role(color_idx: int) -> void:
 	_init_local_slots_if_empty()
 	var sd: Dictionary = _local_slots.get(color_idx, {"role": "off", "name": ""}) as Dictionary
-	sd["role"] = role
+	var cur: String = String(sd.get("role", "off"))
+	var nxt: String = "ai" if cur == "player" else ("off" if cur == "ai" else "player")
+	sd["role"] = nxt
 	_local_slots[color_idx] = sd
 	_refresh_option_buttons()
 
-func _style_slot_role_btn(b: Button, role: String, active: bool) -> void:
-	var bg: Color = Color(0.06, 0.14, 0.34, 0.85)
-	var bd: Color = Color(0.32, 0.50, 0.80, 0.55)
-	var fg: Color = Color(0.76, 0.86, 1.0)
-	if active:
-		if role == "player":
-			bg = Color(0.14, 0.78, 0.44, 0.98)
-			bd = Color(0.78, 1.0, 0.84)
-			fg = Color(0.02, 0.14, 0.06)
-		elif role == "ai":
-			bg = Color(0.96, 0.62, 0.14, 0.98)
-			bd = Color(1.0, 0.92, 0.66)
-			fg = Color(0.18, 0.08, 0.0)
-		else:
-			bg = Color(0.38, 0.42, 0.52, 0.95)
-			bd = Color(0.76, 0.80, 0.88)
-			fg = Color(1.0, 1.0, 1.0)
-	var sb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(bg, 10, bd, 2, 2 if active else 0), 4.0, 2.0, 4.0, 2.0)
-	for st_name in ["normal", "hover", "pressed", "focus"]:
-		b.add_theme_stylebox_override(st_name, sb)
+func _style_local_color_tile(b: Button, color_idx: int, role: String) -> void:
+	var tcol: Color = ToonStyle.team_btn_color(color_idx)
+	var bg: Color
+	var bd: Color
+	var fg: Color
+	var role_txt: String
+	if role == "player":
+		bg = tcol
+		bd = Color(1.0, 0.96, 0.72, 1.0)
+		fg = ToonStyle.contrast_text(tcol)
+		role_txt = "HUMAN"
+	elif role == "ai":
+		bg = tcol.darkened(0.48)
+		bd = Color(1.0, 0.76, 0.24, 0.96)
+		fg = Color(1.0, 0.94, 0.76)
+		role_txt = "AI"
+	else:
+		bg = Color(0.08, 0.13, 0.26, 0.78)
+		bd = Color(0.36, 0.46, 0.64, 0.45)
+		fg = Color(0.64, 0.72, 0.86, 0.78)
+		role_txt = "OFF"
+	b.text = "%s\n%s" % [TeamColors.short_name(color_idx).to_upper(), role_txt]
+	var sb_n: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(bg, 14, bd, 3 if role == "player" else 2, 3 if role != "off" else 0), 4.0, 6.0, 4.0, 6.0)
+	var sb_h: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(bg.lightened(0.08), 14, bd, 3 if role == "player" else 2, 3 if role != "off" else 0), 4.0, 6.0, 4.0, 6.0)
+	var sb_p: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(bg.darkened(0.10), 14, bd, 2, 0), 4.0, 6.0, 4.0, 6.0)
+	b.add_theme_stylebox_override("normal", sb_n)
+	b.add_theme_stylebox_override("hover", sb_h)
+	b.add_theme_stylebox_override("pressed", sb_p)
+	b.add_theme_stylebox_override("focus", sb_n)
 	for c_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c_name, fg)
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", 13)
 
 func _build_local_pvp_panel() -> PanelContainer:
 	_init_local_slots_if_empty()
@@ -1072,86 +1083,33 @@ func _build_local_pvp_panel() -> PanelContainer:
 	box.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.05, 0.17, 0.52, 0.90), 20, Color(0.46, 0.82, 1.0, 0.65), 2), 10.0, 8.0, 10.0, 8.0))
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 8)
 	box.add_child(vb)
 
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 8)
 	vb.add_child(hdr)
 	hdr.add_child(ToonKit.ToonPill.new("MABAR 1 HP", Color(0.16, 0.82, 0.52), Color(0.02, 0.12, 0.08), 11))
-	_local_pvp_hdr_lbl = UiTheme.label("Atur tiap warna: PLAYER, AI, atau OFF", 11, Color(0.84, 0.95, 1.0), 2)
+	_local_pvp_hdr_lbl = UiTheme.label("Tap kotak warna: HUMAN · AI · OFF", 11, Color(0.84, 0.95, 1.0), 2)
 	_local_pvp_hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_local_pvp_hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_local_pvp_hdr_lbl.clip_text = true
 	hdr.add_child(_local_pvp_hdr_lbl)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
-	vb.add_child(grid)
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+	vb.add_child(row)
 
 	for ci in range(4):
 		var cap_ci: int = ci
-		var tcol: Color = ToonStyle.team_btn_color(ci)
-		var card := PanelContainer.new()
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.12, 0.36, 0.94), 14, tcol, 2), 8.0, 6.0, 8.0, 6.0))
-		grid.add_child(card)
-
-		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 5)
-		card.add_child(cv)
-
-		var top_r := HBoxContainer.new()
-		top_r.add_theme_constant_override("separation", 6)
-		cv.add_child(top_r)
-
-		var badge := ToonKit.ToonPill.new(TeamColors.short_name(ci).to_upper(), tcol, ToonStyle.contrast_text(tcol), 11)
-		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top_r.add_child(badge)
-
-		var name_ed := LineEdit.new()
-		name_ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_ed.custom_minimum_size = Vector2(0, 26)
-		name_ed.max_length = 14
-		name_ed.placeholder_text = "Pemain %s" % TeamColors.short_name(ci)
-		name_ed.add_theme_font_size_override("font_size", 12)
-		name_ed.add_theme_color_override("font_color", Color(1, 1, 1))
-		name_ed.add_theme_color_override("font_placeholder_color", Color(0.68, 0.80, 0.96, 0.72))
-		name_ed.add_theme_color_override("font_uneditable_color", Color(0.72, 0.82, 0.94, 0.78))
-		var ed_sb: StyleBoxFlat = ToonStyle.with_margins(ToonStyle.sbox(Color(0.02, 0.08, 0.24, 0.88), 8, Color(0.42, 0.68, 1.0, 0.45), 1), 6.0, 2.0, 6.0, 2.0)
-		name_ed.add_theme_stylebox_override("normal", ed_sb)
-		name_ed.add_theme_stylebox_override("focus", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.14, 0.36, 0.96), 8, GOLD, 2), 6.0, 2.0, 6.0, 2.0))
-		name_ed.add_theme_stylebox_override("read_only", ToonStyle.with_margins(ToonStyle.sbox(Color(0.03, 0.08, 0.20, 0.55), 8, Color(0.32, 0.44, 0.66, 0.28), 1), 6.0, 2.0, 6.0, 2.0))
-		name_ed.text_changed.connect(func(new_t: String):
-			var sd: Dictionary = _local_slots.get(cap_ci, {"role": "off", "name": ""}) as Dictionary
-			if String(sd.get("role", "off")) == "player":
-				sd["name"] = new_t
-				_local_slots[cap_ci] = sd
-		)
-		top_r.add_child(name_ed)
-
-		var btn_r := HBoxContainer.new()
-		btn_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_r.add_theme_constant_override("separation", 4)
-		cv.add_child(btn_r)
-
-		var btns: Dictionary = {}
-		for r_item in [["player", "PLAYER"], ["ai", "AI"], ["off", "OFF"]]:
-			var rk: String = String(r_item[0])
-			var rl: String = String(r_item[1])
-			var b := Button.new()
-			b.text = rl
-			b.focus_mode = Control.FOCUS_NONE
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			b.custom_minimum_size = Vector2(0, 28)
-			b.pressed.connect(func(): _set_local_slot_role(cap_ci, rk))
-			btn_r.add_child(b)
-			btns[rk] = b
-
-		_local_slot_ui[ci] = {"card": card, "name_ed": name_ed, "btns": btns}
+		var tile := Button.new()
+		tile.focus_mode = Control.FOCUS_NONE
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.custom_minimum_size = Vector2(0, 62)
+		tile.pressed.connect(func(): _cycle_local_slot_role(cap_ci))
+		row.add_child(tile)
+		_local_slot_ui[ci] = tile
 
 	_refresh_local_pvp_panel()
 	return box
@@ -1160,42 +1118,18 @@ func _refresh_local_pvp_panel() -> void:
 	if _local_slot_ui.is_empty():
 		return
 	_init_local_slots_if_empty()
-	var my_pc: int = clampi(int(_state.get("pc", 0)), 0, 3)
 	var cnts: Dictionary = _local_pvp_counts()
 	if _local_pvp_hdr_lbl != null:
 		var p_c: int = int(cnts["players"])
 		var ai_c: int = int(cnts["ais"])
-		_local_pvp_hdr_lbl.text = "%d Player · %d AI · %d Aktif (min. 2 warna)" % [p_c, ai_c, int(cnts["total"])]
+		_local_pvp_hdr_lbl.text = "%d Human · %d AI (tap kotak ganti)" % [p_c, ai_c]
 	for ci in range(4):
-		var ui: Dictionary = _local_slot_ui.get(ci, {}) as Dictionary
-		if ui.is_empty():
+		var tile: Button = _local_slot_ui.get(ci, null) as Button
+		if tile == null:
 			continue
 		var sd: Dictionary = _local_slots.get(ci, {"role": "off", "name": ""}) as Dictionary
 		var role: String = String(sd.get("role", "off"))
-		var card: PanelContainer = ui["card"] as PanelContainer
-		var name_ed: LineEdit = ui["name_ed"] as LineEdit
-		var btns: Dictionary = ui["btns"] as Dictionary
-		var tcol: Color = ToonStyle.team_btn_color(ci)
-		var is_off: bool = (role == "off")
-		card.modulate = Color(0.62, 0.66, 0.76, 0.78) if is_off else Color(1, 1, 1, 1)
-		var bd_col: Color = Color(0.32, 0.42, 0.58, 0.50) if is_off else tcol
-		card.add_theme_stylebox_override("panel", ToonStyle.with_margins(ToonStyle.sbox(Color(0.04, 0.12, 0.36, 0.94), 14, bd_col, 2), 8.0, 6.0, 8.0, 6.0))
-		if role == "player":
-			name_ed.editable = true
-			name_ed.placeholder_text = PlayerProfile.player_name() if ci == my_pc else ("Pemain %s" % TeamColors.short_name(ci))
-			var saved_nm: String = String(sd.get("name", ""))
-			if name_ed.text != saved_nm:
-				name_ed.text = saved_nm
-		elif role == "ai":
-			name_ed.editable = false
-			name_ed.text = "Bot AI"
-		else:
-			name_ed.editable = false
-			name_ed.text = "Nonaktif"
-		for rk in ["player", "ai", "off"]:
-			var btn: Button = btns.get(rk, null) as Button
-			if btn != null:
-				_style_slot_role_btn(btn, rk, role == rk)
+		_style_local_color_tile(tile, ci, role)
 
 # ---------------------------------------------------------------- KARTU PELUNCUR MABAR ONLINE
 func _build_online_inline_panel() -> PanelContainer:
