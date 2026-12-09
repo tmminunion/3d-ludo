@@ -33,6 +33,12 @@ signal rank_requested
 signal battle_pass_requested
 signal shop_requested
 signal season_requested
+signal pawn_gallery_requested
+
+const PromoPopupScript = preload("res://scripts/PromoPopup.gd")
+var _promo_btn: CyberNavBtn = null
+var _promo_popup: Control = null
+var _promo_auto_done: bool = false
 
 const MAP_HISTORY_CFG: String = "user://settings.cfg"
 
@@ -819,6 +825,8 @@ func _ready() -> void:
 	var am: Node = get_node_or_null("/root/AnalyticsManager")
 	if am != null and am.has_method("ensure_notification_permission_once"):
 		am.call_deferred("ensure_notification_permission_once")
+	_refresh_promo_btn()
+	get_tree().create_timer(0.9).timeout.connect(_try_auto_promo, CONNECT_ONE_SHOT)
 
 func _exit_tree() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
@@ -865,6 +873,81 @@ func _on_dlc_updated() -> void:
 	_rebuild_cards()
 	_select_board_by_index(_find_board_idx(_selected_board), false)
 	_refresh_qa_badge()
+	_refresh_promo_btn()
+	_try_auto_promo()
+
+# ---------------------------------------------------------------- POPUP PROMO / EVENT (live dari Studio → config_promo)
+func _refresh_promo_btn() -> void:
+	if _promo_btn == null or not is_instance_valid(_promo_btn):
+		return
+	var n: int = PromoPopupScript.load_promos().size()
+	_promo_btn.visible = n > 0
+	_promo_btn.set_badge(n)
+	_promo_btn.queue_redraw()
+
+func _try_auto_promo() -> void:
+	if _promo_auto_done or not is_inside_tree():
+		return
+	if _promo_popup != null and is_instance_valid(_promo_popup):
+		return
+	# Jangan menumpuk di atas modal lain yang sedang terbuka
+	for m in [_daily_modal, _rules_modal, _exit_modal]:
+		if m != null and is_instance_valid(m):
+			return
+	var list: Array = PromoPopupScript.pick_auto_promos()
+	if list.is_empty():
+		return
+	_promo_auto_done = true
+	_open_promo_popup(list)
+
+func _open_promo_popup(list: Array = []) -> void:
+	if list.is_empty():
+		list = PromoPopupScript.load_promos()
+	if list.is_empty():
+		return
+	if _promo_popup != null and is_instance_valid(_promo_popup):
+		_promo_popup.queue_free()
+	var pp: Control = PromoPopupScript.new()
+	pp.call("setup", list, 0)
+	add_child(pp)
+	_promo_popup = pp
+	pp.connect("action_requested", _on_promo_action)
+	var sfx: Node = get_node_or_null("/root/Sfx")
+	if sfx != null and sfx.has_method("play_ui"):
+		sfx.call("play_ui", "open")
+
+func _on_promo_action(action: String, param: String) -> void:
+	match action:
+		"shop":
+			shop_requested.emit()
+		"season", "battle_pass":
+			season_requested.emit()
+		"missions", "misi":
+			battle_pass_requested.emit()
+		"rank", "leaderboard":
+			rank_requested.emit()
+		"profile":
+			profile_requested.emit()
+		"pawns", "pawn_gallery":
+			pawn_gallery_requested.emit()
+		"daily":
+			_open_daily_reward_modal()
+		"map", "game":
+			var found: int = -1
+			for i in range(_boards.size()):
+				if String((_boards[i] as Dictionary).get("id", "")) == param:
+					found = i
+					break
+			if found >= 0:
+				_select_board_by_index(found, true)
+				_activate_board(_boards[found] as Dictionary)
+			elif not _boards.is_empty():
+				_activate_board(_boards[_selected_idx] as Dictionary)
+		"url":
+			if param.begins_with("https://") or param.begins_with("http://"):
+				OS.shell_open(param)
+		_:
+			pass
 
 func _refresh_qa_badge() -> void:
 	var dlc: Node = get_node_or_null("/root/DlcManager")
@@ -1447,6 +1530,12 @@ func _build_ui() -> void:
 	daily_btn.pressed.connect(_open_daily_reward_modal)
 	left_nav.add_child(daily_btn)
 	_daily_btn = daily_btn
+
+	var promo_btn := CyberNavBtn.new("promo", "PROMO", Color(1.0, 0.56, 0.18))
+	promo_btn.pressed.connect(func(): _open_promo_popup())
+	promo_btn.visible = false
+	left_nav.add_child(promo_btn)
+	_promo_btn = promo_btn
 
 	# Tengah: Logo 3D LUDO Bersayap Emas + Mahkota + Pita HexBanner "PILIH MAP LUDO"
 	var logo_stack := VBoxContainer.new()

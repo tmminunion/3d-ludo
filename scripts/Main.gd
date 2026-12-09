@@ -142,6 +142,8 @@ func _show_main_lobby(keep_splash: Node = null) -> void:
 		_main_lobby.connect("shop_requested", Callable(self, "_show_shop_page"))
 	if _main_lobby.has_signal("season_requested"):
 		_main_lobby.connect("season_requested", Callable(self, "_show_season_page"))
+	if _main_lobby.has_signal("pawn_gallery_requested"):
+		_main_lobby.connect("pawn_gallery_requested", Callable(self, "_show_pawn_gallery_page"))
 
 func _mount_themed_page(pg: Control, bg_path: String, tint_top: Color, tint_bot: Color) -> void:
 	var wrap := Control.new()
