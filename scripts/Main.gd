@@ -184,6 +184,8 @@ func _show_profile_page() -> void:
 	_mount_themed_page(pg, "res://assets/ludo/bg_sky_island.jpg", Color(0.22, 0.58, 0.98, 0.22), Color(0.10, 0.28, 0.68, 0.36))
 	pg.connect("back_requested", Callable(self, "_show_main_lobby"))
 	pg.connect("color_selected", Callable(self, "_on_profile_color"))
+	if pg.has_method("refresh"):
+		pg.call("refresh", int(_lobby_state.get("pc", 0)))
 	call_deferred("_translate_ui")
 
 func _on_profile_color(color_idx: int) -> void:

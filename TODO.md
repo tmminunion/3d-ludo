@@ -244,3 +244,4 @@ Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling 
 
 ### Catatan terbuka
 - [x] **21.11 Pion DLC Naga Mungil bisa dimainkan** (dilaporkan sudah beres 2026-12-08): paket `naga_mungil` v1 (free, `ludo3d`) terunduh dan terpakai di pertandingan.
+- [x] **21.12 Fix bug pion di Profil kembali ke default (`scripts/ProfilePage.gd`, `scripts/Main.gd`)** (2026-12-09): `_sel_pawn` (beserta `_sel_dice` & `_sel_flag`) sekarang selalu disinkronkan dari `PlayerProfile.pawn_id()` pada `_ready()` dan `refresh()`, `_refresh_pawn_preview(true)` dipanggil paksa saat `refresh()`, serta `Main._show_profile_page()` meneruskan warna tim terakhir `_lobby_state["pc"]`.

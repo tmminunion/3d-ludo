@@ -1347,6 +1347,11 @@ class PawnCardTile extends Button:
 # LIFECYCLE & SINKRONISASI SERVER
 # =========================================================================
 func _ready() -> void:
+	_sel_avatar = PlayerProfile.avatar_id()
+	_sel_frame = PlayerProfile.frame_id()
+	_sel_pawn = PlayerProfile.pawn_id()
+	_sel_dice = PlayerProfile.dice_id()
+	_sel_flag = PlayerProfile.flag_id()
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation", 10)
@@ -2610,6 +2615,9 @@ func refresh(color_idx: int) -> void:
 	_color_idx = color_idx
 	_sel_avatar = PlayerProfile.avatar_id()
 	_sel_frame = PlayerProfile.frame_id()
+	_sel_pawn = PlayerProfile.pawn_id()
+	_sel_dice = PlayerProfile.dice_id()
+	_sel_flag = PlayerProfile.flag_id()
 	_active_tab = AvatarCatalog.find_tab_index(_sel_avatar)
 	if _name_display == null:
 		return
@@ -2663,7 +2671,7 @@ func refresh(color_idx: int) -> void:
 	_refresh_tab_btns()
 	_rebuild_avatar_grid()
 	_rebuild_pawn_grid()
-	_refresh_pawn_preview(false)
+	_refresh_pawn_preview(true)
 	_refresh_colors()
 	_refresh_google_account()
 
