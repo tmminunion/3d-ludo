@@ -34,9 +34,18 @@ signal battle_pass_requested
 signal shop_requested
 signal season_requested
 
+const MAP_HISTORY_CFG: String = "user://settings.cfg"
+
 var _boards: Array = []
 var _selected_idx: int = 0
 var _selected_board: String = LudoCatalog.DEFAULT_BOARD_ID
+var _explicit_board_set: bool = false
+var _map_sort_mode: String = "dynamic"
+var _last_map_id: String = ""
+var _recent_maps: Array[String] = []
+var _play_counts: Dictionary = {}
+var _popular_ids: Array[String] = []
+var _sort_btns: Dictionary = {}
 var _cards: Array = []
 var _dots: Array = []
 var _scroll: ScrollContainer = null
@@ -791,7 +800,14 @@ class DynamicBgAtmosphere extends Control:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	PlayerProfile.ensure_initialized()
+	_load_map_history()
 	_boards = _load_all_boards()
+	if not _explicit_board_set and _last_map_id != "":
+		for b_v in _boards:
+			var bd: Dictionary = b_v as Dictionary
+			if String(bd.get("id", "")) == _last_map_id and bool((bd.get("lock", {}) as Dictionary).get("unlocked", true)):
+				_selected_board = _last_map_id
+				break
 	_build_ui()
 	_connect_signals()
 	_rebuild_cards()
@@ -920,6 +936,7 @@ func _refresh_lobby_badges() -> void:
 func set_selected_board(bid: String) -> void:
 	var clean: String = bid.strip_edges()
 	if clean != "":
+		_explicit_board_set = true
 		_selected_board = clean
 	if not _cards.is_empty():
 		_select_board_by_index(_find_board_idx(_selected_board), false)
@@ -930,14 +947,113 @@ func _find_board_idx(bid: String) -> int:
 			return i
 	return 0
 
+func _load_map_history() -> void:
+	_last_map_id = ""
+	_recent_maps.clear()
+	_play_counts.clear()
+	_map_sort_mode = "dynamic"
+	var cfg := ConfigFile.new()
+	if cfg.load(MAP_HISTORY_CFG) != OK:
+		return
+	_last_map_id = String(cfg.get_value("ludo_maps", "last_map_id", "")).strip_edges()
+	var mode_s: String = String(cfg.get_value("ludo_maps", "sort_mode", "dynamic")).strip_edges().to_lower()
+	if mode_s in ["dynamic", "recent", "popular"]:
+		_map_sort_mode = mode_s
+	var rec_v: Variant = cfg.get_value("ludo_maps", "recent_maps", [])
+	if rec_v is Array or rec_v is PackedStringArray:
+		for item in rec_v:
+			var s: String = String(item).strip_edges()
+			if s != "" and not _recent_maps.has(s):
+				_recent_maps.append(s)
+	var cnt_v: Variant = cfg.get_value("ludo_maps", "play_counts", {})
+	if cnt_v is Dictionary:
+		for k in (cnt_v as Dictionary).keys():
+			_play_counts[String(k)] = int((cnt_v as Dictionary)[k])
+
+func _save_map_history() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(MAP_HISTORY_CFG)
+	cfg.set_value("ludo_maps", "last_map_id", _last_map_id)
+	cfg.set_value("ludo_maps", "sort_mode", _map_sort_mode)
+	cfg.set_value("ludo_maps", "recent_maps", _recent_maps)
+	cfg.set_value("ludo_maps", "play_counts", _play_counts)
+	cfg.save(MAP_HISTORY_CFG)
+
+func _record_map_played(bid: String) -> void:
+	var clean: String = bid.strip_edges()
+	if clean == "":
+		return
+	_last_map_id = clean
+	var idx: int = _recent_maps.find(clean)
+	if idx >= 0:
+		_recent_maps.remove_at(idx)
+	_recent_maps.insert(0, clean)
+	if _recent_maps.size() > 10:
+		_recent_maps.resize(10)
+	_play_counts[clean] = int(_play_counts.get(clean, 0)) + 1
+	_save_map_history()
+
+func _get_board_downloads(bid: String) -> int:
+	var dlc: Node = get_node_or_null("/root/DlcManager")
+	if dlc != null and dlc.has_method("get_package"):
+		var pkg: Dictionary = dlc.call("get_package", bid) as Dictionary
+		if not pkg.is_empty():
+			return maxi(0, int(pkg.get("downloads", 0)))
+	return 0
+
+func _set_sort_mode(mode: String) -> void:
+	if not (mode in ["dynamic", "recent", "popular"]):
+		return
+	if _map_sort_mode == mode:
+		return
+	_map_sort_mode = mode
+	_save_map_history()
+	_refresh_sort_btns()
+	_boards = _load_all_boards()
+	_rebuild_cards()
+	_select_board_by_index(0, true)
+
+func _refresh_sort_btns() -> void:
+	for k in _sort_btns.keys():
+		var btn: Button = _sort_btns[k] as Button
+		if btn == null:
+			continue
+		var active: bool = String(k) == _map_sort_mode
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		if active:
+			sb.bg_color = Color(0.10, 0.42, 0.58, 0.96)
+			sb.border_color = Color(0.45, 0.95, 1.0, 0.95)
+			sb.set_border_width_all(2)
+			btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+		else:
+			sb.bg_color = Color(0.05, 0.10, 0.20, 0.78)
+			sb.border_color = Color(0.24, 0.44, 0.62, 0.55)
+			sb.set_border_width_all(1)
+			btn.add_theme_color_override("font_color", Color(0.68, 0.84, 0.96))
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb)
+		btn.add_theme_stylebox_override("pressed", sb)
+
 func _load_all_boards() -> Array:
 	var out: Array = []
-	for bid_v in LudoCatalog.list_board_ids():
-		var bid: String = String(bid_v)
+	var raw_ids: Array = LudoCatalog.list_board_ids()
+	var pop_candidates: Array = []
+	for ci in range(raw_ids.size()):
+		var bid: String = String(raw_ids[ci])
 		var li: Dictionary = LudoCatalog.get_lock_info(bid)
 		var bdef: Dictionary = LudoCatalog.load_board(bid)
 		var rules: Dictionary = bdef.get("rules", {}) as Dictionary
-		out.append({
+		var dl_count: int = _get_board_downloads(bid)
+		var local_plays: int = int(_play_counts.get(bid, 0))
+		var pop_score: int = dl_count + local_plays * 5
+		var rec_idx: int = _recent_maps.find(bid)
+		var unlocked: bool = bool(li.get("unlocked", true))
+		var item: Dictionary = {
 			"id": bid,
 			"title": LudoCatalog.get_board_title(bid),
 			"subtitle": LudoCatalog.get_board_subtitle(bid),
@@ -945,7 +1061,80 @@ func _load_all_boards() -> Array:
 			"accent": _board_accent(bid),
 			"lock": li,
 			"rules": rules,
-		})
+			"catalog_idx": ci,
+			"downloads": dl_count,
+			"play_count": local_plays,
+			"pop_score": pop_score,
+			"recent_idx": rec_idx,
+			"unlocked": unlocked,
+		}
+		out.append(item)
+		if unlocked and pop_score > 0:
+			pop_candidates.append(item)
+
+	# Hitung 3 map terpopuler (berdasarkan downloads DLC + frekuensi main lokal)
+	pop_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var sa: int = int(a.get("pop_score", 0))
+		var sb: int = int(b.get("pop_score", 0))
+		if sa != sb:
+			return sa > sb
+		return int(a.get("catalog_idx", 0)) < int(b.get("catalog_idx", 0))
+	)
+	_popular_ids.clear()
+	for i in range(mini(3, pop_candidates.size())):
+		_popular_ids.append(String((pop_candidates[i] as Dictionary).get("id", "")))
+
+	# Urutkan papan sesuai mode dinamis / terakhir / populer
+	var sort_mode: String = _map_sort_mode
+	var last_id: String = _last_map_id
+	var pop_set: Array[String] = _popular_ids
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ua: bool = bool(a.get("unlocked", true))
+		var ub: bool = bool(b.get("unlocked", true))
+		if ua != ub:
+			return ua
+		var ida: String = String(a.get("id", ""))
+		var idb: String = String(b.get("id", ""))
+		var ra: int = int(a.get("recent_idx", -1))
+		var rb: int = int(b.get("recent_idx", -1))
+		var pa: int = int(a.get("pop_score", 0))
+		var pb: int = int(b.get("pop_score", 0))
+		var ca: int = int(a.get("catalog_idx", 0))
+		var cb: int = int(b.get("catalog_idx", 0))
+		if sort_mode == "recent":
+			var has_ra: bool = ra >= 0
+			var has_rb: bool = rb >= 0
+			if has_ra != has_rb:
+				return has_ra
+			if has_ra and ra != rb:
+				return ra < rb
+			var pca: int = int(a.get("play_count", 0))
+			var pcb: int = int(b.get("play_count", 0))
+			if pca != pcb:
+				return pca > pcb
+			return ca < cb
+		elif sort_mode == "popular":
+			if pa != pb:
+				return pa > pb
+			return ca < cb
+		else:
+			# Mode Hybrid ("dynamic"): Terakhir -> Riwayat Baru -> Top 3 Populer -> Katalog
+			if (ida == last_id) != (idb == last_id):
+				return ida == last_id
+			var has_ra: bool = ra >= 0
+			var has_rb: bool = rb >= 0
+			if has_ra != has_rb:
+				return has_ra
+			if has_ra and ra != rb:
+				return ra < rb
+			var is_pa: bool = pop_set.has(ida)
+			var is_pb: bool = pop_set.has(idb)
+			if is_pa != is_pb:
+				return is_pa
+			if is_pa and pa != pb:
+				return pa > pb
+			return ca < cb
+	)
 	return out
 
 func _board_category(bid: String, li: Dictionary) -> String:
@@ -1363,8 +1552,26 @@ func _build_ui() -> void:
 	foot.add_theme_constant_override("separation", 14)
 	dock.add_child(foot)
 
-	var left_deco := UiTheme.label("/////", 14, NEON, 3)
-	foot.add_child(left_deco)
+	var sort_row := HBoxContainer.new()
+	sort_row.add_theme_constant_override("separation", 6)
+	sort_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_child(sort_row)
+	_sort_btns.clear()
+	for sm in [
+		["dynamic", "DINAMIS"],
+		["recent", "TERAKHIR"],
+		["popular", "POPULER"],
+	]:
+		var sb_btn := Button.new()
+		sb_btn.focus_mode = Control.FOCUS_NONE
+		sb_btn.text = String(sm[1])
+		sb_btn.add_theme_font_size_override("font_size", 11)
+		sb_btn.custom_minimum_size = Vector2(0, 26)
+		var mode_cap: String = String(sm[0])
+		sb_btn.pressed.connect(func(): _set_sort_mode(mode_cap))
+		sort_row.add_child(sb_btn)
+		_sort_btns[mode_cap] = sb_btn
+	_refresh_sort_btns()
 
 	var sp_l := Control.new()
 	sp_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1836,6 +2043,19 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 	top_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.add_child(top_badge)
 
+	# Lencana dinamis (TERAKHIR / POPULER) di bawah badge kategori agar tidak pernah terpotong
+	if unlocked:
+		if bid == _last_map_id:
+			var rec_pill := UiTheme.pill("★ TERAKHIR DIMAINKAN", Color(0.05, 0.30, 0.24, 0.94), Color(0.45, 1.0, 0.78))
+			rec_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			rec_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ov.add_child(rec_pill)
+		elif _popular_ids.has(bid):
+			var pop_pill := UiTheme.pill("▲ POPULER", Color(0.36, 0.18, 0.03, 0.94), Color(1.0, 0.84, 0.32))
+			pop_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			pop_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ov.add_child(pop_pill)
+
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1986,6 +2206,7 @@ func _activate_board(bd: Dictionary) -> void:
 				_hint_lbl.text = String(li.get("hint", Loc.t("ludo.locked_default", "Papan ini masih terkunci.")))
 		return
 	_selected_board = bid
+	_record_map_played(bid)
 	map_selected.emit(bid)
 
 func _select_board_by_index(idx: int, animate: bool) -> void:
