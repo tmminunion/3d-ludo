@@ -273,3 +273,11 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
 ### C. Build & Rilis Produksi `1.0.25`
 - [ ] **22.6 Bump Versi & Build AAB:** Naikkan versi ke `1.0.25` (`version/code=25`) di `project.godot` & `export_presets.cfg`, jalankan `release-production.yml`, lalu uji APK/AAB di perangkat (termasuk split-screen & rotasi layar).
 - [ ] **22.7 Submit ke Google Play Console & Verifikasi:** Upload AAB `1.0.25` ke Play Console dan pastikan kedua peringatan di bagian *"Untuk rilis Anda berikutnya"* telah terselesaikan.
+
+---
+
+## Phase 23: Smart Tactical AI — Dendam, Menunggu & Menjebak Endgame (`modes/ludo/LudoMode.gd`) (Done)
+- [x] **23.1 Persona Bot Unik (`_ai_persona`):** 1 bot `hard` acak berperan sebagai `master` (zero noise, strategi penuh), sedangkan bot `normal` lainnya mendapat kepribadian acak unik (`avenger`, `trapper`, `sprinter`) di setiap pertandingan.
+- [x] **23.2 Memori Dendam (`_ai_grudge`, `_ai_on_capture`):** Mencatat tingkat dendam per pelaku saat pion AI dimakan (berbobot progres langkah korban), memberi bonus besar saat membuntuti/memakan balik pelaku dendam, serta memicu emote reaksi saat dendam terbalas.
+- [x] **23.3 Strategi Menunggu & Menjebak Endgame (`_ai_find_matchpoint_targets`):** Mendeteksi lawan yang sisa 1 pion di jalur keliling (`0..50`), memprioritaskan makan/mencegat di `1..6` petak di belakangnya (terutama petak Bintang aman), dan menahan pion penyergap agar tidak kebablasan bila masih ada pion lain untuk dijalankan.
+- [x] **23.4 Kesadaran Blokade & Mode Khusus:** Mendukung taktik blokade 2 pion (`_blockade`), penghindaran zona merah `Meteor Arena`, perebutan `Power-Up`, serta pengejaran/pengawalan `Mahkota Emas`.

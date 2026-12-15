@@ -108,3 +108,11 @@ LudoMode (Arena 3D Ludo — Offline Solo/AI & Online Mabar)
   2. **Aktifkan Verdict Opsional Play Integrity API:**
      - Aktifkan verdict opsional pada **Google Play Console → Kelola perlindungan → Play Integrity API** untuk sinyal keamanan perangkat & lisensi tambahan.
      - Opsional: siapkan verifikasi token Play Integrity di backend (`thecuptip.nufat.id`) untuk validasi anti-cheat skor ranked di fase lanjutan.
+
+---
+
+## 11. Smart Tactical AI — 1 Hard Master + Normal Berkarakter (`modes/ludo/LudoMode.gd`)
+- **Distribusi Lawan:** Tetap tanpa mode Easy — selalu 1 bot `hard` acak sebagai **`master`** (strategi penuh, zero noise) + bot `normal` lainnya diberi kepribadian unik acak tanpa duplikat (`avenger`, `trapper`, `sprinter`).
+- **Memori Dendam (`_ai_grudge` + `_ai_on_capture`):** Setiap kali pion AI dimakan, AI mencatat dendam ke tim pelaku berdasarkan seberapa jauh progres pion korban; AI jadi lebih agresif membuntuti dan memprioritaskan makan balik pelaku dendam, lalu memicu emote reaksi (`laugh`/`cool`) saat dendam terbalas.
+- **Strategi Menunggu & Menjebak (`_ai_find_matchpoint_targets`):** Saat ada lawan yang tinggal **1 pion** menuju menang dan pion terakhirnya masih di jalur keliling (`0..50`), AI memberi prioritas tinggi untuk mencegat di posisi `1..6` petak di belakang target (terutama petak Bintang aman) dan **menahan pion penyergap** (memilih menggerakkan pion lain bila masih ada pilihan) agar tidak kebablasan melewati lawan.
+- **Kesadaran Blokade & Mode Khusus:** AI mendukung taktik menumpuk 2 pion pada map ber-blokade (`_blockade`), menghindar dari zona merah `Meteor Arena`, berburu kotak `Ludo Turbo`, dan merebut/mengawal `Mahkota Emas` hingga Finish.

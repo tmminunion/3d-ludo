@@ -35,6 +35,8 @@ var _flag_id: String = "classic"
 var _board_def: Dictionary = {}
 var _difficulty: String = "normal"
 var _ai_team_diff: Dictionary = {}   # team_idx -> "normal" | "hard" (selalu 1 Hard acak + sisanya Normal; takeover = Hard)
+var _ai_persona: Dictionary = {}     # team_idx -> "master" | "avenger" | "trapper" | "sprinter"
+var _ai_grudge: Dictionary = {}      # ai_team -> { killer_team: float } memori dendam AI
 var _player_count: int = 4
 var _pawns_per_player: int = 4
 var _human_team: int = 0
@@ -1273,6 +1275,8 @@ func _setup_players_and_pawns() -> void:
 	_pawns.clear()
 	_match_ai_teams.clear()
 	_ai_team_diff.clear()
+	_ai_persona.clear()
+	_ai_grudge.clear()
 	var rc_ai: Node = get_node_or_null("/root/RankingClient")
 	var online_mabar: bool = _is_online_mabar()
 	var ai_slots: Array = []
@@ -1281,11 +1285,21 @@ func _setup_players_and_pawns() -> void:
 		if slot_is_ai:
 			ai_slots.append(ti)
 	if not ai_slots.is_empty():
-		# Selalu ada tepat 1 bot Hard (acak) dan sisanya Normal:
-		# 3 bot -> 2 Normal + 1 Hard; 2 bot -> 1 Normal + 1 Hard; 1 bot -> 1 Hard
+		# Selalu ada tepat 1 bot Hard (acak -> "master") dan sisanya Normal dengan persona unik:
+		# 3 bot -> 1 Hard Master + 2 Normal (acak dari avenger/trapper/sprinter)
 		var hard_slot: int = int(ai_slots[randi_range(0, ai_slots.size() - 1)])
+		var normal_personas: Array = ["avenger", "trapper", "sprinter"]
+		normal_personas.shuffle()
+		var np_i: int = 0
 		for ti in ai_slots:
-			_ai_team_diff[int(ti)] = "hard" if int(ti) == hard_slot else "normal"
+			var t_int: int = int(ti)
+			if t_int == hard_slot:
+				_ai_team_diff[t_int] = "hard"
+				_ai_persona[t_int] = "master"
+			else:
+				_ai_team_diff[t_int] = "normal"
+				_ai_persona[t_int] = String(normal_personas[np_i % normal_personas.size()])
+				np_i += 1
 	if rc_ai != null and rc_ai.has_method("pick_match_ai_opponents") and not ai_slots.is_empty():
 		var opps: Array = rc_ai.call("pick_match_ai_opponents", ai_slots.size()) as Array
 		for i in range(mini(ai_slots.size(), opps.size())):
@@ -2586,69 +2600,250 @@ func _can_pawn_capture(team_idx: int, pawn_idx: int, roll: int) -> bool:
 	var g_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + nxt) % 52
 	return int(_enemy_capture_info(team_idx, g_idx)["count"]) > 0
 
+func _ai_on_capture(attacker_t: int, victim_t: int, victim_prev_steps: int) -> void:
+	# 1. Catat dendam jika korban adalah AI (makin jauh progres pion korban, makin tajam dendamnya)
+	if bool((_players.get(victim_t, {}) as Dictionary).get("is_ai", false)):
+		var gmap: Dictionary = _ai_grudge.get(victim_t, {}) as Dictionary
+		var prev_g: float = float(gmap.get(attacker_t, 0.0))
+		var add_g: float = 1.0 + clampf(float(maxi(0, victim_prev_steps)) / 25.0, 0.0, 2.0)
+		gmap[attacker_t] = minf(5.0, prev_g + add_g)
+		_ai_grudge[victim_t] = gmap
+	# 2. Jika penyerang AI baru saja membalas dendam, kurangi dendam & tampilkan reaksi emote
+	if bool((_players.get(attacker_t, {}) as Dictionary).get("is_ai", false)):
+		var amap: Dictionary = _ai_grudge.get(attacker_t, {}) as Dictionary
+		var cur_g: float = float(amap.get(victim_t, 0.0))
+		if cur_g >= 0.8:
+			amap[victim_t] = maxf(0.0, cur_g - 1.4)
+			_ai_grudge[attacker_t] = amap
+			if randf() < 0.72:
+				_execute_rich_emote(attacker_t, "laugh" if randf() < 0.55 else "cool", victim_t)
+
+func _ai_find_matchpoint_targets(team_idx: int) -> Array:
+	# Deteksi lawan yang tinggal 1 pion menuju menang dan pion terakhirnya masih di jalur keliling (0..50)
+	var out: Array = []
+	for other_t in _active_teams:
+		var ot: int = int(other_t)
+		if ot == team_idx:
+			continue
+		var olist: Array = _pawns.get(ot, [])
+		var finished_n: int = 0
+		var last_open_st: int = -2
+		var last_open_pi: int = -1
+		for pi in range(olist.size()):
+			var ost: int = int((olist[pi] as Dictionary)["steps"])
+			if ost >= 56:
+				finished_n += 1
+			else:
+				last_open_st = ost
+				last_open_pi = pi
+		if finished_n == _pawns_per_player - 1 and last_open_pi >= 0 and last_open_st >= 0 and last_open_st <= 50:
+			var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[ot]) + last_open_st) % 52
+			out.append({
+				"team": ot,
+				"pawn": last_open_pi,
+				"steps": last_open_st,
+				"g_idx": og,
+				"safe": _safe_stars.has(og),
+			})
+	return out
+
 func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 	var team_diff: String = String(_ai_team_diff.get(team_idx, _difficulty))
+	var persona: String = String(_ai_persona.get(team_idx, "master" if team_diff == "hard" else "avenger"))
+	# Bobot strategi per kepribadian (semua bot punya dendam & endgame ambush, Master Hard paling tajam)
+	var grudge_w: float = 1.25
+	var ambush_w: float = 1.35
+	var block_w: float = 1.25
+	var rush_w: float = 1.0
+	var danger_pen: float = 44.0
+	var noise_amp: float = 0.0
+	match persona:
+		"avenger":
+			grudge_w = 1.45
+			ambush_w = 1.0
+			block_w = 0.8
+			rush_w = 0.9
+			danger_pen = 30.0
+			noise_amp = 2.5
+		"trapper":
+			grudge_w = 1.0
+			ambush_w = 1.3
+			block_w = 1.3
+			rush_w = 0.85
+			danger_pen = 36.0
+			noise_amp = 2.5
+		"sprinter":
+			grudge_w = 0.95
+			ambush_w = 0.9
+			block_w = 0.7
+			rush_w = 1.35
+			danger_pen = 26.0
+			noise_amp = 2.5
+
+	var my_grudge: Dictionary = _ai_grudge.get(team_idx, {}) as Dictionary
+	var mp_targets: Array = _ai_find_matchpoint_targets(team_idx)
+	var mp_teams: Dictionary = {}
+	for mt in mp_targets:
+		mp_teams[int((mt as Dictionary)["team"])] = mt
+
 	var best_pi: int = int(cands[0])
-	var best_score: float = -9999.0
+	var best_score: float = -99999.0
 	var plist: Array = _pawns[team_idx]
 	var active_on_board: int = 0
+	var my_finished: int = 0
 	for pw in plist:
 		var pst: int = int((pw as Dictionary)["steps"])
-		if pst >= 0 and pst < 56:
+		if pst >= 56:
+			my_finished += 1
+		elif pst >= 0:
 			active_on_board += 1
+	var i_am_matchpoint: bool = (my_finished == _pawns_per_player - 1)
+	var has_alt_pawn: bool = cands.size() > 1
 
 	for pi_v in cands:
 		var pi: int = int(pi_v)
 		var st: int = int((plist[pi] as Dictionary)["steps"])
 		var nxt: int = 0 if st == -1 else (st + roll)
-		var score: float = float(nxt) * 0.65
+		var score: float = float(nxt) * (0.65 * rush_w)
+		var dst_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + nxt) % 52 if (nxt >= 0 and nxt <= 50) else -1
+		var cur_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + st) % 52 if (st >= 0 and st <= 50) else -1
+		var can_capture_any: bool = false
 
-		# 1. PRIORITAS UTAMA: Hancurkan / makan pion lawan (+bonus lempar & rusak progres lawan)
-		if nxt >= 0 and nxt <= 50:
-			var g_idx: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + nxt) % 52
-			var cap_info: Dictionary = _enemy_capture_info(team_idx, g_idx)
-			var cap_n: int = int(cap_info["count"])
-			if cap_n > 0:
-				var cap_base: float = 320.0
-				score += cap_base * float(cap_n) + float(int(cap_info["max_steps"])) * 1.8
+		# 1. PRIORITAS UTAMA: Makan pion lawan (+bonus dendam, lawan sisa 1 pion, & Mahkota Emas)
+		if dst_g >= 0 and not _safe_stars.has(dst_g):
+			for other_t in _active_teams:
+				var ot: int = int(other_t)
+				if ot == team_idx:
+					continue
+				var olist: Array = _pawns[ot]
+				for opi in range(olist.size()):
+					var ost: int = int((olist[opi] as Dictionary)["steps"])
+					if ost < 0 or ost > 50:
+						continue
+					var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[ot]) + ost) % 52
+					if og != dst_g:
+						continue
+					# Lewati pion yang sedang memakai Perisai Emas (Ludo Turbo)
+					if int(_shield_turns.get("%d_%d" % [ot, opi], 0)) > 0:
+						continue
+					can_capture_any = true
+					score += 320.0 + float(ost) * 1.8
+					# Bonus dendam pribadi
+					var g_val: float = float(my_grudge.get(ot, 0.0))
+					if g_val > 0.1:
+						score += g_val * 75.0 * grudge_w
+					# Bonus raksasa bila berhasil menggagalkan pion terakhir lawan yang hampir menang
+					if mp_teams.has(ot):
+						score += 240.0 * ambush_w
+					# Bonus mode Rebut Mahkota bila korban sedang membawa Mahkota Emas
+					if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2 and int(_king_crown_holder[0]) == ot and int(_king_crown_holder[1]) == opi:
+						score += 260.0
 
 		# 2. Masuk Mahkota Emas Tengah (finish + bonus lempar)
 		if nxt == 56:
-			score += 175.0
+			score += (420.0 if i_am_matchpoint else 175.0) * rush_w
+			if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2 and int(_king_crown_holder[0]) == team_idx and int(_king_crown_holder[1]) == pi:
+				score += 500.0
 		# 3. Masuk jalur pulang berwarna (kebal dari makan)
 		elif st <= 50 and nxt >= 51:
-			score += 78.0
+			score += (110.0 if i_am_matchpoint else 78.0) * rush_w
 
-		# 4. Evaluasi posisi tujuan di jalur keliling (aman vs terancam vs memburu)
-		if nxt >= 0 and nxt <= 50:
-			var dst_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + nxt) % 52
+		# 4. Evaluasi posisi tujuan di jalur keliling (aman vs terancam vs memburu dendam vs blokade)
+		if dst_g >= 0:
 			if _safe_stars.has(dst_g):
-				score += 40.0
+				score += 42.0 if persona == "trapper" else 38.0
 			else:
 				var dst_threats: int = _threat_count_behind(team_idx, dst_g)
-				var danger_pen: float = 42.0 if team_diff == "hard" else 28.0
 				score -= float(dst_threats) * danger_pen
-			# Proaktif memburu lawan 1..6 petak di depan
+			# Proaktif memburu lawan 1..6 petak di depan + ekstra bobot bila target dendam
 			score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 16.0
+			for other_t in _active_teams:
+				var ot: int = int(other_t)
+				if ot == team_idx:
+					continue
+				var g_val: float = float(my_grudge.get(ot, 0.0))
+				if g_val <= 0.1:
+					continue
+				for pw in (_pawns[ot] as Array):
+					var ost: int = int((pw as Dictionary)["steps"])
+					if ost >= 0 and ost <= 50:
+						var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[ot]) + ost) % 52
+						if _safe_stars.has(og):
+							continue
+						var d_ahead: int = (og - dst_g + 52) % 52
+						if d_ahead >= 1 and d_ahead <= 6:
+							score += g_val * 28.0 * grudge_w
 
-		# 5. Kabur dari ancaman saat ini (jika pion sedang diincar dari belakang)
-		if st >= 0 and st <= 50:
-			var cur_g: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + st) % 52
+			# Strategi Blokade (di map yang mengaktifkan blokade): tumpuk 2 pion sendiri di depan lawan
+			if _blockade:
+				var ally_here: int = 0
+				for opi in range(plist.size()):
+					if opi == pi:
+						continue
+					var ast: int = int((plist[opi] as Dictionary)["steps"])
+					if ast >= 0 and ast <= 50:
+						var ag: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + ast) % 52
+						if ag == dst_g:
+							ally_here += 1
+				if ally_here == 1:
+					var behind_n: int = _threat_count_behind(team_idx, dst_g)
+					if behind_n > 0:
+						score += 55.0 * block_w
+
+			# Kesadaran Mode Khusus (Meteor Arena, Ludo Turbo, Rebut Mahkota)
+			if _gameplay_mode == "meteor" and _meteor_targets.has(dst_g):
+				score -= 135.0
+			if _gameplay_mode == "powerup" and _powerup_boxes.has(dst_g):
+				score += 62.0
+			if _gameplay_mode == "king_crown" and _king_crown_holder.is_empty() and _king_crown_idx == dst_g:
+				score += 110.0
+
+		# 5. STRATEGI MENUNGGU & MENJEBAK (Endgame Ambush saat ada lawan sisa 1 pion!)
+		if not mp_targets.is_empty() and not i_am_matchpoint:
+			for mt_v in mp_targets:
+				var mt: Dictionary = mt_v as Dictionary
+				var tg: int = int(mt["g_idx"])
+				var t_st: int = int(mt["steps"])
+				# Posisi tujuan berada tepat 1..6 petak di belakang pion terakhir lawan (siap terkam!)
+				if dst_g >= 0 and not can_capture_any:
+					var dist_dst: int = (tg - dst_g + 52) % 52
+					if dist_dst >= 1 and dist_dst <= 6 and (nxt + dist_dst) <= 50:
+						var stalk_bonus: float = (115.0 if _safe_stars.has(dst_g) else 88.0) * ambush_w
+						score += stalk_bonus
+				# MENAHAN / MENUNGGU: pion ini SUDAH berada di posisi penyergap ideal (1..6 petak di belakang lawan terakhir)
+				# Jika masih ada pion lain untuk dijalankan dan gerakan ini membuat kita kebablasan/melewati lawan, tahan pion ini!
+				if has_alt_pawn and cur_g >= 0 and not can_capture_any and nxt < 51:
+					var dist_cur: int = (tg - cur_g + 52) % 52
+					var in_ambush_now: bool = (dist_cur >= 1 and dist_cur <= 6 and (st + dist_cur) <= 50 and t_st <= 48)
+					if in_ambush_now:
+						var dist_after: int = (tg - dst_g + 52) % 52 if dst_g >= 0 else 99
+						var still_ambushing: bool = (dst_g >= 0 and dist_after >= 1 and dist_after <= 6 and (nxt + dist_after) <= 50)
+						if not still_ambushing:
+							var hold_pen: float = (125.0 if _safe_stars.has(cur_g) else 95.0) * ambush_w
+							score -= hold_pen
+
+		# 6. Kabur dari ancaman saat ini (termasuk kabur dari zona merah Meteor Arena!)
+		if cur_g >= 0:
+			if _gameplay_mode == "meteor" and _meteor_targets.has(cur_g):
+				score += 90.0
 			var cur_threats: int = _threat_count_behind(team_idx, cur_g)
 			if cur_threats > 0:
 				var escape_bonus: float = 64.0 if team_diff == "hard" else 48.0
 				score += float(cur_threats) * escape_bonus + float(st) * 0.45
 			# Jangan tinggalkan petak Bintang kecuali untuk makan/masuk rumah/progres besar
 			if _safe_stars.has(cur_g) and nxt <= 50:
-				score -= 14.0
+				score -= 18.0 if persona == "trapper" else 14.0
 
-		# 6. Membuka pion baru dari markas saat dadu 6
+		# 7. Membuka pion baru dari markas saat dadu 6
 		if st == -1:
 			score += 56.0 if active_on_board == 0 else (42.0 if active_on_board == 1 else 28.0)
 
-		# Noise tingkat kesulitan (Hard = murni taktis; Normal = sedikit variasi)
-		if team_diff != "hard":
-			score += randf_range(-5.0, 5.0)
+		# 8. Dorong pion sendiri yang sedang memegang Mahkota Emas menuju Finish
+		if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2 and int(_king_crown_holder[0]) == team_idx and int(_king_crown_holder[1]) == pi:
+			score += 95.0
+
+		if noise_amp > 0.0:
+			score += randf_range(-noise_amp, noise_amp)
 
 		if score > best_score:
 			best_score = score
@@ -2953,6 +3148,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 								_set_chat("🛡️ Pion %s dilindungi Perisai Emas!" % String((_players[other_t] as Dictionary)["name"]))
 								_spawn_shockwave((opw["node"] as Node3D).position, GOLD, 1.8)
 								continue
+							var victim_prev_steps: int = int(opw["steps"])
 							opw["steps"] = -1
 							var home_p: Vector3 = LudoBoardBuilder.pawn_world_pos(int(other_t), opi, -1, _tile_h, _yard_elev, _lounge_enabled, _home_step_rise)
 							var onode: Node3D = opw["node"] as Node3D
@@ -2984,6 +3180,7 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
 							_set_chat("💥 %s memakan pion %s! (+10 ★%s)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"]), cap_suffix])
 							_on_mode_capture(team_idx, pawn_idx, int(other_t), opi)
+							_ai_on_capture(team_idx, int(other_t), victim_prev_steps)
 
 	# Cek efek mode gameplay anti-mainstream saat mendarat
 	if _on_mode_landed(team_idx, pawn_idx, final_st, roll):
