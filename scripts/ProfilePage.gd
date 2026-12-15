@@ -88,6 +88,7 @@ var _dice_status_lbl: Label = null
 var _flag_status_lbl: Label = null
 var _pawn_grid: GridContainer = null
 var _pawn_tiles: Dictionary = {}
+var _pawn_grid_dirty: bool = true
 var _pawn_preview_cam: Camera3D = null
 var _pawn_preview_pivot: Node3D = null
 var _pawn_pedestal_mat: StandardMaterial3D = null
@@ -1083,12 +1084,15 @@ class AvatarCardTile extends Button:
 	signal tapped
 
 	var _overlay: AvatarCardOverlay = null
+	var _press_pos: Vector2 = Vector2.ZERO
+	var _was_dragged: bool = false
 
 	func _init(aid: String, aname: String, rar: String, rcol: Color, unlocked: bool, gtag: String) -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
 		custom_minimum_size = Vector2(0, 120)
 		focus_mode = Control.FOCUS_NONE
+		mouse_filter = Control.MOUSE_FILTER_PASS
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
 
@@ -1099,14 +1103,14 @@ class AvatarCardTile extends Button:
 		add_theme_stylebox_override("disabled", emp)
 		add_theme_stylebox_override("focus", emp)
 
-		# Container potret terklip
+		# Container potret terklip ringan (clip_contents jauh lebih cepat daripada CLIP_CHILDREN_AND_DRAW di GPU mobile)
 		var clip := PanelContainer.new()
 		clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		clip.offset_left = 3
 		clip.offset_top = 3
 		clip.offset_right = -3
 		clip.offset_bottom = -3
-		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		clip.clip_contents = true
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var clip_sb := StyleBoxFlat.new()
 		clip_sb.bg_color = Color(0.09, 0.32, 0.76, 1.0) if unlocked else Color(0.05, 0.17, 0.44, 0.96)
@@ -1207,7 +1211,49 @@ class AvatarCardTile extends Button:
 		_overlay = AvatarCardOverlay.new(rcol, stars, unlocked)
 		add_child(_overlay)
 
-		pressed.connect(func(): tapped.emit())
+		pressed.connect(func():
+			if not _was_dragged:
+				tapped.emit()
+		)
+
+	func _find_scroll_parent() -> ScrollContainer:
+		var n: Node = get_parent()
+		while n != null:
+			if n is ScrollContainer:
+				return n as ScrollContainer
+			n = n.get_parent()
+		return null
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventScreenTouch:
+			var te := event as InputEventScreenTouch
+			if te.pressed:
+				_press_pos = te.position
+				_was_dragged = false
+		elif event is InputEventScreenDrag:
+			var de := event as InputEventScreenDrag
+			if not _was_dragged and de.position.distance_to(_press_pos) > 8.0:
+				_was_dragged = true
+			if _was_dragged:
+				var sc: ScrollContainer = _find_scroll_parent()
+				if sc != null:
+					sc.scroll_vertical = maxi(0, sc.scroll_vertical - int(round(de.relative.y)))
+					accept_event()
+		elif event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+				_press_pos = mb.position
+				_was_dragged = false
+		elif event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+				if not _was_dragged and mm.position.distance_to(_press_pos) > 8.0:
+					_was_dragged = true
+				if _was_dragged:
+					var sc: ScrollContainer = _find_scroll_parent()
+					if sc != null:
+						sc.scroll_vertical = maxi(0, sc.scroll_vertical - int(round(mm.relative.y)))
+						accept_event()
 
 	func set_selected(sel: bool) -> void:
 		if _overlay != null:
@@ -1250,7 +1296,7 @@ class PawnCardTile extends Button:
 		clip.offset_top = 3
 		clip.offset_right = -3
 		clip.offset_bottom = -3
-		clip.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+		clip.clip_contents = true
 		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var clip_sb := StyleBoxFlat.new()
 		clip_sb.bg_color = Color(0.09, 0.32, 0.76, 1.0) if installed else Color(0.05, 0.17, 0.44, 0.96)
@@ -1320,6 +1366,14 @@ class PawnCardTile extends Button:
 				tapped.emit()
 		)
 
+	func _find_scroll_parent() -> ScrollContainer:
+		var n: Node = get_parent()
+		while n != null:
+			if n is ScrollContainer:
+				return n as ScrollContainer
+			n = n.get_parent()
+		return null
+
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventScreenTouch:
 			var te := event as InputEventScreenTouch
@@ -1328,8 +1382,13 @@ class PawnCardTile extends Button:
 				_was_dragged = false
 		elif event is InputEventScreenDrag:
 			var de := event as InputEventScreenDrag
-			if de.position.distance_to(_press_pos) > 14.0:
+			if not _was_dragged and de.position.distance_to(_press_pos) > 8.0:
 				_was_dragged = true
+			if _was_dragged:
+				var sc: ScrollContainer = _find_scroll_parent()
+				if sc != null:
+					sc.scroll_vertical = maxi(0, sc.scroll_vertical - int(round(de.relative.y)))
+					accept_event()
 		elif event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
@@ -1337,8 +1396,14 @@ class PawnCardTile extends Button:
 				_was_dragged = false
 		elif event is InputEventMouseMotion:
 			var mm := event as InputEventMouseMotion
-			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and mm.position.distance_to(_press_pos) > 14.0:
-				_was_dragged = true
+			if (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+				if not _was_dragged and mm.position.distance_to(_press_pos) > 8.0:
+					_was_dragged = true
+				if _was_dragged:
+					var sc: ScrollContainer = _find_scroll_parent()
+					if sc != null:
+						sc.scroll_vertical = maxi(0, sc.scroll_vertical - int(round(mm.relative.y)))
+						accept_event()
 
 	func set_selected(sel: bool) -> void:
 		if _overlay != null:
@@ -1909,14 +1974,24 @@ func _build_ui() -> void:
 		frame_hdr.add_child(fb)
 		_frame_btns[fid] = fb
 
-	# Grid Ringan 5 Kolom × 2 Baris (10 Avatar)
+	# Grid Avatar dibungkus ScrollContainer agar mudah digeser jari saat tab memiliki banyak avatar
+	var av_sc := ScrollContainer.new()
+	av_sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	av_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	av_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	av_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	av_sc.follow_focus = false
+	av_sc.scroll_deadzone = 6
+	_avatar_section_box.add_child(av_sc)
+
 	_avatar_grid = GridContainer.new()
 	_avatar_grid.columns = 5
 	_avatar_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_avatar_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_avatar_grid.mouse_filter = Control.MOUSE_FILTER_PASS
 	_avatar_grid.add_theme_constant_override("h_separation", 8)
 	_avatar_grid.add_theme_constant_override("v_separation", 8)
-	_avatar_section_box.add_child(_avatar_grid)
+	av_sc.add_child(_avatar_grid)
 
 	# --- BAGIAN C: KOLEKSI SKIN DADU 3D (GRID 4 KOLOM: MERAH, KUNING, BIRU, HIJAU) ---
 	_dice_section_box = VBoxContainer.new()
@@ -2120,7 +2195,7 @@ func _build_ui() -> void:
 	p_pad.add_child(_pawn_grid)
 
 	_rebuild_avatar_grid()
-	_rebuild_pawn_grid()
+	_pawn_grid_dirty = true
 	_set_right_section("avatar")
 
 
@@ -2344,6 +2419,8 @@ func _set_right_section(sec: String) -> void:
 		if b != null:
 			b.set_active(String(k) == _right_section)
 	if _right_section == "pawn":
+		if _pawn_grid_dirty:
+			_rebuild_pawn_grid()
 		_refresh_pawn_preview(false)
 	elif _right_section == "dice":
 		_rebuild_dice_cards()
@@ -2540,6 +2617,7 @@ func _on_pick_flag(fid: String, li: Dictionary) -> void:
 func _rebuild_pawn_grid() -> void:
 	if _pawn_grid == null:
 		return
+	_pawn_grid_dirty = false
 	for ch in _pawn_grid.get_children():
 		ch.queue_free()
 	_pawn_tiles.clear()
@@ -2712,7 +2790,10 @@ func refresh(color_idx: int) -> void:
 	_refresh_frame_btns()
 	_refresh_tab_btns()
 	_rebuild_avatar_grid()
-	_rebuild_pawn_grid()
+	if _right_section == "pawn":
+		_rebuild_pawn_grid()
+	else:
+		_pawn_grid_dirty = true
 	_refresh_pawn_preview(true)
 	_refresh_colors()
 	_refresh_google_account()

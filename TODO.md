@@ -297,3 +297,7 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
   - [x] Matikan `MSAA_2X` → `MSAA_DISABLED` pada `HeroShowcase` 3D `SubViewport` di `ProfilePage.gd` dan otomatis set `UPDATE_DISABLED` saat halaman Profil tersembunyi.
 - [x] **23.9 Layar Loading Instan Masuk Arena 3D (`scripts/Main.gd`):**
   - [x] Tampilkan overlay loading arena (`z_index=120`, artwork map + nama papan + progress bar) langsung di frame-0 saat tombol **MULAI MAIN** ditekan (blokir double-tap via `_is_launching`), tunggu 2 frame agar tergambar dulu sebelum membangun `LudoMode`, lalu putar BGM gameplay tepat setelah arena siap dan fade-out mulus (`0.22s`).
+- [x] **23.10 Scroll & Responsivitas Pilih Avatar & Pion 3D (`scripts/ProfilePage.gd`):**
+  - [x] Ganti `CLIP_CHILDREN_AND_DRAW` → `clip_contents = true` pada 90+ `PawnCardTile` & `AvatarCardTile` (hilangkan 90 render pass clip GPU saat scroll).
+  - [x] Bungkus `_avatar_grid` dengan `ScrollContainer` (`scroll_deadzone = 6`) dan tambah direct finger-drag scroll forwarding (`_find_scroll_parent` + `_gui_input`) pada `AvatarCardTile` & `PawnCardTile` agar geser jari langsung di atas kartu 100% mulus tanpa nyangkut & tanpa salah tap.
+  - [x] Lazy-build `_pawn_grid` (`_pawn_grid_dirty`) hanya saat tab `PION 3D` dibuka sehingga buka halaman Profil jauh lebih instan.
