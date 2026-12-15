@@ -291,3 +291,7 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
 - [x] **23.7 Redesign Panel Kiri Profil (`scripts/ProfilePage.gd`):**
   - [x] Redesain kartu identitas atas (panel neon terbingkai rapi, avatar `86×86`, nama + subtitle + UID + tombol SALIN + 4 badge pill) agar langsung terlihat utuh tanpa terpotong di atas.
   - [x] Proporsikan `HeroShowcase` (`205×174`), `TeamColorTile` (`38px`), tombol `GANTI NAMA` (`36px`), `GELAR` (`30px`), kartu **Akun Google** horizontal ringkas (`42–44px`), dan `SELESAI & KEMBALI` (`44px`) agar seluruh panel kiri muat 100% di layar landscape HP tanpa perlu scroll, ditambah deferred `_reset_left_scroll()`.
+- [x] **23.8 Optimasi Performa & Responsivitas Lobi (`scripts/LudoMainLobby.gd`, `scripts/ProfilePage.gd`):**
+  - [x] Hapus `_process()` redraw 60 FPS sia-sia di `MapPosterArt` (hemat ~1.000 redraw/detik) dan hentikan redraw idle di `CyberArrowBtn`.
+  - [x] Throttle `DynamicBgAtmosphere` (16 partikel, ~20 FPS) & background Ken Burns (~24 FPS, skip layer kedua saat transparan), tambah `_bg_tex_cache`, ringankan shadow kartu (`5–8px`), dan turunkan `scroll_deadzone` (`12` → `6`).
+  - [x] Matikan `MSAA_2X` → `MSAA_DISABLED` pada `HeroShowcase` 3D `SubViewport` di `ProfilePage.gd` dan otomatis set `UPDATE_DISABLED` saat halaman Profil tersembunyi.

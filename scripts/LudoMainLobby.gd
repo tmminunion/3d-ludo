@@ -68,6 +68,8 @@ var _bg_current_id: String = ""
 var _bg_atmo: Control = null
 var _bg_kb_t: float = 0.0
 var _bg_parallax_x: float = 0.0
+var _bg_acc_t: float = 0.0
+var _bg_tex_cache: Dictionary = {}
 
 # Header refs
 var _avatar_ring: PanelContainer = null
@@ -238,12 +240,19 @@ class CyberArrowBtn extends Control:
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
-		_t += delta
 		var target_h: float = 1.0 if (_hover and _enabled) else 0.0
 		var target_p: float = 1.0 if (_down and _enabled) else 0.0
-		_hover_t = lerpf(_hover_t, target_h, minf(1.0, delta * 14.0))
-		_press_t = lerpf(_press_t, target_p, minf(1.0, delta * 22.0))
-		queue_redraw()
+		var nh: float = lerpf(_hover_t, target_h, minf(1.0, delta * 14.0))
+		var np: float = lerpf(_press_t, target_p, minf(1.0, delta * 22.0))
+		if absf(nh - _hover_t) > 0.002 or absf(np - _press_t) > 0.002:
+			_t += delta
+			_hover_t = nh
+			_press_t = np
+			queue_redraw()
+		elif _hover_t != target_h or _press_t != target_p:
+			_hover_t = target_h
+			_press_t = target_p
+			queue_redraw()
 
 	func _gui_input(ev: InputEvent) -> void:
 		if not _enabled:
@@ -650,12 +659,7 @@ class MapPosterArt extends Control:
 		is_open = open_flag
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _process(delta: float) -> void:
-		if not is_visible_in_tree():
-			return
-		_t += delta
-		queue_redraw()
+		set_process(false)
 
 	func _chamfer_poly(rect: Rect2, cut: float) -> PackedVector2Array:
 		var x0: float = rect.position.x
@@ -699,6 +703,7 @@ class MapPosterArt extends Control:
 class DynamicBgAtmosphere extends Control:
 	var _style: String = "cyber"
 	var _t: float = 0.0
+	var _acc: float = 0.0
 	var _parts: Array = []
 	var _tod_tint: Color = Color(0.0, 0.0, 0.0, 0.0)
 
@@ -721,7 +726,7 @@ class DynamicBgAtmosphere extends Control:
 
 	func _seed_particles() -> void:
 		_parts.clear()
-		for i in range(34):
+		for i in range(16):
 			_parts.append({
 				"x": randf(),
 				"y": randf(),
@@ -746,20 +751,25 @@ class DynamicBgAtmosphere extends Control:
 			_style = "cyber"
 
 	func _process(delta: float) -> void:
-		if not visible:
+		if not is_visible_in_tree():
 			return
-		_t += delta
+		_acc += delta
+		if _acc < 0.05:
+			return
+		var dt: float = _acc
+		_acc = 0.0
+		_t += dt
 		for p_v in _parts:
 			var p: Dictionary = p_v as Dictionary
 			if _style == "snow":
-				p["y"] = float(p["y"]) + float(p["spd"]) * delta
-				p["x"] = float(p["x"]) + sin(_t * 1.1 + float(p["phase"])) * float(p["drift"]) * delta
+				p["y"] = float(p["y"]) + float(p["spd"]) * dt
+				p["x"] = float(p["x"]) + sin(_t * 1.1 + float(p["phase"])) * float(p["drift"]) * dt
 				if float(p["y"]) > 1.05:
 					p["y"] = -0.05
 					p["x"] = randf()
 			else:
-				p["y"] = float(p["y"]) - float(p["spd"]) * delta
-				p["x"] = float(p["x"]) + sin(_t * 0.9 + float(p["phase"])) * float(p["drift"]) * delta
+				p["y"] = float(p["y"]) - float(p["spd"]) * dt
+				p["x"] = float(p["x"]) + sin(_t * 0.9 + float(p["phase"])) * float(p["drift"]) * dt
 				if float(p["y"]) < -0.05:
 					p["y"] = 1.05
 					p["x"] = randf()
@@ -1334,7 +1344,7 @@ func _neon_box(bg: Color, radius: int, border: Color, bw: int, glow: float) -> S
 	sb.set_border_width_all(bw)
 	if glow > 0.0:
 		sb.shadow_color = Color(border.r, border.g, border.b, glow)
-		sb.shadow_size = 12
+		sb.shadow_size = 5
 	return sb
 
 func _currency_pill(kind: String, amount: int) -> Control:
@@ -1613,7 +1623,7 @@ func _build_ui() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.scroll_deadzone = 12
+	_scroll.scroll_deadzone = 6
 	car_row.add_child(_scroll)
 
 	_track = HBoxContainer.new()
@@ -2327,11 +2337,10 @@ func _refresh_carousel() -> void:
 		var unlocked: bool = bool(entry["unlocked"])
 		var sel: bool = (i == _selected_idx)
 		art.is_selected = sel
-		art.set_process(sel)
 		art.queue_redraw()
-		var sb: StyleBoxFlat = _neon_box(Color(0.03, 0.06, 0.14), 18, acc.lightened(0.35) if sel else Color(acc.r, acc.g, acc.b, 0.55), 3 if sel else 2, 0.85 if sel else 0.25)
+		var sb: StyleBoxFlat = _neon_box(Color(0.03, 0.06, 0.14), 18, acc.lightened(0.35) if sel else Color(acc.r, acc.g, acc.b, 0.55), 3 if sel else 2, 0.72 if sel else 0.22)
 		if sel:
-			sb.shadow_size = 18
+			sb.shadow_size = 8
 		card.add_theme_stylebox_override("panel", sb)
 		var cta: Button = entry.get("cta", null)
 		if cta != null and unlocked and cta.has_method("set_palette"):
@@ -2352,28 +2361,39 @@ func _refresh_carousel() -> void:
 		dot.add_theme_stylebox_override("pressed", dsb)
 
 func _resolve_board_bg_tex(bid: String) -> Texture2D:
+	if _bg_tex_cache.has(bid):
+		return _bg_tex_cache[bid] as Texture2D
+	var tex: Texture2D = null
 	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % bid
 	if ResourceLoader.exists(bg_path):
-		return load(bg_path) as Texture2D
-	var thumb: Texture2D = LudoCatalog.get_thumb_texture(bid)
-	if thumb != null:
-		return thumb
-	if ResourceLoader.exists("res://assets/submenu_bg.jpg"):
-		return load("res://assets/submenu_bg.jpg") as Texture2D
-	return null
+		tex = load(bg_path) as Texture2D
+	if tex == null:
+		tex = LudoCatalog.get_thumb_texture(bid)
+	if tex == null and ResourceLoader.exists("res://assets/submenu_bg.jpg"):
+		tex = load("res://assets/submenu_bg.jpg") as Texture2D
+	if tex != null:
+		_bg_tex_cache[bid] = tex
+	return tex
 
 func _process(delta: float) -> void:
-	if not visible or _bg_tex == null:
+	if not is_visible_in_tree() or _bg_tex == null:
 		return
-	_bg_kb_t += delta
+	_bg_acc_t += delta
+	if _bg_acc_t < 0.042:
+		return
+	var dt: float = _bg_acc_t
+	_bg_acc_t = 0.0
+	_bg_kb_t += dt
 	var breath: float = 1.055 + 0.024 * sin(_bg_kb_t * 0.28)
 	var target_px: float = clampf(float(_selected_idx - 3) * -4.5, -18.0, 18.0)
-	_bg_parallax_x = lerpf(_bg_parallax_x, target_px, minf(1.0, delta * 3.2))
+	_bg_parallax_x = lerpf(_bg_parallax_x, target_px, minf(1.0, dt * 3.2))
 	var drift_x: float = sin(_bg_kb_t * 0.19) * 8.0 + _bg_parallax_x
 	var drift_y: float = cos(_bg_kb_t * 0.15) * 5.0
 	for tr in [_bg_tex, _bg_next_tex]:
 		if tr != null:
 			var tnode: TextureRect = tr as TextureRect
+			if tnode == _bg_next_tex and tnode.modulate.a <= 0.001:
+				continue
 			tnode.pivot_offset = tnode.size * 0.5
 			tnode.scale = Vector2(breath, breath)
 			tnode.position = Vector2(drift_x, drift_y)

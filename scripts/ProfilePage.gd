@@ -680,6 +680,7 @@ class HeroShowcase extends Control:
 	var cam: Camera3D = null
 	var pivot: Node3D = null
 	var pedestal_mat: StandardMaterial3D = null
+	var svp: SubViewport = null
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(205, 174)
@@ -696,11 +697,11 @@ class HeroShowcase extends Control:
 		svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(svc)
 
-		var svp := SubViewport.new()
+		svp = SubViewport.new()
 		svp.transparent_bg = true
 		svp.own_world_3d = true
-		svp.msaa_3d = Viewport.MSAA_2X
-		svp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		svp.msaa_3d = Viewport.MSAA_DISABLED
+		svp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		svc.add_child(svp)
 
 		var stage := Node3D.new()
@@ -1382,7 +1383,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if visible and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
+	var vis: bool = is_visible_in_tree()
+	if _hero != null and _hero.svp != null:
+		var want_mode: int = SubViewport.UPDATE_ALWAYS if vis else SubViewport.UPDATE_DISABLED
+		if _hero.svp.render_target_update_mode != want_mode:
+			_hero.svp.render_target_update_mode = want_mode
+	if vis and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
 		_pawn_preview_pivot.rotation.y += delta * 0.72
 
 
@@ -1954,7 +1960,7 @@ func _build_ui() -> void:
 	dice_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dice_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	dice_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	dice_scroll.scroll_deadzone = 12
+	dice_scroll.scroll_deadzone = 6
 	dice_scroll.follow_focus = false
 	dice_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	_dice_section_box.add_child(dice_scroll)
@@ -1984,7 +1990,7 @@ func _build_ui() -> void:
 	flag_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flag_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	flag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	flag_scroll.scroll_deadzone = 12
+	flag_scroll.scroll_deadzone = 6
 	flag_scroll.follow_focus = false
 	flag_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	_flag_section_box.add_child(flag_scroll)
@@ -2056,7 +2062,7 @@ func _build_ui() -> void:
 	p_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	p_sc.follow_focus = false
-	p_sc.scroll_deadzone = 12
+	p_sc.scroll_deadzone = 6
 	var vsb: VScrollBar = p_sc.get_v_scroll_bar()
 	if vsb != null:
 		vsb.custom_minimum_size = Vector2(20, 0)
