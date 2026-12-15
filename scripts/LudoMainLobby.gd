@@ -2165,9 +2165,10 @@ func _make_map_card(bd: Dictionary, idx: int) -> Dictionary:
 
 	# Badge aturan papan (100% ikon + angka, bebas bahasa global) + tombol ⓘ legenda aturan
 	var brules: Dictionary = bd.get("rules", {}) as Dictionary
-	var bonus_six: bool = bool(brules.get("bonus_on_six", true))
-	var max_six: int = int(brules.get("max_six_chain", 3))
-	var bonus_cap: bool = bool(brules.get("bonus_on_capture", true))
+	var raw_bonus_six: bool = bool(brules.get("bonus_on_six", true))
+	var bonus_six: bool = true
+	var max_six: int = 2 if (not raw_bonus_six) else int(brules.get("max_six_chain", 3))
+	var bonus_cap: bool = true
 	var has_blockade: bool = bool(brules.get("blockade", false))
 
 	var rule_row := HBoxContainer.new()
@@ -2540,9 +2541,10 @@ func _open_rules_modal(bd: Dictionary) -> void:
 		_rules_modal = null
 
 	var rules: Dictionary = bd.get("rules", {}) as Dictionary
-	var bonus_six: bool = bool(rules.get("bonus_on_six", true))
-	var max_six: int = int(rules.get("max_six_chain", 3))
-	var bonus_cap: bool = bool(rules.get("bonus_on_capture", true))
+	var raw_bonus_six: bool = bool(rules.get("bonus_on_six", true))
+	var bonus_six: bool = true
+	var max_six: int = 2 if (not raw_bonus_six) else int(rules.get("max_six_chain", 3))
+	var bonus_cap: bool = true
 	var has_blockade: bool = bool(rules.get("blockade", false))
 	var btitle: String = String(bd.get("title", "3D LUDO")).to_upper()
 	var is_id: bool = Loc.get_lang() in ["id", "ms"]

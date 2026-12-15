@@ -47,7 +47,7 @@
   },
   "rules": {
     "bonus_on_six": true,
-    "bonus_on_capture": false,
+    "bonus_on_capture": true,
     "max_six_chain": 3,
     "blockade": false,
     "rank_bonus_rp": 3,

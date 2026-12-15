@@ -55,6 +55,7 @@ var _max_six_chain: int = 3
 var _blockade: bool = false
 var _gameplay_mode: String = "classic" # classic | powerup | reverse | meteor | skill_card | king_crown
 var _turn_counter: int = 0
+var _turn_kill_streak: int = 0         # Hitungan kill beruntun dalam 1 rangkaian giliran (Double/Triple Kill!)
 var _reverse_dir: int = 1              # +1 normal, -1 terbalik (mode reverse)
 var _mode_props_root: Node3D = null
 var _powerup_boxes: Dictionary = {}    # g_idx -> Node3D
@@ -731,11 +732,12 @@ func start_mode(cfg: Dictionary) -> void:
 	})
 
 	_board_def = LudoCatalog.load_board(_board_id)
-	# Muat aturan spesifik per papan dari JSON (fallback ke aturan Ludo klasik)
+	# Muat aturan spesifik per papan dari JSON (aturan klasik global: 6 minimal 1x bonus & kill selalu bonus kocok lagi)
 	var brules: Dictionary = _board_def.get("rules", {}) as Dictionary
-	_bonus_on_six = bool(brules.get("bonus_on_six", true))
-	_bonus_on_capture = bool(brules.get("bonus_on_capture", true))
-	_max_six_chain = int(brules.get("max_six_chain", 3))
+	var raw_bonus_six: bool = bool(brules.get("bonus_on_six", true))
+	_bonus_on_six = true
+	_bonus_on_capture = true
+	_max_six_chain = 2 if (not raw_bonus_six) else int(brules.get("max_six_chain", 3))
 	_blockade = bool(brules.get("blockade", false))
 
 	# Bendera kustom di markas pemain memakai pilihannya; tiap markas lawan mendapat gaya bendera variatif dari koleksi
@@ -3175,10 +3177,17 @@ func _after_move_landed(team_idx: int, pawn_idx: int, final_st: int, roll: int) 
 								_execute_rich_emote(other_t, "angry" if randf() < 0.6 else "annoyed", team_idx)
 							_play_capture_cinematic(cap_pos, _team_colors[team_idx] as Color, String(pd["name"]), String(vpd["name"]))
 							_pulse_backdrop(_team_colors[team_idx] as Color, 0.34)
-							if _bonus_on_capture:
-								bonus_turn = true
-							var cap_suffix: String = " & bonus lempar!" if _bonus_on_capture else "!"
-							_set_chat("💥 %s memakan pion %s! (+10 ★%s)" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"]), cap_suffix])
+							bonus_turn = true
+							_turn_kill_streak += 1
+							var streak_tag: String = ""
+							if _turn_kill_streak == 2:
+								streak_tag = " 🔥 DOUBLE KILL!"
+								_spawn_shockwave(cap_pos, GOLD, 3.0)
+							elif _turn_kill_streak >= 3:
+								streak_tag = " 👑 TRIPLE KILL! (%dx)" % _turn_kill_streak
+								_spawn_shockwave(cap_pos, Color(1.0, 0.78, 0.18), 3.8)
+								_trigger_pawn_emote(team_idx, pawn_idx, "victory")
+							_set_chat("💥 %s memakan pion %s! (+10 ★ & bonus lempar!)%s" % [String(pd["name"]), String((_players[other_t] as Dictionary)["name"]), streak_tag])
 							_on_mode_capture(team_idx, pawn_idx, int(other_t), opi)
 							_ai_on_capture(team_idx, int(other_t), victim_prev_steps)
 
@@ -3241,6 +3250,7 @@ func _team_done(t: int) -> bool:
 
 func _advance_turn() -> void:
 	_consec_six = 0   # hitungan 6 beruntun milik satu pemain — jangan terbawa ke tim berikutnya (mis. 6 tapi tak bisa jalan / finis)
+	_turn_kill_streak = 0
 	# Lewati tim yang semua pionnya sudah finis
 	var n_t: int = _active_teams.size()
 	for _i in range(n_t):

@@ -42,9 +42,9 @@
     "yard_deco": "sky_tower"
   },
   "rules": {
-    "bonus_on_six": false,
+    "bonus_on_six": true,
     "bonus_on_capture": true,
-    "max_six_chain": 3,
+    "max_six_chain": 2,
     "blockade": false,
     "safe_stars": [
       0,
