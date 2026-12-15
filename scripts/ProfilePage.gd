@@ -135,32 +135,32 @@ class GoogleSignInBtn extends Button:
 		_busy = busy
 		disabled = busy
 		if linked:
-			custom_minimum_size = Vector2(0, 52)
-			text = "KELUAR GOOGLE"
-			add_theme_font_size_override("font_size", 16)
+			custom_minimum_size = Vector2(158, 42)
+			text = "KELUAR"
+			add_theme_font_size_override("font_size", 14)
 			add_theme_color_override("font_color", Color(1.0, 0.72, 0.76))
 			add_theme_color_override("font_hover_color", Color(1.0, 0.88, 0.90))
 			add_theme_color_override("font_pressed_color", Color(1.0, 0.94, 0.95))
 			add_theme_color_override("font_disabled_color", Color(0.65, 0.52, 0.55))
 			add_theme_constant_override("outline_size", 2)
 			add_theme_color_override("font_outline_color", Color(0.06, 0.02, 0.04))
-			add_theme_stylebox_override("normal", _make_sb(Color(0.18, 0.05, 0.09, 0.92), Color(0.96, 0.34, 0.44, 0.85), 2, 58, 10))
-			add_theme_stylebox_override("hover", _make_sb(Color(0.28, 0.08, 0.14, 0.96), Color(1.0, 0.50, 0.58, 0.95), 2, 58, 10))
-			add_theme_stylebox_override("pressed", _make_sb(Color(0.36, 0.10, 0.18, 0.98), Color(1.0, 0.72, 0.76, 1.0), 2, 58, 10))
-			add_theme_stylebox_override("disabled", _make_sb(Color(0.12, 0.05, 0.08, 0.70), Color(0.50, 0.25, 0.30, 0.50), 2, 58, 10))
+			add_theme_stylebox_override("normal", _make_sb(Color(0.18, 0.05, 0.09, 0.92), Color(0.96, 0.34, 0.44, 0.85), 2, 44, 8))
+			add_theme_stylebox_override("hover", _make_sb(Color(0.28, 0.08, 0.14, 0.96), Color(1.0, 0.50, 0.58, 0.95), 2, 44, 8))
+			add_theme_stylebox_override("pressed", _make_sb(Color(0.36, 0.10, 0.18, 0.98), Color(1.0, 0.72, 0.76, 1.0), 2, 44, 8))
+			add_theme_stylebox_override("disabled", _make_sb(Color(0.12, 0.05, 0.08, 0.70), Color(0.50, 0.25, 0.30, 0.50), 2, 44, 8))
 		else:
-			custom_minimum_size = Vector2(0, 64)
-			text = "Menghubungkan..." if busy else "Masuk dengan Google"
-			add_theme_font_size_override("font_size", 20)
+			custom_minimum_size = Vector2(196, 44)
+			text = "Menghubungkan..." if busy else "Masuk Google"
+			add_theme_font_size_override("font_size", 15)
 			add_theme_color_override("font_color", Color(0.12, 0.15, 0.20))
 			add_theme_color_override("font_hover_color", Color(0.08, 0.11, 0.16))
 			add_theme_color_override("font_pressed_color", Color(0.05, 0.08, 0.12))
 			add_theme_color_override("font_disabled_color", Color(0.38, 0.44, 0.52))
 			add_theme_constant_override("outline_size", 0)
-			add_theme_stylebox_override("normal", _make_sb(Color(0.99, 0.99, 1.0), Color(0.26, 0.52, 0.96, 0.88), 2, 72, 14))
-			add_theme_stylebox_override("hover", _make_sb(Color(0.93, 0.96, 1.0), Color(0.16, 0.88, 1.0, 0.98), 3, 72, 14))
-			add_theme_stylebox_override("pressed", _make_sb(Color(0.86, 0.91, 0.98), Color(1.0, 0.80, 0.16, 1.0), 3, 72, 14))
-			add_theme_stylebox_override("disabled", _make_sb(Color(0.84, 0.87, 0.92, 0.92), Color(0.48, 0.56, 0.68, 0.65), 2, 72, 14))
+			add_theme_stylebox_override("normal", _make_sb(Color(0.99, 0.99, 1.0), Color(0.26, 0.52, 0.96, 0.88), 2, 46, 8))
+			add_theme_stylebox_override("hover", _make_sb(Color(0.93, 0.96, 1.0), Color(0.16, 0.88, 1.0, 0.98), 3, 46, 8))
+			add_theme_stylebox_override("pressed", _make_sb(Color(0.86, 0.91, 0.98), Color(1.0, 0.80, 0.16, 1.0), 3, 46, 8))
+			add_theme_stylebox_override("disabled", _make_sb(Color(0.84, 0.87, 0.92, 0.92), Color(0.48, 0.56, 0.68, 0.65), 2, 46, 8))
 		queue_redraw()
 
 	func _draw() -> void:
@@ -168,9 +168,9 @@ class GoogleSignInBtn extends Button:
 		if h <= 4.0:
 			return
 		var cy: float = h * 0.5
-		var cx: float = 30.0 if _linked else 36.0
-		var r: float = 10.5 if _linked else 14.5
-		var w: float = 4.0 if _linked else 5.2
+		var cx: float = 23.0 if _linked else 25.0
+		var r: float = 8.5 if _linked else 9.5
+		var w: float = 3.2 if _linked else 3.6
 
 		# Lingkaran dasar putih lembut saat mode linked agar logo G tetap kontras di tombol gelap
 		if _linked:
@@ -627,22 +627,22 @@ class AvatarPreviewRing extends Control:
 	var _tex: TextureRect = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(114, 114)
+		custom_minimum_size = Vector2(86, 86)
 		size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		_clip_panel = PanelContainer.new()
 		_clip_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_clip_panel.offset_left = 10
-		_clip_panel.offset_top = 10
-		_clip_panel.offset_right = -10
-		_clip_panel.offset_bottom = -10
+		_clip_panel.offset_left = 8
+		_clip_panel.offset_top = 8
+		_clip_panel.offset_right = -8
+		_clip_panel.offset_bottom = -8
 		_clip_panel.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		_clip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.05, 0.11, 0.24, 1.0)
-		sb.set_corner_radius_all(48)
+		sb.set_corner_radius_all(36)
 		_clip_panel.add_theme_stylebox_override("panel", sb)
 		add_child(_clip_panel)
 
@@ -682,7 +682,7 @@ class HeroShowcase extends Control:
 	var pedestal_mat: StandardMaterial3D = null
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(240, 248)
+		custom_minimum_size = Vector2(205, 174)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -879,7 +879,7 @@ class TeamColorTile extends Button:
 		team_idx = idx
 		team_col = col
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 48)
+		custom_minimum_size = Vector2(0, 38)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		text = ""
@@ -1533,12 +1533,12 @@ func _build_ui() -> void:
 	var left_outer := VBoxContainer.new()
 	left_outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_outer.add_theme_constant_override("separation", 8)
+	left_outer.add_theme_constant_override("separation", 6)
 	left.add_child(left_outer)
 
 	var plate_wrap := CenterContainer.new()
 	plate_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate_wrap.add_child(UiTheme.label("PLAYER PROFILE & LOADOUT", 17, EsportsStyle.GOLD, 2))
+	plate_wrap.add_child(UiTheme.label("PLAYER PROFILE & LOADOUT", 15, EsportsStyle.GOLD, 2))
 	left_outer.add_child(plate_wrap)
 
 	var left_scroll := ScrollContainer.new()
@@ -1553,22 +1553,36 @@ func _build_ui() -> void:
 	var lv_pad := MarginContainer.new()
 	lv_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lv_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv_pad.add_theme_constant_override("margin_top", 6)
-	lv_pad.add_theme_constant_override("margin_bottom", 6)
-	lv_pad.add_theme_constant_override("margin_right", 6)
+	lv_pad.add_theme_constant_override("margin_top", 2)
+	lv_pad.add_theme_constant_override("margin_bottom", 2)
+	lv_pad.add_theme_constant_override("margin_right", 4)
 	left_scroll.add_child(lv_pad)
 
 	var lv := VBoxContainer.new()
 	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lv.add_theme_constant_override("separation", 8)
+	lv.add_theme_constant_override("separation", 6)
 	lv_pad.add_child(lv)
 
-	# Kartu Identitas Atas (Preview Avatar Cincin Neon + Nama + Rarity/Status)
+	# Kartu Identitas Atas (Panel Neon Rapi: Preview Avatar + Nama + UID + Rarity/Status)
+	var top_card_panel := PanelContainer.new()
+	top_card_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tc_sb := StyleBoxFlat.new()
+	tc_sb.bg_color = Color(0.05, 0.13, 0.28, 0.78)
+	tc_sb.border_color = Color(0.24, 0.72, 1.0, 0.42)
+	tc_sb.set_border_width_all(1)
+	tc_sb.set_corner_radius_all(14)
+	tc_sb.content_margin_left = 10
+	tc_sb.content_margin_right = 10
+	tc_sb.content_margin_top = 6
+	tc_sb.content_margin_bottom = 6
+	top_card_panel.add_theme_stylebox_override("panel", tc_sb)
+	lv.add_child(top_card_panel)
+
 	var top_card := HBoxContainer.new()
 	top_card.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_card.add_theme_constant_override("separation", 14)
-	lv.add_child(top_card)
+	top_card.add_theme_constant_override("separation", 10)
+	top_card_panel.add_child(top_card)
 
 	_avatar_preview = AvatarPreviewRing.new()
 	top_card.add_child(_avatar_preview)
@@ -1576,46 +1590,45 @@ func _build_ui() -> void:
 	var info_col := VBoxContainer.new()
 	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	info_col.add_theme_constant_override("separation", 5)
+	info_col.add_theme_constant_override("separation", 3)
 	top_card.add_child(info_col)
 
 	var name_row := HBoxContainer.new()
 	name_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	name_row.add_theme_constant_override("separation", 7)
+	name_row.add_theme_constant_override("separation", 6)
 	info_col.add_child(name_row)
 
-	_name_display = UiTheme.label(PlayerProfile.player_name(), 24, Color(1.0, 1.0, 1.0), 5)
+	_name_display = UiTheme.label(PlayerProfile.player_name(), 20, Color(1.0, 1.0, 1.0), 4)
 	_name_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_name_display.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name_display.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(_name_display)
-	name_row.add_child(VectorIcon.new("pencil", NEON.lightened(0.25), Vector2(16, 16)))
+	name_row.add_child(VectorIcon.new("pencil", NEON.lightened(0.25), Vector2(14, 14)))
 
-	var sub_row := HBoxContainer.new()
-	sub_row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	sub_row.add_theme_constant_override("separation", 5)
-	info_col.add_child(sub_row)
-	sub_row.add_child(VectorIcon.new("star", NEON, Vector2(13, 13)))
-	_avatar_title_lbl = UiTheme.label("Cyber Rookie", 14, Color(0.72, 0.92, 1.0), 3)
+	var sub_uid_row := HBoxContainer.new()
+	sub_uid_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	sub_uid_row.add_theme_constant_override("separation", 6)
+	info_col.add_child(sub_uid_row)
+	sub_uid_row.add_child(VectorIcon.new("star", NEON, Vector2(12, 12)))
+	_avatar_title_lbl = UiTheme.label("Cyber Rookie", 12, Color(0.72, 0.92, 1.0), 2)
 	_avatar_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	sub_row.add_child(_avatar_title_lbl)
-
-	var uid_row := HBoxContainer.new()
-	uid_row.add_theme_constant_override("separation", 7)
-	info_col.add_child(uid_row)
-	_uid_lbl = UiTheme.label("UID: -", 12, Color(0.86, 0.94, 1.0), 3)
-	uid_row.add_child(_uid_lbl)
-	var uid_btn := ToonKit.btn("SALIN", "blue", 11, Vector2(64, 24))
+	_avatar_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sub_uid_row.add_child(_avatar_title_lbl)
+	var sep_dot := UiTheme.label("·", 12, Color(0.55, 0.72, 0.90), 1)
+	sub_uid_row.add_child(sep_dot)
+	_uid_lbl = UiTheme.label("UID: -", 11, Color(0.86, 0.94, 1.0), 2)
+	sub_uid_row.add_child(_uid_lbl)
+	var uid_btn := ToonKit.btn("SALIN", "blue", 10, Vector2(54, 21))
 	uid_btn.pressed.connect(func():
 		if _uid_copy != "":
 			DisplayServer.clipboard_set(_uid_copy)
 			if _save_status != null:
 				_save_status.text = "✓ UID disalin"
 	)
-	uid_row.add_child(uid_btn)
+	sub_uid_row.add_child(uid_btn)
 
 	var badge_row := HBoxContainer.new()
-	badge_row.add_theme_constant_override("separation", 7)
+	badge_row.add_theme_constant_override("separation", 5)
 	info_col.add_child(badge_row)
 	_avatar_rarity_pill = StatusBadgePill.new("star", "COMMON", NEON)
 	badge_row.add_child(_avatar_rarity_pill)
@@ -1626,11 +1639,11 @@ func _build_ui() -> void:
 	_pawn_badge_pill = StatusBadgePill.new("crown", "BUDDY KLASIK", GOLD)
 	badge_row.add_child(_pawn_badge_pill)
 
-	# Panggung karakter (podium) + tombol cepat + statistik samping
+	# Panggung karakter (podium) + tombol cepat + warna tim
 	var hero_row := HBoxContainer.new()
 	hero_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hero_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	hero_row.add_theme_constant_override("separation", 12)
+	hero_row.add_theme_constant_override("separation", 10)
 	lv.add_child(hero_row)
 
 	_hero = HeroShowcase.new()
@@ -1640,22 +1653,22 @@ func _build_ui() -> void:
 	hero_row.add_child(_hero)
 
 	var side_col := VBoxContainer.new()
-	side_col.custom_minimum_size = Vector2(230, 0)
+	side_col.custom_minimum_size = Vector2(215, 0)
 	side_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	side_col.add_theme_constant_override("separation", 8)
+	side_col.add_theme_constant_override("separation", 6)
 	hero_row.add_child(side_col)
 
 	var name_edit_wrap := VBoxContainer.new()
 	name_edit_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit_wrap.add_theme_constant_override("separation", 6)
+	name_edit_wrap.add_theme_constant_override("separation", 5)
 	name_edit_wrap.visible = false
 
 	var rename_btn := Button.new()
 	rename_btn.text = "GANTI NAMA"
 	rename_btn.focus_mode = Control.FOCUS_NONE
-	rename_btn.custom_minimum_size = Vector2(0, 42)
-	ToonStyle.style_button(rename_btn, Color(0.62, 0.30, 0.94), 15, 18, Color(1, 1, 1))
+	rename_btn.custom_minimum_size = Vector2(0, 36)
+	ToonStyle.style_button(rename_btn, Color(0.62, 0.30, 0.94), 14, 16, Color(1, 1, 1))
 	rename_btn.pressed.connect(func():
 		name_edit_wrap.visible = true
 		if _name_input != null:
@@ -1727,16 +1740,16 @@ func _build_ui() -> void:
 	_title_btn = Button.new()
 	_title_btn.focus_mode = Control.FOCUS_NONE
 	_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_btn.custom_minimum_size = Vector2(0, 34)
-	_title_btn.add_theme_font_size_override("font_size", 12)
+	_title_btn.custom_minimum_size = Vector2(0, 30)
+	_title_btn.add_theme_font_size_override("font_size", 11)
 	_title_btn.add_theme_color_override("font_color", GOLD)
 	_title_btn.text = "GELAR PROFIL: PEMULA DADU (1/8)"
 	var tsb := StyleBoxFlat.new()
 	tsb.bg_color = Color(0.09, 0.34, 0.80, 1.0)
 	tsb.border_color = Color(1.0, 0.82, 0.24, 0.95)
 	tsb.set_border_width_all(2)
-	tsb.border_width_bottom = 4
-	tsb.set_corner_radius_all(12)
+	tsb.border_width_bottom = 3
+	tsb.set_corner_radius_all(10)
 	_title_btn.add_theme_stylebox_override("normal", tsb)
 	var tsb_h := tsb.duplicate() as StyleBoxFlat
 	tsb_h.bg_color = Color(0.16, 0.46, 0.94, 1.0)
@@ -1745,27 +1758,40 @@ func _build_ui() -> void:
 	_title_btn.pressed.connect(_on_cycle_profile_title)
 	lv.add_child(_title_btn)
 
-
-
-	# Bagian Akun Google (tautkan & pulihkan progres lintas HP)
-	lv.add_child(_make_section_divider("AKUN GOOGLE · SIMPAN PROGRES"))
+	# Bagian Akun Google (kartu horizontal ringkas agar seluruh panel muat tanpa scroll)
 	var g_box := PanelContainer.new()
 	g_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g_box.add_theme_stylebox_override("panel", _input_box_style(NEON, 1))
+	var g_sb := _input_box_style(NEON, 1)
+	g_sb.content_margin_left = 10
+	g_sb.content_margin_right = 10
+	g_sb.content_margin_top = 7
+	g_sb.content_margin_bottom = 7
+	g_box.add_theme_stylebox_override("panel", g_sb)
 	lv.add_child(g_box)
-	var g_col := VBoxContainer.new()
-	g_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g_col.add_theme_constant_override("separation", 8)
-	g_box.add_child(g_col)
-	_google_lbl = UiTheme.label("Mode Tamu · Tautkan Google agar progres & VP aman", 12, Color(0.76, 0.90, 1.0), 2)
+	var g_row := HBoxContainer.new()
+	g_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	g_row.add_theme_constant_override("separation", 10)
+	g_box.add_child(g_row)
+	var g_info := VBoxContainer.new()
+	g_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g_info.add_theme_constant_override("separation", 2)
+	g_row.add_child(g_info)
+	var g_hdr := UiTheme.label("AKUN GOOGLE · SIMPAN PROGRES", 10, GOLD, 2)
+	g_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	g_info.add_child(g_hdr)
+	_google_lbl = UiTheme.label("Mode Tamu · Tautkan Google agar progres & VP aman", 11, Color(0.76, 0.90, 1.0), 2)
+	_google_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_google_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_google_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	g_col.add_child(_google_lbl)
+	g_info.add_child(_google_lbl)
 	_google_btn = GoogleSignInBtn.new()
+	_google_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_google_btn.pressed.connect(_on_google_btn_pressed)
-	g_col.add_child(_google_btn)
+	g_row.add_child(_google_btn)
 
-	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 52), 18, true, "chevron_r")
+	var done_btn := CyberActionBtn.new("SELESAI & KEMBALI", GOLD, "check", Vector2(0, 44), 16, true, "chevron_r")
 	done_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done_btn.pressed.connect(func():
 		_on_save_name()
@@ -2684,6 +2710,12 @@ func refresh(color_idx: int) -> void:
 	_refresh_pawn_preview(true)
 	_refresh_colors()
 	_refresh_google_account()
+	if _left_scroll != null:
+		_left_scroll.scroll_vertical = 0
+		call_deferred("_reset_left_scroll")
+
+
+func _reset_left_scroll() -> void:
 	if _left_scroll != null:
 		_left_scroll.scroll_vertical = 0
 
