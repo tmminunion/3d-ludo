@@ -267,12 +267,12 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
   - [x] Simpan pesan error step-1 (`GetSignInWithGoogleOption`) saat fallback ke `GetGoogleIdOption` di `CupTipGoogleSignIn.java` agar kode error asli Google (mis. `[28444]`/`[16]`) tetap terlihat jika kedua tahap gagal.
 
 ### B. Play Integrity API (Verdict Opsional)
-- [ ] **22.4 Aktivasi di Google Play Console:** Buka **Kelola perlindungan → Play Integrity API** dan aktifkan verdict opsional untuk sinyal keamanan tambahan (integritas perangkat & lisensi aplikasi).
+- [x] **22.4 Aktivasi di Google Play Console:** Semua 6 verdict opsional Play Integrity API (*Integritas perangkat dasar/kuat*, *Aktivitas perangkat terbaru*, *Atribut perangkat*, *Status Play Protect*, *Risiko akses aplikasi*) telah diaktifkan.
 - [ ] **22.5 (Opsional) Integrasi Verifikasi Backend:** Evaluasi kebutuhan pengecekan token Play Integrity pada endpoint sensitif (`thecuptip.nufat.id` ranked/Mabar).
 
-### C. Build & Rilis Produksi `1.0.25`
-- [ ] **22.6 Bump Versi & Build AAB:** Naikkan versi ke `1.0.25` (`version/code=25`) di `project.godot` & `export_presets.cfg`, jalankan `release-production.yml`, lalu uji APK/AAB di perangkat (termasuk split-screen & rotasi layar).
-- [ ] **22.7 Submit ke Google Play Console & Verifikasi:** Upload AAB `1.0.25` ke Play Console dan pastikan kedua peringatan di bagian *"Untuk rilis Anda berikutnya"* telah terselesaikan.
+### C. Build & Rilis Produksi (`1.0.26` → `1.0.27`)
+- [x] **22.6 Bump Versi & Build AAB:** `1.0.26` (`sensorLandscape` + `appCategory="game"` + Smart AI + Aturan Klasik) telah ACC di Play Store; lanjut rilis `1.0.27` membawa Risk-Aware AI (`ea05a54`).
+- [x] **22.7 Submit ke Google Play Console & Verifikasi:** Seluruh catatan Play Console (*Layar Besar* & *Play Integrity API*) terselesaikan.
 
 ---
 
