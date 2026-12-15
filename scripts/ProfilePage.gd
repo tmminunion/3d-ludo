@@ -1832,12 +1832,12 @@ func _build_ui() -> void:
 	# Bagian Akun Google (kartu horizontal ringkas agar seluruh panel muat tanpa scroll)
 	var g_box := PanelContainer.new()
 	g_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var g_sb := _input_box_style(NEON, 1)
-	g_sb.content_margin_left = 10
-	g_sb.content_margin_right = 10
-	g_sb.content_margin_top = 7
-	g_sb.content_margin_bottom = 7
-	g_box.add_theme_stylebox_override("panel", g_sb)
+	var google_sb: StyleBoxFlat = _input_box_style(NEON, 1)
+	google_sb.content_margin_left = 10
+	google_sb.content_margin_right = 10
+	google_sb.content_margin_top = 7
+	google_sb.content_margin_bottom = 7
+	g_box.add_theme_stylebox_override("panel", google_sb)
 	lv.add_child(g_box)
 	var g_row := HBoxContainer.new()
 	g_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
