@@ -70,10 +70,10 @@ public class CupTipGoogleSignIn extends GodotPlugin {
             return;
         }
         // Wajib jalankan Credential Manager di Android UI Thread agar dialog & result tidak drop saat Godot fullscreen
-        activity.runOnUiThread(() -> launchSignInFlow(activity, cid, false));
+        activity.runOnUiThread(() -> launchSignInFlow(activity, cid, false, null));
     }
 
-    private void launchSignInFlow(final Activity activity, final String cid, final boolean useGoogleIdFallback) {
+    private void launchSignInFlow(final Activity activity, final String cid, final boolean useGoogleIdFallback, final String firstError) {
         try {
             CredentialManager manager = CredentialManager.create(activity);
             GetCredentialRequest.Builder reqBuilder = new GetCredentialRequest.Builder();
@@ -134,7 +134,7 @@ public class CupTipGoogleSignIn extends GodotPlugin {
                             // Bila gagal bukan karena user menekan Batal (mis. [16] Account reauth failed / NoCredential),
                             // coba fallback otomatis sekali lewat GetGoogleIdOption di UI Thread.
                             if (!useGoogleIdFallback && !isTrueUserCancel) {
-                                activity.runOnUiThread(() -> launchSignInFlow(activity, cid, true));
+                                activity.runOnUiThread(() -> launchSignInFlow(activity, cid, true, raw));
                                 return;
                             }
 
@@ -143,11 +143,15 @@ public class CupTipGoogleSignIn extends GodotPlugin {
                                 return;
                             }
 
-                            String shownRaw = raw.length() > 110 ? raw.substring(0, 110) : raw;
-                            boolean looksLikeSha1 = rawLower.contains("reauth")
-                                    || rawLower.contains("[16]")
-                                    || rawLower.contains("28444")
-                                    || rawLower.contains("developer console")
+                            String combined = (firstError != null && !firstError.isEmpty() && !firstError.equals(raw))
+                                    ? (firstError + " | " + raw)
+                                    : raw;
+                            String combinedLower = combined.toLowerCase(Locale.ROOT);
+                            String shownRaw = combined.length() > 140 ? combined.substring(0, 140) : combined;
+                            boolean looksLikeSha1 = combinedLower.contains("reauth")
+                                    || combinedLower.contains("[16]")
+                                    || combinedLower.contains("28444")
+                                    || combinedLower.contains("developer console")
                                     || (e instanceof NoCredentialException);
                             String message;
                             if (looksLikeSha1) {

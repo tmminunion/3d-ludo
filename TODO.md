@@ -1,6 +1,6 @@
 # TODO — 3D Ludo (Standalone Game)
 
-> **Status:** Menyamakan Lobi Utama `3D Ludo` (`LudoMainLobby.gd`) dengan gaya **The Cup Tip** (`LobbyMenu.gd`), serta merapikan alur geser pilih map → langsung masuk ke Sub-Menu (`LudoLobby.gd`) untuk pilihan warna pion, type game, dan dadu.
+> **Status:** Versi **`1.0.24` (build 24)** resmi **LIVE 100%** di Google Play Store (`2026-12-15`)! Fokus berikutnya: **Phase 22 (`1.0.25`)** — menyelesaikan 2 catatan Google Play Console (*dukungan layar besar tanpa batas orientasi/resize* & *verdict opsional Play Integrity API*).
 
 ---
 
@@ -246,3 +246,30 @@ Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling 
 - [x] **21.11 Pion DLC Naga Mungil bisa dimainkan** (dilaporkan sudah beres 2026-12-08): paket `naga_mungil` v1 (free, `ludo3d`) terunduh dan terpakai di pertandingan.
 - [x] **21.12 Fix bug pion di Profil kembali ke default (`scripts/ProfilePage.gd`, `scripts/Main.gd`)** (2026-12-09): `_sel_pawn` (beserta `_sel_dice` & `_sel_flag`) sekarang selalu disinkronkan dari `PlayerProfile.pawn_id()` pada `_ready()` dan `refresh()`, `_refresh_pawn_preview(true)` dipanggil paksa saat `refresh()`, serta `Main._show_profile_page()` meneruskan warna tim terakhir `_lobby_state["pc"]`.
 - [x] **21.13 Popup Promo / Event di Main Lobby (`scripts/PromoPopup.gd`, `scripts/LudoMainLobby.gd`, `scripts/Main.gd`)** (2026-12-09): Popup promo live dari paket `config_promo` dengan gambar hero PNG transparan menyembul keluar kartu + efek sinar/kilau berputar, countdown timer, multi-promo carousel, kontrol frekuensi (`once`/`daily`/`session`/`always`) & "Jangan tampilkan lagi hari ini", tombol `PROMO` di header lobby, serta routing CTA fleksibel (`shop`, `season`, `missions`, `rank`, `profile`, `pawns`, `daily`, `map`/`game`, `url`).
+
+---
+
+## Phase 22: Next Release `1.0.25` — Catatan Google Play Console (Layar Besar & Play Integrity) (Planned)
+Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangkan seluruh peringatan *"Untuk rilis Anda berikutnya"* di Google Play Console.
+
+### A. Hapus Batasan Orientasi & Perubahan Ukuran (Perangkat Layar Besar / Android 16)
+- [x] **22.1 Konfigurasi Orientasi Godot (`project.godot`):** Ubah `display/window/handheld/orientation=0` → `6` (`sensor`, bebas orientasi) dan pastikan `window/stretch/mode="canvas_items"` + `window/stretch/aspect="expand"` aktif.
+- [x] **22.2 Patch `AndroidManifest.xml` di CI (`tools/patch_android_large_screen.py`, `.github/workflows/release-production.yml` & `build-apk.yml`):**
+  - [x] Set `android:resizeableActivity="true"` pada template `android/build/AndroidManifest.xml`.
+  - [x] Hapus/ubah `android:screenOrientation` menjadi `unspecified` dan pastikan tidak ada `minAspectRatio`/`maxAspectRatio` yang mengunci layar besar.
+  - [x] Pastikan `android:configChanges` menyertakan `orientation|screenSize|smallestScreenSize|screenLayout|density` agar perubahan ukuran/rotasi tidak me-restart game.
+  - [x] Tambah langkah verifikasi manifest (`--verify android/build`) di CI untuk memastikan hasil build AAB/APK bebas batasan orientasi & resizability.
+- [x] **22.3 Audit & Responsivitas UI + Kamera 3D (`LudoMode.gd`, `LudoMainLobby.gd`, `LudoLobby.gd`):**
+  - [x] Audit layout UI: `window/stretch/mode="canvas_items"` + `aspect="expand"` dengan `PRESET_FULL_RECT` menjamin lebar virtual minimal `1280px` pada `4:3`, `1:1`, split-screen, hingga `9:16` portrait tanpa terpotong.
+  - [x] Tambah `_on_viewport_resized()` & `_update_camera_aspect_for_viewport()` di `modes/ludo/LudoMode.gd` agar jarak & FOV kamera 3D otomatis beradaptasi saat rasio aspek menyempit (tablet `4:3`, foldable `1:1`, split-screen, portrait `9:16`) tanpa fish-eye dan papan Ludo 3D selalu terlihat penuh.
+- [x] **22.3b Polish Profil & Diagnostik Login Google (`scripts/ProfilePage.gd`, `android_plugin/.../CupTipGoogleSignIn.java`):**
+  - [x] Matikan `follow_focus` pada `left_scroll`, tambah margin atas/bawah/kanan `6px`, dan reset `scroll_vertical = 0` saat `refresh()` agar avatar lingkaran kiri atas di halaman Profil tidak kepotong.
+  - [x] Simpan pesan error step-1 (`GetSignInWithGoogleOption`) saat fallback ke `GetGoogleIdOption` di `CupTipGoogleSignIn.java` agar kode error asli Google (mis. `[28444]`/`[16]`) tetap terlihat jika kedua tahap gagal.
+
+### B. Play Integrity API (Verdict Opsional)
+- [ ] **22.4 Aktivasi di Google Play Console:** Buka **Kelola perlindungan → Play Integrity API** dan aktifkan verdict opsional untuk sinyal keamanan tambahan (integritas perangkat & lisensi aplikasi).
+- [ ] **22.5 (Opsional) Integrasi Verifikasi Backend:** Evaluasi kebutuhan pengecekan token Play Integrity pada endpoint sensitif (`thecuptip.nufat.id` ranked/Mabar).
+
+### C. Build & Rilis Produksi `1.0.25`
+- [ ] **22.6 Bump Versi & Build AAB:** Naikkan versi ke `1.0.25` (`version/code=25`) di `project.godot` & `export_presets.cfg`, jalankan `release-production.yml`, lalu uji APK/AAB di perangkat (termasuk split-screen & rotasi layar).
+- [ ] **22.7 Submit ke Google Play Console & Verifikasi:** Upload AAB `1.0.25` ke Play Console dan pastikan kedua peringatan di bagian *"Untuk rilis Anda berikutnya"* telah terselesaikan.

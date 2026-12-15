@@ -160,6 +160,7 @@ jobs:
           printf '%s' "${{ env.GODOT_TEMPLATE_DIR }}" > android/.build_version
           touch android/build/.gdignore
           chmod +x android/build/gradlew 2>/dev/null || true
+          python3 tools/patch_android_large_screen.py --patch android/build
 
           cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
           [gd_resource type="EditorSettings" format=3]
@@ -307,6 +308,7 @@ jobs:
           ls -lh "$APK_NAME"
           "$GODOT" --headless --path . --export-release "Android AAB" "$AAB_NAME" 2>&1 | tee -a /tmp/export.log
           ls -lh "$AAB_NAME"
+          python3 tools/patch_android_large_screen.py --verify android/build
 
           if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export.log; then
             echo "::error::Godot script error detected during export!"

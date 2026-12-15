@@ -86,6 +86,8 @@ var _cam_manual_pitch_override: bool = false
 var _cam_orbit_yaw: float = 0.0
 var _cam_orbit_pitch: float = CAM_PITCH_DEFAULT
 var _cam_orbit_dist: float = CAM_DIST_DEFAULT
+var _cam_base_fov: float = 42.0
+var _cam_aspect_dist_mult: float = 1.0
 var _cam_drag_active: bool = false
 var _cam_drag_touch_id: int = -1
 var _cam_drag_last_pos: Vector2 = Vector2.ZERO
@@ -830,20 +832,51 @@ func _exit_tree() -> void:
 
 func _setup_camera() -> void:
 	_cam = Camera3D.new()
-	_cam.fov = 42.0
+	_cam_base_fov = 42.0
 	var dlc_cfg: Node = get_node_or_null("/root/DlcManager")
 	if dlc_cfg != null and dlc_cfg.has_method("get_gameplay_config"):
 		var gcfg: Dictionary = dlc_cfg.call("get_gameplay_config") as Dictionary
 		if bool(gcfg.get("has_override", false)):
-			_cam.fov = clampf(float(gcfg.get("camera_fov", 42.0)), 34.0, 62.0)
+			_cam_base_fov = clampf(float(gcfg.get("camera_fov", 42.0)), 34.0, 62.0)
+	_cam.fov = _cam_base_fov
 	_cam.far = 260.0
 	_cam.current = true
 	add_child(_cam)
+	_update_camera_aspect_for_viewport()
 	_setup_backdrop()
 	_apply_camera_pose()
 	var vp: Viewport = get_viewport()
-	if vp != null and not vp.size_changed.is_connected(_fit_backdrop):
-		vp.size_changed.connect(_fit_backdrop)
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.connect(_on_viewport_resized)
+
+func _on_viewport_resized() -> void:
+	_update_camera_aspect_for_viewport()
+	_apply_camera_pose()
+
+func _update_camera_aspect_for_viewport() -> void:
+	if _cam == null:
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var sz: Vector2 = vp.get_visible_rect().size
+	if sz.x <= 1.0 or sz.y <= 1.0:
+		return
+	var aspect: float = sz.x / sz.y
+	# Referensi desain landscape 16:9 (~1.55+). Di tablet 4:3, foldable 1:1, split-screen,
+	# atau portrait 9:16, tarik jarak kamera & tambah FOV sedikit agar papan 3D selalu penuh tanpa fish-eye.
+	const REF_ASPECT: float = 1.55
+	if aspect >= REF_ASPECT:
+		_cam.fov = _cam_base_fov
+		_cam_aspect_dist_mult = 1.0
+	else:
+		var ratio: float = clampf(REF_ASPECT / maxf(aspect, 0.45), 1.0, 3.0)
+		var fov_boost: float = clampf((ratio - 1.0) * 8.0, 0.0, 12.0)
+		var target_fov: float = clampf(_cam_base_fov + fov_boost, 34.0, 56.0)
+		_cam.fov = target_fov
+		var tan_base: float = tan(deg_to_rad(_cam_base_fov * 0.5))
+		var tan_cur: float = tan(deg_to_rad(target_fov * 0.5))
+		_cam_aspect_dist_mult = clampf(ratio * (tan_base / maxf(tan_cur, 0.01)), 1.0, 2.05)
 
 func _setup_backdrop() -> void:
 	var bd: Dictionary = _board_def.get("backdrop", {}) as Dictionary
@@ -1101,7 +1134,7 @@ func _apply_camera_pose() -> void:
 	var t_top: float = clampf((base_pitch - CAM_PITCH_DEFAULT) / maxf(0.01, CAM_PITCH_TOP - CAM_PITCH_DEFAULT), 0.0, 1.0)
 	var w: float = clampf(_cam_cine_weight, 0.0, 1.0)
 	var pitch: float = lerpf(base_pitch, _cam_cine_pitch, w)
-	var dist: float = lerpf(base_dist, _cam_cine_dist, w)
+	var dist: float = lerpf(base_dist, _cam_cine_dist, w) * _cam_aspect_dist_mult
 	var yaw: float = _cam_orbit_yaw + _cam_cine_yaw_off * w
 	var fwd_bias: float = lerpf(0.25, 0.0, t_top)
 	var base_target := Vector3(sin(yaw) * fwd_bias, lerpf(-0.25, 0.0, t_top), cos(yaw) * fwd_bias)

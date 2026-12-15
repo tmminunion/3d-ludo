@@ -46,6 +46,7 @@ var _stat_lose: StatHudTile = null
 var _uid_lbl: Label = null
 var _uid_copy: String = ""
 var _avatar_preview: AvatarPreviewRing = null
+var _left_scroll: ScrollContainer = null
 var _avatar_title_lbl: Label = null
 var _title_btn: Button = null
 var _avatar_rarity_pill: StatusBadgePill = null
@@ -1545,14 +1546,23 @@ func _build_ui() -> void:
 	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	left_scroll.follow_focus = true
+	left_scroll.follow_focus = false
 	left_outer.add_child(left_scroll)
+	_left_scroll = left_scroll
+
+	var lv_pad := MarginContainer.new()
+	lv_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lv_pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv_pad.add_theme_constant_override("margin_top", 6)
+	lv_pad.add_theme_constant_override("margin_bottom", 6)
+	lv_pad.add_theme_constant_override("margin_right", 6)
+	left_scroll.add_child(lv_pad)
 
 	var lv := VBoxContainer.new()
 	lv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lv.add_theme_constant_override("separation", 8)
-	left_scroll.add_child(lv)
+	lv_pad.add_child(lv)
 
 	# Kartu Identitas Atas (Preview Avatar Cincin Neon + Nama + Rarity/Status)
 	var top_card := HBoxContainer.new()
@@ -2674,6 +2684,8 @@ func refresh(color_idx: int) -> void:
 	_refresh_pawn_preview(true)
 	_refresh_colors()
 	_refresh_google_account()
+	if _left_scroll != null:
+		_left_scroll.scroll_vertical = 0
 
 
 func _on_cycle_profile_title() -> void:
