@@ -31,9 +31,7 @@ LOCKED_ORIENTATIONS = {
     "portrait",
     "reverseLandscape",
     "reversePortrait",
-    "sensorLandscape",
     "sensorPortrait",
-    "userLandscape",
     "userPortrait",
     "locked",
     "behind",
@@ -50,14 +48,30 @@ def _merge_config_changes(match: re.Match[str]) -> str:
 
 
 def patch_manifest_text(text: str) -> str:
-    # 1. Hapus pembatasan orientasi — ganti ke unspecified agar mendukung semua orientasi & layar besar
+    # 1. Gunakan sensorLandscape (bebas landscape kiri/kanan, tapi tidak pernah masuk portrait yang merusak UI game 16:9)
     text = re.sub(
         r'android:screenOrientation="[^"]*"',
-        'android:screenOrientation="unspecified"',
+        'android:screenOrientation="sensorLandscape"',
         text,
     )
 
-    # 2. Pastikan resizeableActivity="true"
+    # 2. Tandai aplikasi sebagai GAME agar Android 16 / Google Play menghormati orientasi landscape game
+    if "android:appCategory=" in text:
+        text = re.sub(
+            r'android:appCategory="[^"]*"',
+            'android:appCategory="game"',
+            text,
+        )
+    else:
+        text = re.sub(
+            r"(<application\b[^>]*?)(>)",
+            r'\1\n        android:appCategory="game"\2',
+            text,
+            count=1,
+            flags=re.DOTALL,
+        )
+
+    # 3. Pastikan resizeableActivity="true" untuk tablet, foldable & multi-window layar besar
     if "android:resizeableActivity=" in text:
         text = re.sub(
             r'android:resizeableActivity="[^"]*"',
@@ -73,14 +87,13 @@ def patch_manifest_text(text: str) -> str:
             flags=re.DOTALL,
         )
 
-    # 3. Hapus pembatasan rasio aspek bila ada
+    # 4. Hapus pembatasan rasio aspek bila ada
     text = re.sub(r'\s*android:(?:min|max)AspectRatio="[^"]*"', "", text)
 
-    # 4. Lengkapi android:configChanges agar rotasi & resize tidak me-restart Godot activity
+    # 5. Lengkapi android:configChanges agar rotasi & resize tidak me-restart Godot activity
     if "android:configChanges=" in text:
         text = re.sub(r'android:configChanges="([^"]*)"', _merge_config_changes, text)
 
-    # 5. Pastikan juga pada build.gradle template bila ada placeholder screenOrientation
     return text
 
 
@@ -106,7 +119,7 @@ def patch_android_build(build_dir: Path) -> int:
         btext = bg.read_text(encoding="utf-8")
         new_btext = re.sub(
             r'(screenOrientation\s*:\s*["\'])([^"\']+)(["\'])',
-            r'\1unspecified\3',
+            r'\1sensorLandscape\3',
             btext,
         )
         if new_btext != btext:

@@ -253,10 +253,10 @@ Urutan rekomendasi pengerjaan: **21.5 → 21.1 → 21.10** (kill per map paling 
 Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangkan seluruh peringatan *"Untuk rilis Anda berikutnya"* di Google Play Console.
 
 ### A. Hapus Batasan Orientasi & Perubahan Ukuran (Perangkat Layar Besar / Android 16)
-- [x] **22.1 Konfigurasi Orientasi Godot (`project.godot`):** Ubah `display/window/handheld/orientation=0` → `6` (`sensor`, bebas orientasi) dan pastikan `window/stretch/mode="canvas_items"` + `window/stretch/aspect="expand"` aktif.
+- [x] **22.1 Konfigurasi Orientasi Godot (`project.godot`):** Ubah `display/window/handheld/orientation` ke `4` (`sensor_landscape` — bebas putar landscape kiri/kanan, tidak pernah masuk portrait) dan pastikan `window/stretch/mode="canvas_items"` + `window/stretch/aspect="expand"` aktif.
 - [x] **22.2 Patch `AndroidManifest.xml` di CI (`tools/patch_android_large_screen.py`, `.github/workflows/release-production.yml` & `build-apk.yml`):**
-  - [x] Set `android:resizeableActivity="true"` pada template `android/build/AndroidManifest.xml`.
-  - [x] Hapus/ubah `android:screenOrientation` menjadi `unspecified` dan pastikan tidak ada `minAspectRatio`/`maxAspectRatio` yang mengunci layar besar.
+  - [x] Set `android:appCategory="game"` (standar resmi pengecualian game Android 16) dan `android:resizeableActivity="true"` pada template `android/build/AndroidManifest.xml`.
+  - [x] Set `android:screenOrientation="sensorLandscape"` dan pastikan tidak ada `minAspectRatio`/`maxAspectRatio` yang mengunci layar besar.
   - [x] Pastikan `android:configChanges` menyertakan `orientation|screenSize|smallestScreenSize|screenLayout|density` agar perubahan ukuran/rotasi tidak me-restart game.
   - [x] Tambah langkah verifikasi manifest (`--verify android/build`) di CI untuk memastikan hasil build AAB/APK bebas batasan orientasi & resizability.
 - [x] **22.3 Audit & Responsivitas UI + Kamera 3D (`LudoMode.gd`, `LudoMainLobby.gd`, `LudoLobby.gd`):**
