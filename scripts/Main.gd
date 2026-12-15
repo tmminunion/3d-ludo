@@ -31,6 +31,8 @@ var _lobby_state: Dictionary = {
 	"pc": 0,
 }
 var _last_match_opts: Dictionary = {}
+var _is_launching: bool = false
+var _loading_overlay: Control = null
 
 func _ready() -> void:
 	Loc.ensure_init()
@@ -363,23 +365,141 @@ func _on_sub_state_changed(st: Dictionary) -> void:
 		_lobby_state[k] = st[k]
 
 func _on_start_ludo(_mode_id: String, options: Dictionary) -> void:
+	if _is_launching:
+		return
 	_last_match_opts = options.duplicate(true)
 	_launch_match(_last_match_opts)
 
+func _show_match_loading_overlay(board_id: String) -> Control:
+	if _loading_overlay != null and is_instance_valid(_loading_overlay):
+		_loading_overlay.queue_free()
+	var ov := Control.new()
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ov.z_index = 120
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui_layer.add_child(ov)
+	_loading_overlay = ov
+
+	# Latar belakang artwork map + scrim gelap neon
+	var bg_col := ColorRect.new()
+	bg_col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_col.color = Color(0.03, 0.06, 0.14, 1.0)
+	bg_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(bg_col)
+
+	var bg_tr := TextureRect.new()
+	bg_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg_tr.modulate = Color(1.0, 1.0, 1.0, 0.34)
+	bg_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_path: String = "res://assets/ludo/bg_%s.jpg" % board_id
+	if ResourceLoader.exists(bg_path):
+		bg_tr.texture = load(bg_path) as Texture2D
+	else:
+		var dlc_thumb: Texture2D = LudoCatalog.get_thumb_texture(board_id)
+		if dlc_thumb != null:
+			bg_tr.texture = dlc_thumb
+	ov.add_child(bg_tr)
+
+	var scrim := ColorRect.new()
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.02, 0.05, 0.13, 0.62)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(scrim)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(440, 0)
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.05, 0.11, 0.24, 0.94)
+	csb.border_color = Color(0.24, 0.78, 1.0, 0.85)
+	csb.set_border_width_all(2)
+	csb.set_corner_radius_all(20)
+	csb.content_margin_left = 28
+	csb.content_margin_right = 28
+	csb.content_margin_top = 24
+	csb.content_margin_bottom = 24
+	card.add_theme_stylebox_override("panel", csb)
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	var map_name: String = LudoCatalog.get_board_title(board_id).to_upper()
+	if map_name == "":
+		map_name = board_id.replace("_", " ").to_upper()
+
+	var tag_lbl := Label.new()
+	tag_lbl.text = "MEMASUKI ARENA 3D"
+	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag_lbl.add_theme_font_size_override("font_size", 13)
+	tag_lbl.add_theme_color_override("font_color", Color(0.32, 0.88, 1.0))
+	vb.add_child(tag_lbl)
+
+	var title_lbl := Label.new()
+	title_lbl.text = map_name
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 26)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
+	vb.add_child(title_lbl)
+
+	var bar_bg := PanelContainer.new()
+	bar_bg.custom_minimum_size = Vector2(360, 12)
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.02, 0.05, 0.12, 0.95)
+	bsb.border_color = Color(0.24, 0.78, 1.0, 0.45)
+	bsb.set_border_width_all(1)
+	bsb.set_corner_radius_all(6)
+	bar_bg.add_theme_stylebox_override("panel", bsb)
+	vb.add_child(bar_bg)
+
+	var bar_fill := ColorRect.new()
+	bar_fill.color = Color(0.24, 0.86, 1.0, 1.0)
+	bar_fill.custom_minimum_size = Vector2(120, 10)
+	bar_fill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	bar_bg.add_child(bar_fill)
+	ov.set_meta("bar_fill", bar_fill)
+
+	var sub_lbl := Label.new()
+	sub_lbl.text = "Menyiapkan papan 3D, pion, dan dadu..."
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
+	vb.add_child(sub_lbl)
+	ov.set_meta("sub_lbl", sub_lbl)
+
+	return ov
+
 func _launch_match(opts: Dictionary) -> void:
-	_clear_ui()
+	if _is_launching:
+		return
+	_is_launching = true
+	var map_bid: String = String(opts.get("board_id", _lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID)))
+	var ov: Control = _show_match_loading_overlay(map_bid)
+	# Tunggu 2 frame agar layar loading langsung tampil instan di GPU sebelum proses berat bangun 3D dimulai
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		_is_launching = false
+		return
+
+	_clear_ui(ov)
 	_stop_mode()
+	if ov != null and is_instance_valid(ov) and ov.has_meta("bar_fill"):
+		(ov.get_meta("bar_fill") as ColorRect).custom_minimum_size = Vector2(240, 10)
+
 	var mode_node: Node = LudoModeScript.new()
 	add_child(mode_node)
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
 	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
-	var sfx_m: Node = get_node_or_null("/root/Sfx")
-	var map_bid: String = String(opts.get("board_id", _lobby_state.get("board_id", "")))
-	if sfx_m != null and sfx_m.has_method("set_ludo_map_bgm"):
-		sfx_m.call("set_ludo_map_bgm", map_bid)
-	else:
-		_set_bgm(true)
 	var cfg: Dictionary = {
 		"options": opts,
 		"difficulty": String(_lobby_state.get("diff", "normal")),
@@ -387,6 +507,31 @@ func _launch_match(opts: Dictionary) -> void:
 		"sfx_owner": get_node_or_null("/root/Sfx"),
 	}
 	mode_node.call("start_mode", cfg)
+
+	# Mulai BGM gameplay tepat setelah arena 3D selesai dibangun agar sinkron dengan tampilan
+	var sfx_m: Node = get_node_or_null("/root/Sfx")
+	if sfx_m != null and sfx_m.has_method("set_ludo_map_bgm"):
+		sfx_m.call("set_ludo_map_bgm", map_bid)
+	else:
+		_set_bgm(true)
+
+	if ov != null and is_instance_valid(ov) and ov.has_meta("bar_fill"):
+		(ov.get_meta("bar_fill") as ColorRect).custom_minimum_size = Vector2(360, 10)
+	if ov != null and is_instance_valid(ov) and ov.has_meta("sub_lbl"):
+		(ov.get_meta("sub_lbl") as Label).text = "Siap bermain!"
+
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_is_launching = false
+	if ov != null and is_instance_valid(ov):
+		var tw: Tween = create_tween()
+		tw.tween_property(ov, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.finished.connect(func():
+			if is_instance_valid(ov):
+				ov.queue_free()
+			if _loading_overlay == ov:
+				_loading_overlay = null
+		)
 
 func _on_match_exit() -> void:
 	_leave_mabar_room()

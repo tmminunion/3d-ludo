@@ -295,3 +295,5 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
   - [x] Hapus `_process()` redraw 60 FPS sia-sia di `MapPosterArt` (hemat ~1.000 redraw/detik) dan hentikan redraw idle di `CyberArrowBtn`.
   - [x] Throttle `DynamicBgAtmosphere` (16 partikel, ~20 FPS) & background Ken Burns (~24 FPS, skip layer kedua saat transparan), tambah `_bg_tex_cache`, ringankan shadow kartu (`5–8px`), dan turunkan `scroll_deadzone` (`12` → `6`).
   - [x] Matikan `MSAA_2X` → `MSAA_DISABLED` pada `HeroShowcase` 3D `SubViewport` di `ProfilePage.gd` dan otomatis set `UPDATE_DISABLED` saat halaman Profil tersembunyi.
+- [x] **23.9 Layar Loading Instan Masuk Arena 3D (`scripts/Main.gd`):**
+  - [x] Tampilkan overlay loading arena (`z_index=120`, artwork map + nama papan + progress bar) langsung di frame-0 saat tombol **MULAI MAIN** ditekan (blokir double-tap via `_is_launching`), tunggu 2 frame agar tergambar dulu sebelum membangun `LudoMode`, lalu putar BGM gameplay tepat setelah arena siap dan fade-out mulus (`0.22s`).
