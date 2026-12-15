@@ -1450,7 +1450,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var vis: bool = is_visible_in_tree()
 	if _hero != null and _hero.svp != null:
-		var want_mode: int = SubViewport.UPDATE_ALWAYS if vis else SubViewport.UPDATE_DISABLED
+		var want_mode: SubViewport.UpdateMode = SubViewport.UPDATE_ALWAYS if vis else SubViewport.UPDATE_DISABLED
 		if _hero.svp.render_target_update_mode != want_mode:
 			_hero.svp.render_target_update_mode = want_mode
 	if vis and _pawn_preview_pivot != null and is_instance_valid(_pawn_preview_pivot):
