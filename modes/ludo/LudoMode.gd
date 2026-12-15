@@ -2607,8 +2607,8 @@ func _ai_on_capture(attacker_t: int, victim_t: int, victim_prev_steps: int) -> v
 	if bool((_players.get(victim_t, {}) as Dictionary).get("is_ai", false)):
 		var gmap: Dictionary = _ai_grudge.get(victim_t, {}) as Dictionary
 		var prev_g: float = float(gmap.get(attacker_t, 0.0))
-		var add_g: float = 1.0 + clampf(float(maxi(0, victim_prev_steps)) / 25.0, 0.0, 2.0)
-		gmap[attacker_t] = minf(5.0, prev_g + add_g)
+		var add_g: float = 0.8 + clampf(float(maxi(0, victim_prev_steps)) / 30.0, 0.0, 1.4)
+		gmap[attacker_t] = minf(3.0, prev_g + add_g)
 		_ai_grudge[victim_t] = gmap
 	# 2. Jika penyerang AI baru saja membalas dendam, kurangi dendam & tampilkan reaksi emote
 	if bool((_players.get(attacker_t, {}) as Dictionary).get("is_ai", false)):
@@ -2693,12 +2693,20 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 	var plist: Array = _pawns[team_idx]
 	var active_on_board: int = 0
 	var my_finished: int = 0
+	var exposed_allies: int = 0          # Jumlah pion sendiri di jalur keliling luar petak Bintang
+	var threatened_allies: int = 0       # Jumlah pion sendiri yang saat ini sedang diincar lawan (1..6 di belakang)
 	for pw in plist:
 		var pst: int = int((pw as Dictionary)["steps"])
 		if pst >= 56:
 			my_finished += 1
 		elif pst >= 0:
 			active_on_board += 1
+			if pst <= 50:
+				var pg: int = (int(LudoBoardBuilder.START_TRACK_INDEX[team_idx]) + pst) % 52
+				if not _safe_stars.has(pg):
+					exposed_allies += 1
+					if _threat_count_behind(team_idx, pg) > 0:
+						threatened_allies += 1
 	var i_am_matchpoint: bool = (my_finished == _pawns_per_player - 1)
 	var has_alt_pawn: bool = cands.size() > 1
 
@@ -2729,11 +2737,11 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 					if int(_shield_turns.get("%d_%d" % [ot, opi], 0)) > 0:
 						continue
 					can_capture_any = true
-					score += 320.0 + float(ost) * 1.8
-					# Bonus dendam pribadi
+					score += 300.0 + float(ost) * 1.8
+					# Bonus dendam terukur (bukan buta — kalau pion kita sudah jauh & korban baru keluar di petak rawan, risiko tetap dihitung di bawah)
 					var g_val: float = float(my_grudge.get(ot, 0.0))
 					if g_val > 0.1:
-						score += g_val * 75.0 * grudge_w
+						score += g_val * 45.0 * grudge_w
 					# Bonus raksasa bila berhasil menggagalkan pion terakhir lawan yang hampir menang
 					if mp_teams.has(ot):
 						score += 240.0 * ambush_w
@@ -2750,31 +2758,36 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 		elif st <= 50 and nxt >= 51:
 			score += (110.0 if i_am_matchpoint else 78.0) * rush_w
 
-		# 4. Evaluasi posisi tujuan di jalur keliling (aman vs terancam vs memburu dendam vs blokade)
+		# 4. Evaluasi posisi tujuan di jalur keliling (aman vs terancam vs memburu dendam terukur vs blokade)
+		var dst_threats: int = 0
 		if dst_g >= 0:
 			if _safe_stars.has(dst_g):
-				score += 42.0 if persona == "trapper" else 38.0
+				score += 58.0 if persona == "trapper" else 50.0
 			else:
-				var dst_threats: int = _threat_count_behind(team_idx, dst_g)
-				score -= float(dst_threats) * danger_pen
-			# Proaktif memburu lawan 1..6 petak di depan + ekstra bobot bila target dendam
-			score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 16.0
-			for other_t in _active_teams:
-				var ot: int = int(other_t)
-				if ot == team_idx:
-					continue
-				var g_val: float = float(my_grudge.get(ot, 0.0))
-				if g_val <= 0.1:
-					continue
-				for pw in (_pawns[ot] as Array):
-					var ost: int = int((pw as Dictionary)["steps"])
-					if ost >= 0 and ost <= 50:
-						var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[ot]) + ost) % 52
-						if _safe_stars.has(og):
-							continue
-						var d_ahead: int = (og - dst_g + 52) % 52
-						if d_ahead >= 1 and d_ahead <= 6:
-							score += g_val * 28.0 * grudge_w
+				dst_threats = _threat_count_behind(team_idx, dst_g)
+				# Penalti risiko makin berat jika pion sudah melangkah jauh atau cuma punya 1 pion di papan
+				var risk_mult: float = 1.0 + (0.45 if active_on_board <= 1 else 0.0) + (0.35 if st >= 30 else 0.0)
+				score -= float(dst_threats) * danger_pen * risk_mult
+			# Proaktif memburu lawan 1..6 petak di depan — HANYA jika posisi tujuan relatif aman (tidak bunuh diri!)
+			if dst_threats == 0:
+				score += float(_enemy_ahead_within_six(team_idx, dst_g)) * 12.0
+				for other_t in _active_teams:
+					var ot: int = int(other_t)
+					if ot == team_idx:
+						continue
+					var g_val: float = float(my_grudge.get(ot, 0.0))
+					if g_val <= 0.1:
+						continue
+					for pw in (_pawns[ot] as Array):
+						var ost: int = int((pw as Dictionary)["steps"])
+						if ost >= 0 and ost <= 50:
+							var og: int = (int(LudoBoardBuilder.START_TRACK_INDEX[ot]) + ost) % 52
+							if _safe_stars.has(og):
+								continue
+							var d_ahead: int = (og - dst_g + 52) % 52
+							if d_ahead >= 1 and d_ahead <= 6:
+								# Dendam terukur: tidak mengalahkan penyelamatan pion tercecer atau keluarin pion ke-2 saat dadu 6
+								score += g_val * 14.0 * grudge_w
 
 			# Strategi Blokade (di map yang mengaktifkan blokade): tumpuk 2 pion sendiri di depan lawan
 			if _blockade:
@@ -2824,21 +2837,41 @@ func _ai_choose_pawn(team_idx: int, cands: Array, roll: int) -> int:
 							var hold_pen: float = (125.0 if _safe_stars.has(cur_g) else 95.0) * ambush_w
 							score -= hold_pen
 
-		# 6. Kabur dari ancaman saat ini (termasuk kabur dari zona merah Meteor Arena!)
+		# 6. Selamatkan pion tercecer & lindungi pion yang sudah aman di petak Bintang!
 		if cur_g >= 0:
 			if _gameplay_mode == "meteor" and _meteor_targets.has(cur_g):
 				score += 90.0
 			var cur_threats: int = _threat_count_behind(team_idx, cur_g)
+			var cur_is_safe: bool = _safe_stars.has(cur_g)
 			if cur_threats > 0:
-				var escape_bonus: float = 64.0 if team_diff == "hard" else 48.0
-				score += float(cur_threats) * escape_bonus + float(st) * 0.45
-			# Jangan tinggalkan petak Bintang kecuali untuk makan/masuk rumah/progres besar
-			if _safe_stars.has(cur_g) and nxt <= 50:
-				score -= 18.0 if persona == "trapper" else 14.0
+				var escape_bonus: float = 72.0 if team_diff == "hard" else 56.0
+				score += float(cur_threats) * escape_bonus + float(st) * 0.55
+				# Bonus ekstra bila berhasil kabur dari ancaman ke petak Bintang aman atau masuk jalur pulang!
+				if nxt >= 51 or (dst_g >= 0 and _safe_stars.has(dst_g)):
+					score += 95.0
+			elif not cur_is_safe:
+				# Pion sedang tercecer di zona bebas: dorong menuju petak Bintang atau jalur pulang dulu
+				if nxt >= 51 or (dst_g >= 0 and _safe_stars.has(dst_g)):
+					score += 55.0
+			# JANGAN tergesa meninggalkan petak Bintang aman ke zona bebas/berbahaya jika masih ada pion lain yang tercecer!
+			if cur_is_safe and nxt <= 50 and not can_capture_any:
+				var leave_pen: float = 24.0 if persona == "trapper" else 18.0
+				if has_alt_pawn and (exposed_allies > 0 or threatened_allies > 0):
+					leave_pen += 55.0 + float(threatened_allies) * 35.0
+				if dst_threats > 0:
+					leave_pen += 65.0
+				score -= leave_pen
 
-		# 7. Membuka pion baru dari markas saat dadu 6
+		# 7. Aturan Emas Angka 6 — Keluarkan cadangan dari markas dulu agar tidak habis pion saat 1 pion ke-kill!
 		if st == -1:
-			score += 56.0 if active_on_board == 0 else (42.0 if active_on_board == 1 else 28.0)
+			if active_on_board == 0:
+				score += 220.0
+			elif active_on_board == 1:
+				score += 145.0
+			elif active_on_board == 2:
+				score += 68.0
+			else:
+				score += 28.0
 
 		# 8. Dorong pion sendiri yang sedang memegang Mahkota Emas menuju Finish
 		if _gameplay_mode == "king_crown" and _king_crown_holder.size() == 2 and int(_king_crown_holder[0]) == team_idx and int(_king_crown_holder[1]) == pi:

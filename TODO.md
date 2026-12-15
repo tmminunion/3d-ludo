@@ -284,3 +284,7 @@ Target: `version/name="1.0.25"`, `version/code=25` (`targetSdk=36`), menghilangk
 - [x] **23.5 Aturan Klasik Global — Hapus `6x0` & `Kill +0` + Double/Triple Kill (`LudoMode.gd`, `LudoMainLobby.gd`, `modes/ludo/boards/*.json`):**
   - [x] Ubah semua 7 map JSON yang sebelumnya `bonus_on_capture: false` (`kutub_kristal`, `raja_ampat`, `rumah_adat`, `sawah_aurora`, `sawah_padi`) dan `bonus_on_six: false` (`istana_langit`, `sky_island` → `bonus_on_six: true`, `max_six_chain: 2`).
   - [x] Paksa `_bonus_on_capture = true` dan `_bonus_on_six = true` (minimal 1x lempar bonus) di `LudoMode.gd` & badge UI `LudoMainLobby.gd` termasuk untuk papan DLC lama, serta tambah callout & shockwave **Double Kill / Triple Kill** (`_turn_kill_streak`)!
+- [x] **23.6 Risk-Aware Tactical AI Balancing (`modes/ludo/LudoMode.gd`):**
+  - [x] **Reinforcement First (Dadu 6):** Saat hanya punya 0–1 pion di papan, keluarkan cadangan dari markas dapat prioritas sangat tinggi (`+220` / `+145`) agar AI tidak kehabisan pion saat pion tunggal ke-kill.
+  - [x] **Rescue Before Revenge:** Hitung `exposed_allies` & `threatened_allies`; AI prioritaskan selamatkan pion tercecer ke petak Bintang/jalur pulang (`+95` / `+55`) dan memberi penalti berat bila meninggalkan petak Bintang aman ke zona bebas/berbahaya saat masih ada pion lain yang tercecer.
+  - [x] **Calculated Grudge:** Batasi dendam maksimal `3.0` dan bobot membuntuti hanya aktif saat petak tujuan aman (`dst_threats == 0`), ditambah faktor risiko ekstra saat `active_on_board <= 1` atau pion sudah melangkah jauh (`st >= 30`).
