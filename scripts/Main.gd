@@ -450,32 +450,91 @@ func _show_match_loading_overlay(board_id: String) -> Control:
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
 	vb.add_child(title_lbl)
 
-	var bar_bg := PanelContainer.new()
-	bar_bg.custom_minimum_size = Vector2(360, 12)
+	var bar_track := Panel.new()
+	bar_track.custom_minimum_size = Vector2(380, 14)
+	bar_track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(0.02, 0.05, 0.12, 0.95)
-	bsb.border_color = Color(0.24, 0.78, 1.0, 0.45)
-	bsb.set_border_width_all(1)
-	bsb.set_corner_radius_all(6)
-	bar_bg.add_theme_stylebox_override("panel", bsb)
-	vb.add_child(bar_bg)
+	bsb.bg_color = Color(0.06, 0.12, 0.24, 0.95)
+	bsb.border_color = Color(0.24, 0.78, 1.0, 0.55)
+	bsb.set_border_width_all(2)
+	bsb.set_corner_radius_all(7)
+	bar_track.add_theme_stylebox_override("panel", bsb)
+	vb.add_child(bar_track)
 
 	var bar_fill := ColorRect.new()
-	bar_fill.color = Color(0.24, 0.86, 1.0, 1.0)
-	bar_fill.custom_minimum_size = Vector2(120, 10)
-	bar_fill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	bar_bg.add_child(bar_fill)
+	bar_fill.color = Color(0.18, 0.88, 1.0, 1.0)
+	bar_fill.position = Vector2(3, 3)
+	bar_fill.size = Vector2(0, 8)
+	bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_track.add_child(bar_fill)
+	ov.set_meta("bar_track", bar_track)
 	ov.set_meta("bar_fill", bar_fill)
+	ov.set_meta("progress", 0.0)
+
+	var status_row := HBoxContainer.new()
+	status_row.custom_minimum_size = Vector2(380, 20)
+	status_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(status_row)
 
 	var sub_lbl := Label.new()
-	sub_lbl.text = "Menyiapkan papan 3D, pion, dan dadu..."
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.text = "Menyiapkan arena 3D..."
+	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub_lbl.add_theme_font_size_override("font_size", 13)
 	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
-	vb.add_child(sub_lbl)
+	status_row.add_child(sub_lbl)
 	ov.set_meta("sub_lbl", sub_lbl)
 
+	var pct_lbl := Label.new()
+	pct_lbl.text = "0%"
+	pct_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pct_lbl.add_theme_font_size_override("font_size", 13)
+	pct_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
+	status_row.add_child(pct_lbl)
+	ov.set_meta("pct_lbl", pct_lbl)
+
+	# Fade-in halus agar transisi dari sub lobby ke loading screen terasa mulus
+	ov.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	var fade_in: Tween = ov.create_tween()
+	fade_in.tween_property(ov, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
 	return ov
+
+func _apply_match_loading_ratio(ov: Control, ratio: float) -> void:
+	if ov == null or not is_instance_valid(ov):
+		return
+	var r: float = clampf(ratio, 0.0, 1.0)
+	ov.set_meta("progress", r)
+	var track: Panel = ov.get_meta("bar_track", null) as Panel
+	var fill: ColorRect = ov.get_meta("bar_fill", null) as ColorRect
+	var pct_lbl: Label = ov.get_meta("pct_lbl", null) as Label
+	if fill != null and is_instance_valid(fill):
+		var track_w: float = track.size.x if (track != null and is_instance_valid(track) and track.size.x > 10.0) else 380.0
+		var max_w: float = maxf(0.0, track_w - 6.0)
+		fill.size.x = max_w * r
+		fill.color = Color(0.18, 0.88, 1.0).lerp(Color(1.0, 0.82, 0.20), r * 0.65)
+	if pct_lbl != null and is_instance_valid(pct_lbl):
+		pct_lbl.text = "%d%%" % clampi(int(round(r * 100.0)), 0, 100)
+
+func _tween_match_loading_to(ov: Control, target_ratio: float, status_text: String = "", dur: float = 0.16) -> Tween:
+	if ov == null or not is_instance_valid(ov):
+		return null
+	if status_text != "" and ov.has_meta("sub_lbl"):
+		var sl: Label = ov.get_meta("sub_lbl") as Label
+		if sl != null and is_instance_valid(sl):
+			sl.text = status_text
+	if ov.has_meta("progress_tween"):
+		var old_tw: Tween = ov.get_meta("progress_tween") as Tween
+		if old_tw != null and old_tw.is_running():
+			old_tw.kill()
+	var from_r: float = float(ov.get_meta("progress", 0.0))
+	var to_r: float = clampf(maxf(from_r, target_ratio), 0.0, 1.0)
+	var tw: Tween = ov.create_tween()
+	tw.tween_method(func(val: float): _apply_match_loading_ratio(ov, val), from_r, to_r, maxf(0.04, dur)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	ov.set_meta("progress_tween", tw)
+	return tw
+
+func _on_match_load_progress(ratio: float, status_text: String, ov: Control) -> void:
+	_tween_match_loading_to(ov, ratio, status_text, 0.14)
 
 func _launch_match(opts: Dictionary) -> void:
 	if _is_launching:
@@ -483,30 +542,43 @@ func _launch_match(opts: Dictionary) -> void:
 	_is_launching = true
 	var map_bid: String = String(opts.get("board_id", _lobby_state.get("ludo_board", LudoCatalog.DEFAULT_BOARD_ID)))
 	var ov: Control = _show_match_loading_overlay(map_bid)
-	# Tunggu 2 frame agar layar loading langsung tampil instan di GPU sebelum proses berat bangun 3D dimulai
+	# Tunggu 1 frame agar layout bar_track siap di GPU dengan posisi awal tepat 0%
 	await get_tree().process_frame
-	await get_tree().process_frame
+	if not is_inside_tree():
+		_is_launching = false
+		return
+
+	# Mulai bar berjalan halus dari 0% -> 14% sebelum membersihkan lobi
+	var tw_init: Tween = _tween_match_loading_to(ov, 0.14, "Membersihkan lobi & memuat arena...", 0.14)
+	if tw_init != null and tw_init.is_running():
+		await tw_init.finished
 	if not is_inside_tree():
 		_is_launching = false
 		return
 
 	_clear_ui(ov)
 	_stop_mode()
-	if ov != null and is_instance_valid(ov) and ov.has_meta("bar_fill"):
-		(ov.get_meta("bar_fill") as ColorRect).custom_minimum_size = Vector2(240, 10)
 
 	var mode_node: Node = LudoModeScript.new()
 	add_child(mode_node)
 	_active_mode = mode_node
 	mode_node.connect("exit_requested", Callable(self, "_on_match_exit"))
 	mode_node.connect("restart_requested", Callable(self, "_on_match_restart"))
+	if mode_node.has_signal("load_progress"):
+		mode_node.connect("load_progress", Callable(self, "_on_match_load_progress").bind(ov))
 	var cfg: Dictionary = {
 		"options": opts,
 		"difficulty": String(_lobby_state.get("diff", "normal")),
 		"player_color": int(_lobby_state.get("pc", 0)),
 		"sfx_owner": get_node_or_null("/root/Sfx"),
 	}
-	mode_node.call("start_mode", cfg)
+	if mode_node.has_method("start_mode_async"):
+		await mode_node.call("start_mode_async", cfg)
+	else:
+		mode_node.call("start_mode", cfg)
+	if not is_inside_tree():
+		_is_launching = false
+		return
 
 	# Mulai BGM gameplay tepat setelah arena 3D selesai dibangun agar sinkron dengan tampilan
 	var sfx_m: Node = get_node_or_null("/root/Sfx")
@@ -515,17 +587,19 @@ func _launch_match(opts: Dictionary) -> void:
 	else:
 		_set_bgm(true)
 
-	if ov != null and is_instance_valid(ov) and ov.has_meta("bar_fill"):
-		(ov.get_meta("bar_fill") as ColorRect).custom_minimum_size = Vector2(360, 10)
-	if ov != null and is_instance_valid(ov) and ov.has_meta("sub_lbl"):
-		(ov.get_meta("sub_lbl") as Label).text = "Siap bermain!"
+	var tw_done: Tween = _tween_match_loading_to(ov, 1.0, "Siap bermain!", 0.18)
+	if tw_done != null and tw_done.is_running():
+		await tw_done.finished
+	if not is_inside_tree():
+		_is_launching = false
+		return
 
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_is_launching = false
 	if ov != null and is_instance_valid(ov):
 		var tw: Tween = create_tween()
-		tw.tween_property(ov, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ov, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tw.finished.connect(func():
 			if is_instance_valid(ov):
 				ov.queue_free()

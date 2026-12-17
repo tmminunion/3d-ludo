@@ -19,6 +19,7 @@ const PawnCatalog = preload("res://scripts/PawnCatalog.gd")
 
 signal exit_requested
 signal restart_requested
+signal load_progress(ratio: float, status_text: String)
 
 const NEON: Color = Color(0.18, 0.88, 1.0)
 const GOLD: Color = Color(1.0, 0.82, 0.20)
@@ -638,6 +639,52 @@ class LudoHudIcon extends Control:
 
 
 func start_mode(cfg: Dictionary) -> void:
+	var team_flag_defs: Dictionary = _prepare_match_config(cfg)
+	_build_board_stage(team_flag_defs)
+	_load_auto_camera_pref()
+	_setup_camera()
+	_setup_dice()
+	_setup_players_and_pawns()
+	_init_gameplay_mode_props()
+	_build_hud()
+	_finalize_match_start()
+
+func start_mode_async(cfg: Dictionary) -> void:
+	set_process(false)
+	set_process_unhandled_input(false)
+	var team_flag_defs: Dictionary = _prepare_match_config(cfg)
+	load_progress.emit(0.28, "Membangun papan 3D & arena...")
+	await get_tree().create_timer(0.10, true, false, true).timeout
+	if not is_inside_tree():
+		return
+
+	_build_board_stage(team_flag_defs)
+	load_progress.emit(0.60, "Menyiapkan kamera & dadu 3D...")
+	await get_tree().create_timer(0.12, true, false, true).timeout
+	if not is_inside_tree():
+		return
+
+	_load_auto_camera_pref()
+	_setup_camera()
+	_setup_dice()
+	load_progress.emit(0.76, "Menyiapkan pion 3D & pemain...")
+	await get_tree().create_timer(0.12, true, false, true).timeout
+	if not is_inside_tree():
+		return
+
+	_setup_players_and_pawns()
+	load_progress.emit(0.90, "Menyiapkan HUD & efek arena...")
+	await get_tree().create_timer(0.10, true, false, true).timeout
+	if not is_inside_tree():
+		return
+
+	_init_gameplay_mode_props()
+	_build_hud()
+	_finalize_match_start()
+	set_process(true)
+	set_process_unhandled_input(true)
+
+func _prepare_match_config(cfg: Dictionary) -> Dictionary:
 	_sfx_owner = cfg.get("sfx_owner", null) as Node
 	var opts: Dictionary = (cfg["options"] as Dictionary) if (cfg.has("options") and cfg["options"] is Dictionary) else cfg
 	_difficulty = "normal"
@@ -757,6 +804,9 @@ func start_mode(cfg: Dictionary) -> void:
 			var pick_f: String = String(opp_flags[opp_fi % opp_flags.size()]) if not opp_flags.is_empty() else LudoCatalog.DEFAULT_FLAG_ID
 			opp_fi += 1
 			team_flag_defs[ti_f] = LudoCatalog.load_flag_def(pick_f)
+	return team_flag_defs
+
+func _build_board_stage(team_flag_defs: Dictionary) -> void:
 	var built: Dictionary = LudoBoardBuilder.build_scene(self, _board_def, team_flag_defs)
 	_ludo_env = built.get("environment", null) as Environment
 	_apply_exclusive_environment(_ludo_env)
@@ -777,13 +827,7 @@ func start_mode(cfg: Dictionary) -> void:
 	_team_colors = built.get("team_colors", []) as Array
 	_safe_stars = built.get("safe_stars", [0, 8, 13, 21, 26, 34, 39, 47]) as Array
 
-	_load_auto_camera_pref()
-	_setup_camera()
-	_setup_dice()
-	_setup_players_and_pawns()
-	_init_gameplay_mode_props()
-	_build_hud()
-
+func _finalize_match_start() -> void:
 	_match_start_ms = Time.get_ticks_msec()
 	_turn_ptr = 0
 	_phase = "wait_roll"
@@ -3812,55 +3856,38 @@ func _on_team_finished(team_idx: int) -> void:
 				break
 	if not other_human_playing and team_idx == _human_team and not _human_done_prompted:
 		_human_done_prompted = true
-		_show_human_finished_modal(place)
-		if _is_online_mabar():
-			_advance_turn()
-		return
-	_advance_turn()
-
-func _show_human_finished_modal(place: int) -> void:
-	if _hud_layer == null:
+		if not _is_online_mabar():
+			# Solo / Local PvP selesai untuk pemain manusia: langsung rayakan kemenangan penuh (cinematic + kembang api + podium 3D)
+			_finish_game(int(_finish_order[0]))
+			return
+		# Online Mabar: rayakan kemenangan/podium di arena sambil pertandingan teman lain berlanjut otomatis
+		_play_early_finish_celebration(team_idx, place, true)
 		_advance_turn()
 		return
-	var dim := ColorRect.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.03, 0.09, 0.66)
-	_hud_layer.add_child(dim)
-	_finish_prompt = dim
-	var cc := CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.add_child(cc)
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(470, 240)
-	card.add_theme_stylebox_override("panel", _panel_sb(Color(0.04, 0.10, 0.24, 0.97), GOLD if place == 1 else NEON, 18, 18))
-	cc.add_child(card)
-	var vb := VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
-	vb.add_child(UiTheme.label("🏁 KAMU FINIS DI PERINGKAT #%d!" % place, 24, GOLD if place == 1 else NEON, 6))
-	vb.add_child(UiTheme.label("Pertandingan berlanjut sampai peringkat lainnya ditentukan. Hasil ranking tetap dihitung untuk semua pemain.", 13, Color(0.90, 0.96, 1.0), 3))
-	var btn_row := HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 10)
-	vb.add_child(btn_row)
-	var watch_b := LobbyKit.cta("NONTON", Color(0.16, 0.62, 0.98), 52.0, 16)
-	watch_b.custom_minimum_size = Vector2(140, 50)
-	watch_b.pressed.connect(func():
-		if _finish_prompt != null and is_instance_valid(_finish_prompt):
-			_finish_prompt.queue_free()
-		_finish_prompt = null
-		if not _is_online_mabar():
-			_advance_turn()
+	if other_human_playing and not bool((_players.get(team_idx, {}) as Dictionary).get("is_ai", true)):
+		_play_early_finish_celebration(team_idx, place, false)
+	_advance_turn()
+
+func _play_early_finish_celebration(team_idx: int, place: int, is_online_wait: bool) -> void:
+	var wcol: Color = (_team_colors[team_idx] as Color) if (team_idx >= 0 and team_idx < _team_colors.size()) else GOLD
+	var ctr_p: Vector3 = LudoBoardBuilder.center_portal_pos(_tile_h, _home_step_rise)
+	var pname: String = String((_players.get(team_idx, {}) as Dictionary).get("name", "Pemain"))
+	var accent: Color = GOLD if place == 1 else wcol
+	_play_sfx("victory", 2.2)
+	_pulse_backdrop(accent, 0.45)
+	_trigger_team_emote(team_idx, "dance")
+	LudoVfx.spawn_capture_impact(self, ctr_p, accent)
+	LudoVfx.spawn_firework(self, ctr_p + Vector3(0.0, 0.1, 0.0), GOLD, 5.2)
+	LudoVfx.spawn_confetti_rain(self, ctr_p, 28, 4.6, 5.8)
+	get_tree().create_timer(0.60, true, false, true).timeout.connect(func():
+		if not is_inside_tree() or _phase == "game_over":
+			return
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(-3.2, 0.0, -1.8), NEON, 4.9)
+		LudoVfx.spawn_firework(self, ctr_p + Vector3(3.2, 0.0, 1.8), accent, 5.1)
 	)
-	btn_row.add_child(watch_b)
-	var replay_b := LobbyKit.cta("MAIN LAGI", Color(0.14, 0.86, 0.48), 52.0, 16)
-	replay_b.custom_minimum_size = Vector2(140, 50)
-	replay_b.pressed.connect(func(): _request_restart())
-	btn_row.add_child(replay_b)
-	var home_b := LobbyKit.hex_btn("LOBI", NEON, 15, Vector2(120, 50))
-	home_b.pressed.connect(func(): _request_exit())
-	btn_row.add_child(home_b)
+	var b_title: String = ("🏆 JUARA #%d! %s!" % [place, pname.to_upper()]) if place == 1 else ("🏅 PODIUM #%d! %s!" % [place, pname.to_upper()])
+	var b_sub: String = "SELAMAT! MENUNGGU PEMAIN LAIN SELESAI..." if is_online_wait else "SELAMAT! PERTANDINGAN BERLANJUT UNTUK PERINGKAT LAINNYA"
+	_show_cinematic_banner(b_title, b_sub, accent, 2.2)
 
 func _team_total_steps(ti: int) -> int:
 	var total: int = 0
